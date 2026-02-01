@@ -1,0 +1,443 @@
+[
+  {
+    "id": "act_bustarella",
+    "name": "Bustarella",
+    "type": "ACTION",
+    "description": "Aggiunge +1 o -1 al valore del D6. Giocabile in qualsiasi momento.",
+    "effectIdentifier": "MODIFY_DICE_ROLL",
+    "cost": 0,
+    "quantity": 6
+  },
+  {
+    "id": "act_lobbying",
+    "name": "Lobbying",
+    "type": "ACTION",
+    "description": "Paga 3 monete per far girare una carta Mercato.",
+    "effectIdentifier": "FORCE_MARKET_FLIP",
+    "cost": 3,
+    "quantity": 8
+  },
+  {
+    "id": "act_paradiso_fiscale",
+    "name": "Paradiso Fiscale",
+    "type": "ACTION",
+    "description": "Annulla il prossimo pagamento di monete al Mercato. Resta attiva fino all'uso.",
+    "effectIdentifier": "CANCEL_NEXT_PAYMENT",
+    "cost": 0,
+    "quantity": 3
+  },
+  {
+    "id": "act_rebranding",
+    "name": "Rebranding",
+    "type": "ACTION",
+    "description": "Ricevi 2 monete dal Mercato.",
+    "effectIdentifier": "RECEIVE_COINS_FROM_MARKET",
+    "cost": 0,
+    "quantity": 5
+  },
+  {
+    "id": "act_pubblicizzare",
+    "name": "Pubblicizzare",
+    "type": "ACTION",
+    "description": "Paga 1 moneta: tutti gli altri Capitalisti devono pagarti 1 moneta.",
+    "effectIdentifier": "COLLECT_TAX_FROM_ALL",
+    "cost": 1,
+    "quantity": 5
+  },
+  {
+    "id": "act_startup",
+    "name": "Start-up del Setteh™",
+    "type": "ACTION",
+    "description": "Paga 2 monete per ottenere subito un Setteh™ dal mercato.",
+    "effectIdentifier": "BUY_INSTANT_SETTEH",
+    "cost": 2,
+    "quantity": 4
+  },
+  {
+    "id": "act_takeover",
+    "name": "Take-over Amministrativo",
+    "type": "ACTION",
+    "description": "Lancia un D6: 2-4-6 scambi 2 monete con un Setteh™ del Capitalista con più Setteh™.",
+    "effectIdentifier": "DICE_TRADE_SETTEH",
+    "cost": 0,
+    "quantity": 4
+  },
+  {
+    "id": "act_insider_trading",
+    "name": "Insider Trading",
+    "type": "ACTION",
+    "description": "Guarda la prossima carta mercato: giocala o mettila in fondo e guadagna 1 moneta.",
+    "effectIdentifier": "PEEK_MARKET_DECK",
+    "cost": 0,
+    "quantity": 3
+  },
+  {
+    "id": "act_querela",
+    "name": "Querela",
+    "type": "ACTION",
+    "description": "Paga 2 monete: un Capitalista scelto non può comprare nel suo turno. Pesca una carta. (⚡)",
+    "effectIdentifier": "BLOCK_BUYING",
+    "cost": 2,
+    "quantity": 3
+  },
+  {
+    "id": "act_denuncia",
+    "name": "Denuncia",
+    "type": "ACTION",
+    "description": "Paga 2 monete: un Capitalista scelto non può vendere nel suo turno. Pesca una carta. (⚡)",
+    "effectIdentifier": "BLOCK_SELLING",
+    "cost": 2,
+    "quantity": 3
+  },
+  {
+    "id": "act_difesa_legale",
+    "name": "Difesa Legale",
+    "type": "ACTION",
+    "description": "Annulla Denuncia/Querela. D6: 1-3 paghi 2 al Mercato; 4-6 chi ti ha denunciato paga 4 a te. (⚡)",
+    "effectIdentifier": "COUNTER_LEGAL_ACTION",
+    "cost": 0,
+    "quantity": 2
+  },
+  {
+    "id": "act_inflazione",
+    "name": "Inflazione",
+    "type": "ACTION",
+    "description": "Dimezza le monete di tutti i Capitalisti (arrotondato per eccesso).",
+    "effectIdentifier": "HALF_ALL_COINS",
+    "cost": 0,
+    "quantity": 2
+  },
+  {
+    "id": "act_deflazione",
+    "name": "Deflazione",
+    "type": "ACTION",
+    "description": "Raddoppia le monete di tutti i Capitalisti.",
+    "effectIdentifier": "DOUBLE_ALL_COINS",
+    "cost": 0,
+    "quantity": 2
+  },
+  {
+    "id": "act_merce_scotta",
+    "name": "Merce che scotta",
+    "type": "ACTION",
+    "description": "Se qualcuno gira carta mercato, deve regalarti un Setteh™ o darti 2 monete. Pesca una carta. (⚡)",
+    "effectIdentifier": "MARKET_FLIP_REWARD",
+    "cost": 0,
+    "quantity": 2
+  },
+  {
+    "id": "act_innovazione_inutile",
+    "name": "Innovazione Inutile",
+    "type": "ACTION",
+    "description": "Paga 2 monete: trasforma un Setteh™ in Setteh™+ (valore raddoppiato).",
+    "effectIdentifier": "UPGRADE_SETTEH",
+    "cost": 2,
+    "quantity": 2
+  },
+  {
+    "id": "act_setteh_inclusivo",
+    "name": "Il 7 è Inclusivo",
+    "type": "ACTION",
+    "description": "Il Capitalista con meno Setteh™ ne riceve 1; tu guadagni 3 monete.",
+    "effectIdentifier": "INCLUSIVE_GIFT",
+    "cost": 0,
+    "quantity": 2
+  },
+  {
+    "id": "act_dividendi",
+    "name": "Dividendi",
+    "type": "ACTION",
+    "description": "Ricevi dal Mercato 2 monete per ogni Setteh™ che possiedi.",
+    "effectIdentifier": "COLLECT_DIVIDENDS",
+    "cost": 0,
+    "quantity": 2
+  },
+  {
+    "id": "act_bolla_finanziaria",
+    "name": "Bolla Finanziaria",
+    "type": "ACTION",
+    "description": "Paga 4 monete: vendi tutti i tuoi Setteh™ al prezzo di mercato +2.",
+    "effectIdentifier": "SELL_ALL_BONUS",
+    "cost": 4,
+    "quantity": 1
+  },
+  {
+    "id": "act_cartello_sette",
+    "name": "Cartello del 7",
+    "type": "ACTION",
+    "description": "Ruba al massimo 2 Setteh™ a un Capitalista scelto con il D6.",
+    "effectIdentifier": "STEAL_SETTEH_DICE",
+    "cost": 0,
+    "quantity": 1
+  },
+  {
+    "id": "act_crack_finanziario",
+    "name": "Crack Finanziario",
+    "type": "ACTION",
+    "description": "Prezzo Setteh™ crolla a 1; tutti pagano 1 moneta al Mercato per ogni Setteh™.",
+    "effectIdentifier": "MARKET_CRASH",
+    "cost": 0,
+    "quantity": 1
+  },
+  {
+    "id": "act_fusione_aziendale",
+    "name": "Fusione Aziendale",
+    "type": "ACTION",
+    "description": "Tu e un Capitalista scelto col D6 dividete in parti uguali monete e Setteh™.",
+    "effectIdentifier": "MERGE_ASSETS",
+    "cost": 0,
+    "quantity": 1
+  },
+  {
+    "id": "act_massetteria",
+    "name": "Capo della MasSETTEHria",
+    "type": "ACTION",
+    "description": "Ottieni tutto l'attivo del 'Tesoro MasSETTonico'. Pesca una carta. (⚡ - Gioca subito)",
+    "effectIdentifier": "CLAIM_MASSETTERIA_TREASURE",
+    "cost": 0,
+    "quantity": 1
+  },
+  {
+    "id": "act_capro_espiatorio",
+    "name": "Capro Espiatorio",
+    "type": "ACTION",
+    "description": "Se stai per fallire, scarta questa carta e i Setteh™ per ricevere 4 monete.",
+    "effectIdentifier": "PREVENT_BANKRUPTCY",
+    "cost": 0,
+    "quantity": 1
+  },
+  {
+    "id": "mkt_membro_massetteria",
+    "name": "Membro della MASSETTERIA",
+    "type": "MARKET",
+    "description": "Per 5 turni versi 1 moneta sulla carta invece delle tasse. Poi le monete vanno al Tesoro Massettonico.",
+    "effectIdentifier": "MASSETTERIA_MEMBERSHIP",
+    "cost": 0,
+    "quantity": 6
+  },
+  {
+    "id": "mkt_setteh_moda",
+    "name": "Il 7 è di moda",
+    "type": "MARKET",
+    "description": "Finché scoperta, il prezzo di mercato è aumentato di +1.",
+    "effectIdentifier": "MARKET_PRICE_BOOST",
+    "cost": 0,
+    "quantity": 1
+  },
+  {
+    "id": "mkt_crisi_setteh",
+    "name": "Crisi del Setteh™",
+    "type": "MARKET",
+    "description": "Finché scoperta, il Capitalista di turno non può vendere i propri Setteh™.",
+    "effectIdentifier": "BLOCK_SALES_CURRENT_PLAYER",
+    "cost": 0,
+    "quantity": 1
+  },
+  {
+    "id": "mkt_setteh_alternativo",
+    "name": "Scoperto il 7 alternativo (8)",
+    "type": "MARKET",
+    "description": "Finché scoperta, ogni Capitalista deve pagare 2 monete extra di tasse.",
+    "effectIdentifier": "EXTRA_TAXES",
+    "cost": 0,
+    "quantity": 1
+  },
+  {
+    "id": "mkt_setteh_etico",
+    "name": "Il 7 è Etico",
+    "type": "MARKET",
+    "description": "Se possiedi almeno 1 Setteh™, guadagna 1 moneta extra ogni volta che scarti una carta.",
+    "effectIdentifier": "ETHICAL_REWARD",
+    "cost": 0,
+    "quantity": 1
+  },
+  {
+    "id": "mkt_monopolio_temp",
+    "name": "Monopolio Temporaneo",
+    "type": "MARKET",
+    "description": "A fine turno, chi ha almeno 3 Setteh™ riceve 1 moneta da ogni avversario.",
+    "effectIdentifier": "MONOPOLY_RENT",
+    "cost": 0,
+    "quantity": 1
+  },
+  {
+    "id": "mkt_setteh_futuro",
+    "name": "Il 7 è il Futuro",
+    "type": "MARKET",
+    "description": "Devi usare un'azione per tentare l'acquisto di un Setteh™ a sinistra (2 monete); chi rifiuta paga 3.",
+    "effectIdentifier": "FORCED_ACQUISITION_ATTEMPT",
+    "cost": 0,
+    "quantity": 1
+  },
+  {
+    "id": "mkt_influencer",
+    "name": "Gli Influencer parlano del 7",
+    "type": "MARKET",
+    "description": "A fine turno, il Capitalista con più Setteh™ guadagna 3 monete dal mercato.",
+    "effectIdentifier": "INFLUENCER_BONUS",
+    "cost": 0,
+    "quantity": 1
+  },
+  {
+    "id": "mkt_opi_setteh",
+    "name": "OPI del 7",
+    "type": "MARKET",
+    "description": "Ogni Capitalista può vendere un Setteh™ al Mercato per 5 monete.",
+    "effectIdentifier": "FIXED_SALE_PRICE_OPI",
+    "cost": 0,
+    "quantity": 1
+  },
+  {
+    "id": "mkt_culto_setteh",
+    "name": "Il Culto del 7",
+    "type": "MARKET",
+    "description": "Devi scambiare un Setteh™ per 1 moneta a sinistra, a meno di superare test fede (D6: 1-3 No, 4-6 Si).",
+    "effectIdentifier": "CULT_FORCED_TRADE",
+    "cost": 0,
+    "quantity": 1
+  },
+  {
+    "id": "mkt_bolla_scoppia",
+    "name": "La bolla scoppia",
+    "type": "MARKET",
+    "description": "A fine turno, chi ha almeno 2 Setteh™ ne vende uno a metà prezzo di mercato.",
+    "effectIdentifier": "BURST_BUBBLE_SALE",
+    "cost": 0,
+    "quantity": 1
+  },
+  {
+    "id": "mkt_sopravvalutato",
+    "name": "Il Setteh è sopravvalutato",
+    "type": "MARKET",
+    "description": "Il prezzo di mercato è diminuito di -1 (minimo 1 moneta).",
+    "effectIdentifier": "MARKET_PRICE_DROP",
+    "cost": 0,
+    "quantity": 1
+  },
+  {
+    "id": "mkt_scandalo",
+    "name": "Scandalo sul Setteh",
+    "type": "MARKET",
+    "description": "A fine turno, perdi 1 moneta per ogni Setteh™ in tuo possesso.",
+    "effectIdentifier": "SCANDAL_PENALTY",
+    "cost": 0,
+    "quantity": 1
+  },
+  {
+    "id": "mkt_affidabile",
+    "name": "Il Setteh è affidabile",
+    "type": "MARKET",
+    "description": "A fine turno, guadagna 1 moneta per ogni Setteh™ in tuo possesso.",
+    "effectIdentifier": "RELIABILITY_BONUS",
+    "cost": 0,
+    "quantity": 1
+  },
+  {
+    "id": "mkt_liberalizzazione",
+    "name": "Liberalizzazione",
+    "type": "MARKET",
+    "description": "Ogni Capitalista può compiere un'azione extra durante il proprio turno.",
+    "effectIdentifier": "EXTRA_ACTION_MARKET",
+    "cost": 0,
+    "quantity": 1
+  },
+  {
+    "id": "mkt_nuove_tasse",
+    "name": "Nuove Tasse",
+    "type": "MARKET",
+    "description": "Ogni guadagno superiore a 2 monete comporta una tassa di 1 moneta al mercato.",
+    "effectIdentifier": "PROFIT_TAX",
+    "cost": 0,
+    "quantity": 1
+  },
+  {
+    "id": "mkt_bene_essenziale",
+    "name": "Il Setteh è un Bene essenziale",
+    "type": "MARKET",
+    "description": "Non puoi rifiutare la vendita di un Setteh™; il prezzo è stabilito dal lancio di un D6.",
+    "effectIdentifier": "ESSENTIAL_GOOD_FORCED_SALE",
+    "cost": 0,
+    "quantity": 1
+  },
+  {
+    "id": "mkt_sussidi",
+    "name": "Sussidi al 7",
+    "type": "MARKET",
+    "description": "Chi vende un Setteh™ a un altro Capitalista riceve 3 monete extra dal mercato.",
+    "effectIdentifier": "SALE_SUBSIDY",
+    "cost": 0,
+    "quantity": 1
+  },
+  {
+    "id": "mkt_liquidazione",
+    "name": "Liquidazione Forzata",
+    "type": "MARKET",
+    "description": "A fine turno, cedi un Setteh™ a chi ne ha meno (o cedi D6 monete).",
+    "effectIdentifier": "FORCED_LIQUIDATION",
+    "cost": 0,
+    "quantity": 1
+  },
+  {
+    "id": "mkt_congelamento",
+    "name": "Congelamento Asset",
+    "type": "MARKET",
+    "description": "I Setteh™+ sono bloccati: non scambiabili e ignorati per il conteggio tasse.",
+    "effectIdentifier": "ASSET_FREEZE",
+    "cost": 0,
+    "quantity": 1
+  },
+  {
+    "id": "mkt_setteh_arte",
+    "name": "Il 7 è Arte",
+    "type": "MARKET",
+    "description": "A fine turno, vendi un Setteh™ a un Capitalista scelto via D6 al prezzo fisso di 5.",
+    "effectIdentifier": "ART_AUCTION_SALE",
+    "cost": 0,
+    "quantity": 1
+  },
+  {
+    "id": "mkt_usucapione",
+    "name": "Usucapione per abbandono",
+    "type": "MARKET",
+    "description": "Se non effettui operazioni, perdi un Setteh™ (o 2 monete).",
+    "effectIdentifier": "ABANDONMENT_PENALTY",
+    "cost": 0,
+    "quantity": 1
+  },
+  {
+    "id": "mkt_esproprio",
+    "name": "Esproprio",
+    "type": "MARKET",
+    "description": "A fine turno, vendi al Mercato un numero di Setteh™ pari a un D6, a 3 monete l'uno.",
+    "effectIdentifier": "EMINENT_DOMAIN_SALE",
+    "cost": 0,
+    "quantity": 1
+  },
+  {
+    "id": "mkt_bolla_speculativa",
+    "name": "Bolla Speculativa",
+    "type": "MARKET",
+    "description": "Ogni acquisto aumenta prezzo di 1; non cala con vendite e si resetta a inizio turno.",
+    "effectIdentifier": "SPECULATIVE_BUBBLE_RULES",
+    "cost": 0,
+    "quantity": 1
+  },
+  {
+    "id": "mkt_austerity",
+    "name": "Austerity",
+    "type": "MARKET",
+    "description": "A inizio turno, scegli se pagare 1 moneta extra o saltare una delle tue due azioni.",
+    "effectIdentifier": "AUSTERITY_CHOICE",
+    "cost": 0,
+    "quantity": 1
+  },
+  {
+    "id": "mkt_setteh_statale",
+    "name": "Setteh™ Statale",
+    "type": "MARKET",
+    "description": "I Capitalisti possono acquistare Setteh™ esclusivamente dal Mercato.",
+    "effectIdentifier": "STATE_MONOPOLY",
+    "cost": 0,
+    "quantity": 1
+  }
+]
