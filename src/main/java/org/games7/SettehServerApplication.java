@@ -4,9 +4,9 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 @SpringBootApplication
-public class SettehApplication {
+public class SettehServerApplication {
     public static void main(String[] args) {
-        SpringApplication.run(SettehApplication.class, args);
+        SpringApplication.run(SettehServerApplication.class, args);
 
         // Questo impedisce al main di uscire subito
         try {

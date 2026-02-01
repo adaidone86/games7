@@ -1,4 +1,4 @@
-package org.games7;
+package org.games7.component;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.annotation.PostConstruct;
@@ -21,7 +21,7 @@ import java.net.Socket;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class GameServer {
+public class ServerComponent {
 
     // Ora usiamo i Service definitivi
     private final DatabaseService dbService;
