@@ -10,7 +10,7 @@ import java.util.Scanner;
 
 public class GameClient {
     private static final ObjectMapper mapper = new ObjectMapper();
-
+//Prova per commit su git
     public static void main(String[] args) {
         String indirizzoIp = "127.0.0.1";
 //        String indirizzoIp = "10.132.93.86";
