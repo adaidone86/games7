@@ -3,8 +3,8 @@
 // All'apertura la imposta già lo script in index.html, per non mostrare per un attimo quella sbagliata.
 const KEY = 'setteh.look';
 export const LOOKS = {
-  giornale: { name: 'Giornale', color: '#14171f', news: 'Edizione straordinaria' },
   tavolo: { name: 'Tavolo da gioco', color: '#3b1a0e', news: 'Nuova legge sul tavolo' },
+  giornale: { name: 'Giornale', color: '#14171f', news: 'Edizione straordinaria' },
 };
 
 // Nel Tavolo da gioco: la mano che tiene le carte. L'altra gioca quella scelta.
@@ -18,7 +18,7 @@ export function setHolds(id) {
   paintLook();
 }
 
-export const look = () => (Object.hasOwn(LOOKS, document.documentElement.dataset.look ?? '') ? document.documentElement.dataset.look : 'giornale');
+export const look = () => (Object.hasOwn(LOOKS, document.documentElement.dataset.look ?? '') ? document.documentElement.dataset.look : 'tavolo');
 export const lookInfo = () => LOOKS[look()];
 
 export function setLook(id) {
