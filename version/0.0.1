@@ -1,0 +1,64 @@
+🆕 Versione 0.0.1
+
+📅 23 dicembre 2026
+
+Prima versione web: il vecchio progetto Java è sostituito da un
+gioco live in HTML, CSS e JavaScript con Firebase.
+
+✨ NOVITÀ
+
+   🃏 Gioco
+      • Partite live da 2 a 7 giocatori, da PC o telefono, senza
+        installare nulla
+      • Regolamento del 17 gennaio 2026, con tutte le 49 carte
+        Azione e Mercato
+      • Turni, tasse, prezzo di mercato, Borsa, scambi tra
+        giocatori, aste, bancarotta e condizioni di vittoria
+      • Reazioni entro 10 secondi: Bustarella dopo un dado, Merce
+        che scotta dopo una nuova Carta Mercato
+      • Dopo 3 minuti di inattività si può saltare il turno di chi
+        è fermo
+
+   🌐 Partite online
+      • Stanze con codice di 5 caratteri e link di invito
+      • Il browser di chi crea la partita fa da arbitro: se si
+        chiude, la partita riprende quando rientra
+      • Chi ricarica la pagina o perde la connessione rientra
+        nella partita
+      • Chi ospita può togliere un giocatore dalla sala d'attesa
+
+   📰 Grafica
+      • Stile da giornale di borsa, pensato prima di tutto per il
+        telefono
+      • Carte colorate per tipo: Guadagno verde, Attacco rosso,
+        Mercato blu, Furbata gialla
+      • Animazioni per dado, carte giocate, monete, nuove leggi,
+        inizio del turno e vittoria
+
+   ✍️ In fondo alla pagina
+      • Autori, data di creazione, uso di IA e versione
+
+   🔐 Accessi
+      • Registrazione con username e password, senza email
+      • Si gioca solo dopo l'approvazione dell'amministratore
+      • Un utente bloccato esce subito, anche a metà partita
+
+   🛠️ Amministrazione
+      • Utenti: chi è online, chi sta giocando, ultimo accesso;
+        approva, blocca, sblocca, rimuovi
+      • Partite: in sala, in corso e finite, con giocatori, giro e
+        vincitore; si possono chiudere
+      • Attività: registro di iscrizioni, accessi, partite e
+        decisioni, anche di un solo utente
+
+   🛡️ Sicurezza
+      • Regole del database: ognuno legge solo la propria mano e
+        non può muovere a nome di altri
+      • Solo l'amministratore vede iscritti, partite e registro;
+        il ruolo si assegna solo dalla console Firebase
+
+   🧪 Test
+      • 360 partite simulate, prove dell'arbitro e delle regole di
+        accesso (npm test)
+      • Controllo delle regole pubblicate sul database di TEST
+        (npm run test:rules)

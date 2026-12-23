@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const file = name => fileURLToPath(new URL(name, import.meta.url));
-const jobs = [['arbitro', 'host.test.js', {}],
+const jobs = [['arbitro', 'host.test.js', {}], ['regole di accesso', 'rules.test.js', {}],
   ...[2, 3, 4, 5, 6, 7].map(n => [`${n} giocatori`, 'engine.test.js', { PLAYERS: String(n) }])];
 
 const run = ([label, name, env]) => new Promise(resolve => {

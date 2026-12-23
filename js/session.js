@@ -70,7 +70,7 @@ export class Session {
           if (value.ok) resolve();
           else reject(new Error(value.error));
         }, reject);
-        net.update({ [inbox]: { uid: net.uid, type, params: JSON.stringify(params), at: net.stamp() } }).catch(reject);
+        net.update({ [inbox]: { uid: net.uid, name: net.name, type, params: JSON.stringify(params), at: net.stamp() } }).catch(reject);
       });
     } finally {
       clearTimeout(timer);
@@ -82,7 +82,7 @@ export class Session {
   async leave() {
     if (this.hostUid !== this.net.uid) return this.send('leave');
     this.stops.splice(0).forEach(stop => stop());
-    await this.net.update({ [this.base]: null });
+    await this.net.update({ [this.base]: null, [`tables/${this.code}`]: null });
   }
 
   close() {

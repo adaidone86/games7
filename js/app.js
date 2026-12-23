@@ -3,6 +3,8 @@ import { connect, IS_LOCALHOST } from './net.js';
 import { createGame } from './host.js';
 import { Session } from './session.js';
 import { ACTION_CARDS, MARKET_CARDS } from './cards.js';
+import * as effects from './effects.js';
+import { logEntry } from './activity.js';
 
 // ------------------------------------------------------------------ stato
 
@@ -17,6 +19,13 @@ let pub = null;
 let priv = null;
 let busy = false;
 let leaving = false;
+let access = null;      // null = non collegato, 'waiting', 'blocked', 'ok'
+let isAdmin = false;
+let adminOpen = false;
+const people = { users: null, approved: {}, blocked: {}, roles: {}, online: {}, seen: {}, tables: {} };
+const panel = { tab: 'users', who: null, log: {} };
+const LOG_SIZE = 300;
+let stopOnline = null;
 const ui = { form: null, selected: null, manipPick: null, lastDiceAt: null, shownReveal: null, endClosed: false };
 
 const $ = id => document.getElementById(id);
@@ -74,10 +83,10 @@ function openSession(code) {
   return s;
 }
 
-async function enter(code, { name } = {}) {
+async function enter(code, { join = false } = {}) {
   const s = openSession(code);
   try {
-    if (name) await s.send('join', { name });
+    if (join) await s.send('join');
     await s.open();
   } catch (e) {
     if (session === s) { s.close(); session = null; }
@@ -90,6 +99,7 @@ async function enter(code, { name } = {}) {
 function leaveLocal(msg) {
   session?.close();
   session = pub = priv = null;
+  effects.reset();
   Object.assign(ui, { form: null, selected: null, manipPick: null, shownReveal: null, endClosed: false });
   store.removeItem('setteh.game');
   history.replaceState(null, '', location.pathname);
@@ -99,12 +109,23 @@ function leaveLocal(msg) {
 
 // ------------------------------------------------------------------ carte
 
+// Il colore dice a colpo d'occhio a cosa serve la carta.
+const FAMILIES = {
+  guadagno: ['Guadagno', 'rebranding', 'pubblicizzare', 'dividendi', 'bolla', 'inclusivo', 'capo'],
+  attacco: ['Attacco', 'querela', 'denuncia', 'takeover', 'cartello', 'merce', 'fusione'],
+  mercato: ['Mercato', 'lobbying', 'startup', 'insider', 'innovazione', 'crack', 'inflazione', 'deflazione'],
+  furbata: ['Furbata', 'bustarella', 'paradiso', 'difesa', 'capro'],
+};
+const familyOf = k => Object.keys(FAMILIES).find(f => FAMILIES[f].includes(k)) || 'mercato';
+
 function cardHTML(kind, k, { cls = '', id = '' } = {}) {
   const def = kind === 'action' ? ACTION[k] : MARKET[k];
   if (!def) return '';
-  const notes = [def.outOfTurn && '⚡', def.draws && '+1 carta', def.auto && 'automatica'].filter(Boolean).join(' · ');
+  const family = kind === 'action' ? familyOf(k) : 'legge';
+  const label = kind === 'action' ? FAMILIES[family][0] : 'Legge';
+  const notes = [label, def.outOfTurn && '⚡', def.draws && '+1 carta', def.auto && 'automatica'].filter(Boolean).join(' · ');
   const tag = id ? 'button' : 'div';
-  return `<${tag} class="card ${kind} ${cls}" ${id ? `data-card="${esc(id)}" aria-pressed="${cls.includes('selected')}"` : ''}>
+  return `<${tag} class="card ${kind} ${family} ${cls}" ${id ? `data-card="${esc(id)}" aria-pressed="${cls.includes('selected')}"` : ''}>
     <span class="cname">${esc(def.name)}</span><span class="ctext">${esc(def.text)}</span><span class="cfoot">${notes}</span></${tag}>`;
 }
 
@@ -120,12 +141,21 @@ function patch(el, sig, build) {
 }
 
 function show(screen) {
-  for (const s of ['home', 'lobby', 'game']) $(s).hidden = s !== screen;
+  for (const s of ['login', 'waiting', 'home', 'admin', 'lobby', 'game']) $(s).hidden = s !== screen;
 }
 
 function render(force) {
   if (force) document.querySelectorAll('[data-sig]').forEach(el => delete el.dataset.sig);
-  if (!pub) return show('home');
+  if (!access) return show('login');
+  if (access !== 'ok') { show('waiting'); return renderWaiting(); }
+  if (isAdmin) {
+    renderAdmin();
+    if (adminOpen) return show('admin');
+  }
+  if (!pub) {
+    $('hello').textContent = `Ciao, ${net.name}`;
+    return show('home');
+  }
   if (pub.status === 'lobby') { show('lobby'); return renderLobby(); }
   show('game');
   renderGame();
@@ -134,9 +164,10 @@ function render(force) {
 function renderLobby() {
   $('lobbyCode').textContent = pub.code;
   $('lobbyCount').textContent = `(${pub.seats.length}/7)`;
+  const hosting = pub.hostUid === uid;
   $('lobbyPlayers').innerHTML = pub.seats.map((u, i) => `<li>
       <span>${i + 1}. ${esc(pub.players[u].name)}${u === uid ? ' <span class="muted">(tu)</span>' : ''}</span>
-      ${u === pub.hostUid ? '<span class="muted">ospita</span>' : ''}</li>`).join('');
+      ${u === pub.hostUid ? '<span class="muted">ospita</span>' : hosting ? `<button class="link" data-act="kick" data-uid="${esc(u)}">Togli</button>` : ''}</li>`).join('');
   const host = pub.hostUid === uid;
   const seven = pub.seats.length === 7;
   $('superPick').hidden = !(host && seven);
@@ -152,6 +183,160 @@ function renderLobby() {
     ? (pub.seats.length < 2 ? 'Condividi il codice: servono almeno 2 giocatori.' : 'Quando ci siete tutti, avvia la partita.')
     : `In attesa che ${pname(pub.hostUid)} avvii la partita…`;
   $('leaveBtn').textContent = host ? 'Chiudi la partita' : 'Esci';
+}
+
+// ------------------------------------------------------------------ accessi
+
+function renderWaiting() {
+  const blocked = access === 'blocked';
+  $('waitingTitle').textContent = blocked ? 'Accesso bloccato' : `Ciao ${net.name}, manca poco`;
+  $('waitingText').textContent = blocked
+    ? 'L\'amministratore ha bloccato questo account: non puoi giocare.'
+    : 'Il tuo account è registrato. Appena l\'amministratore ti approva, questa pagina si apre da sola.';
+  $('waitingUid').textContent = uid;
+}
+
+const stateOf = u => (people.blocked[u] ? 'blocked' : people.roles[u] === 'admin' ? 'admin' : people.approved[u] ? 'ok' : 'waiting');
+
+const when = t => (t ? new Date(t).toLocaleString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'mai');
+const userName = id => (id === 'market' ? 'il Mercato' : people.users?.[id]?.name ?? 'utente rimosso');
+const STATES = { waiting: 'In attesa', ok: 'Approvato', admin: 'Amministratore', blocked: 'Bloccato' };
+const EVENTS = {
+  iscrizione: 'si registra', accesso: 'apre il gioco', crea: 'crea la partita', entra: 'entra nella partita',
+  esce: 'esce dalla partita', avvia: 'avvia la partita', fine: 'vince la partita',
+  approva: 'approva', blocca: 'blocca', sblocca: 'sblocca', chiude: 'chiude d\'ufficio la partita',
+};
+
+// Le azioni senza ritorno chiedono un secondo tocco.
+function sure(el, task) {
+  if (el.dataset.sure) return guarded(task);
+  const text = el.textContent;
+  el.dataset.sure = '1';
+  el.textContent = 'Sicuro? Tocca ancora';
+  setTimeout(() => { delete el.dataset.sure; el.textContent = text; }, 4000);
+}
+
+function tableList() {
+  return Object.entries(people.tables).map(([code, t]) => ({ code, host: t.host, at: t.at, live: !!people.online[t.host], ...JSON.parse(t.info) }))
+    .sort((a, b) => b.at - a.at);
+}
+
+function userRows(list, tables) {
+  const button = (act, id, text, cls = '') => `<button class="btn small ${cls}" data-act="${act}" data-uid="${esc(id)}">${text}</button>`;
+  return list.map(u => {
+    const table = u.online && tables.find(t => t.status === 'playing' && t.seats.includes(u.id));
+    const where = table ? `In partita ${table.code}` : u.online ? 'Online' : `Ultimo accesso: ${when(people.seen[u.id])}`;
+    return `<div class="user-row">
+      <div><b>${esc(u.name)}</b><span class="state ${u.state}">${STATES[u.state]}</span>
+        <div class="${u.online ? 'here' : 'muted'}">${where}</div>
+        <div class="muted">Iscritto il ${new Date(u.createdAt).toLocaleDateString('it-IT')}</div></div>
+      <div class="row">${u.state === 'waiting' ? button('approve', u.id, 'Approva', 'primary') : ''}
+        ${u.state === 'waiting' || u.state === 'ok' ? button('block', u.id, 'Blocca', 'danger') : ''}
+        ${u.state === 'blocked' ? button('unblock', u.id, 'Sblocca') + button('removeUser', u.id, 'Rimuovi', 'danger') : ''}
+        ${button('userLog', u.id, 'Attività')}</div></div>`;
+  }).join('') || '<p class="muted">Nessun iscritto.</p>';
+}
+
+function tableRows(tables) {
+  return tables.map(t => {
+    const state = t.status === 'lobby' ? 'In sala' : t.status === 'playing' ? `Giro ${t.giro}` : t.winner ? `Finita: ha vinto ${esc(userName(t.winner))}` : 'Finita';
+    const stopped = t.status !== 'finished' && !t.live ? '<div class="muted">Ferma: chi ospita non è collegato</div>' : '';
+    return `<div class="user-row"><div><b>${t.code}</b><span class="state">${state}</span>
+        <div>${t.seats.map(u => esc(userName(u))).join(', ')}</div>${stopped}
+        <div class="muted">Ospita ${esc(userName(t.host))}, ultimo cambiamento ${when(t.at)}</div></div>
+      <button class="btn small danger" data-act="closeTable" data-code="${t.code}">Chiudi</button></div>`;
+  }).join('') || '<p class="muted">Nessuna partita aperta.</p>';
+}
+
+function logRows() {
+  const list = Object.entries(panel.log).sort(([a], [b]) => (a < b ? 1 : -1)).map(([, e]) => e)
+    .filter(e => !panel.who || e.uid === panel.who || e.who === panel.who);
+  const ofPlayer = ['entra', 'esce', 'fine']; // scritte da chi ospita, ma riguardano un giocatore
+  const text = e => {
+    if (e.type === 'fine' && !e.who) return `Partita <b>${esc(e.code)}</b> finita`;
+    const subject = ofPlayer.includes(e.type) && e.who ? e.who : e.uid;
+    const object = subject === e.uid && e.who && e.who !== e.uid ? ` <b>${esc(userName(e.who))}</b>` : '';
+    return `<b>${esc(userName(subject))}</b> ${EVENTS[e.type] || esc(e.type)}${object}${e.code ? ` <b>${esc(e.code)}</b>` : ''}`;
+  };
+  return `<div class="section-head">${panel.who
+    ? `<span>Attività di <b>${esc(userName(panel.who))}</b></span><button class="link" data-act="allLog">Mostra tutti</button>`
+    : `<span class="muted">Ultime ${LOG_SIZE} attività</span><button class="link" data-act="clearLog">Svuota registro</button>`}</div>`
+    + (list.map(e => `<div class="log-row"><time>${when(e.at)}</time><span>${text(e)}</span></div>`).join('') || '<p class="muted">Nessuna attività.</p>');
+}
+
+function renderAdmin() {
+  const order = { waiting: 0, ok: 1, admin: 1, blocked: 2 };
+  const list = Object.entries(people.users || {}).map(([id, u]) => ({ id, ...u, state: stateOf(id), online: !!people.online[id] }))
+    .sort((a, b) => order[a.state] - order[b.state] || b.online - a.online || a.name.localeCompare(b.name));
+  const tables = tableList();
+  const waiting = list.filter(u => u.state === 'waiting').length;
+  document.querySelectorAll('.admin-btn').forEach(b => {
+    b.hidden = false;
+    b.textContent = waiting ? `Amministrazione: ${waiting} in attesa` : 'Amministrazione';
+    b.classList.toggle('alert', waiting > 0);
+  });
+  if (!adminOpen) return;
+  const playing = tables.filter(t => t.status === 'playing' && t.live).length;
+  $('adminSummary').textContent = `${list.filter(u => u.online).length} online, ${playing} ${playing === 1 ? 'partita' : 'partite'} in corso, ${waiting} in attesa`;
+  const tabs = [['users', `Utenti (${list.length})`], ['tables', `Partite (${tables.length})`], ['log', 'Attività']];
+  patch($('adminTabs'), JSON.stringify([panel.tab, tabs]), () => tabs.map(([id, text]) =>
+    `<button data-act="adminTab" data-tab="${id}" aria-pressed="${id === panel.tab}">${text}</button>`).join(''));
+  patch($('adminBody'), JSON.stringify([panel, list, tables, people.seen]), () =>
+    (panel.tab === 'users' ? userRows(list, tables) : panel.tab === 'tables' ? tableRows(tables) : logRows()));
+}
+
+// L'amministratore vede gli iscritti in tempo reale, anche durante una partita.
+function watchPeople() {
+  for (const key of Object.keys(people)) {
+    net.on(key, value => {
+      if (key === 'users' && people.users) {
+        for (const id of Object.keys(value || {})) if (!people.users[id]) toast(`${value[id].name} chiede di entrare: approvalo in Amministrazione.`, true);
+      }
+      people[key] = value || {};
+      render();
+    }, () => toast('Non riesco a leggere i dati di amministrazione.'));
+  }
+  net.onLast('log', LOG_SIZE, value => { panel.log = value || {}; render(); }, () => toast('Non riesco a leggere le attività.'));
+}
+
+function setAccess(value) {
+  if (access === value) return;
+  access = value;
+  if (value !== 'ok') return session ? leaveLocal() : render();
+  render();
+  resume().catch(e => toast(e.message));
+}
+
+// Segna chi è collegato e scrive l'accesso nel registro, una volta sola se si ricarica la pagina.
+async function noteAccess(isNew) {
+  try {
+    const last = await net.get(`seen/${uid}`);
+    stopOnline = net.presence(`online/${uid}`, `seen/${uid}`);
+    if (isNew) await net.update(logEntry(net, 'iscrizione'));
+    else if (!last || net.now() - last > 30 * 60_000) await net.update(logEntry(net, 'accesso'));
+  } catch (e) { console.warn('Accesso non registrato', e); } // per esempio un account bloccato
+}
+
+// Dopo l'accesso: completa il profilo e segue approvazione e blocco in tempo reale.
+async function openAccount() {
+  uid = net.uid;
+  isAdmin = (await net.get(`roles/${uid}`)) === 'admin';
+  let profile = await net.get(`users/${uid}`);
+  const isNew = !profile;
+  if (!profile) {
+    profile = { name: net.username, createdAt: net.stamp() };
+    await net.update({ [`users/${uid}`]: profile });
+  }
+  net.name = profile.name;
+  if (isAdmin) watchPeople();
+  const state = {};
+  noteAccess(isNew);
+  const follow = key => net.on(`${key}/${uid}`, value => {
+    state[key] = !!value;
+    if ('approved' in state && 'blocked' in state) setAccess(state.blocked ? 'blocked' : isAdmin || state.approved ? 'ok' : 'waiting');
+  }, () => toast('Non riesco a verificare il tuo accesso.'));
+  follow('approved');
+  follow('blocked');
 }
 
 function renderGame() {
@@ -170,9 +355,7 @@ function renderGame() {
   }
 
   patch($('players'), JSON.stringify([pub.players, pub.turn.uid, pub.seats]), renderPlayers);
-  if (patch($('marketCard'), String(pub.market.active), renderHeadline)) {
-    $('marketCard').classList.remove('fresh'); void $('marketCard').offsetWidth; $('marketCard').classList.add('fresh');
-  }
+  patch($('marketCard'), String(pub.market.active), renderHeadline);
   const hostGone = pub.status === 'playing' && !session.hostOnline;
   $('hostBanner').hidden = !hostGone;
   $('hostBanner').textContent = hostGone ? `${pname(session.hostUid)} ospita la partita ma non è in linea: si riprende al suo rientro.` : '';
@@ -188,6 +371,10 @@ function renderGame() {
   renderLog();
   renderReveal();
   renderEnd();
+  effects.update(pub, uid, priv?.hand, {
+    card: name => cardHTML('action', ACTION_CARDS.find(c => c.name === name)?.key),
+    news: () => `<h2>${esc(MARKET[pub.market.active].name)}</h2><p>${esc(MARKET[pub.market.active].text)}</p>`,
+  });
 }
 
 function renderHeadline() {
@@ -216,7 +403,7 @@ function renderPlayers() {
     if (f.capro) tags.push('<span class="good">Capro Espiatorio</span>');
     if (f.massetteria) tags.push(`<span class="seal">MasSETTEria: ${coins(f.massetteria.coins)}, ancora ${f.massetteria.left} turni</span>`);
     const isCap = p.role === 'cap';
-    return `<div class="prow ${pub.turn.uid === u ? 'turn' : ''} ${u === uid ? 'me' : ''} ${p.bankrupt ? 'bankrupt' : ''}">
+    return `<div class="prow ${pub.turn.uid === u ? 'turn' : ''} ${u === uid ? 'me' : ''} ${p.bankrupt ? 'bankrupt' : ''}" data-uid="${esc(u)}">
       <span class="pname">${esc(p.name)}</span><span class="coins">${isCap ? p.coins : '∞'}</span>
       ${isCap ? sevens(p) : '<span></span>'}<span>${isCap ? p.handCount : ''}</span>
       ${tags.length ? `<div class="tags">${tags.join('')}</div>` : ''}</div>`;
@@ -503,6 +690,22 @@ const HANDLERS = {
   closeEnd: () => { ui.endClosed = true; },
   rules: () => openModal($('rulesText').innerHTML),
   home: () => leaveLocal(),
+  kick: el => guarded(async () => session.host?.remove(el.dataset.uid)),
+  admin: () => { adminOpen = true; },
+  adminTab: el => { panel.tab = el.dataset.tab; panel.who = null; },
+  userLog: el => { panel.tab = 'log'; panel.who = el.dataset.uid; },
+  allLog: () => { panel.who = null; },
+  closeAdmin: () => { adminOpen = false; },
+  approve: el => guarded(() => net.update({ [`approved/${el.dataset.uid}`]: true, ...logEntry(net, 'approva', { who: el.dataset.uid }) })),
+  block: el => guarded(() => net.update({ [`blocked/${el.dataset.uid}`]: true, ...logEntry(net, 'blocca', { who: el.dataset.uid }) })),
+  unblock: el => guarded(() => net.update({ [`blocked/${el.dataset.uid}`]: null, ...logEntry(net, 'sblocca', { who: el.dataset.uid }) })),
+  removeUser: el => sure(el, () => {
+    const id = el.dataset.uid;
+    return net.update({ [`users/${id}`]: null, [`approved/${id}`]: null, [`blocked/${id}`]: null, [`seen/${id}`]: null });
+  }),
+  closeTable: el => sure(el, () => net.update({ [`games/${el.dataset.code}`]: null, [`tables/${el.dataset.code}`]: null, ...logEntry(net, 'chiude', { code: el.dataset.code }) })),
+  clearLog: el => sure(el, () => net.update({ log: null })),
+  signOut: async () => { session?.close(); stopOnline?.(); await net.signOut(); location.href = location.pathname; },
 };
 
 document.addEventListener('click', e => {
@@ -526,28 +729,20 @@ document.addEventListener('click', e => {
 
 const CODE = /^[A-HJ-NP-Z2-9]{5}$/;
 
-function readName() {
-  const name = $('nameInput').value.trim();
-  if (!name) { $('nameInput').focus(); throw new Error('Inserisci il tuo nome.'); }
-  store.setItem('setteh.name', name);
-  return name;
-}
-
 $('createBtn').onclick = () => guarded(async () => {
-  const code = await createGame(net, readName());
+  const code = await createGame(net, net.name);
   // La partita precedente creata da qui non serve più: non resta nel database.
   const old = store.getItem('setteh.hosted');
-  if (old) net.update({ [`games/${old}`]: null }).catch(() => {});
+  if (old) net.update({ [`games/${old}`]: null, [`tables/${old}`]: null }).catch(() => {});
   store.setItem('setteh.hosted', code);
   await enter(code);
 });
 
 $('joinBtn').onclick = () => guarded(async () => {
-  const name = readName();
   const code = $('codeInput').value.trim().toUpperCase();
   if (!CODE.test(code)) throw new Error('Il codice non è valido: sono 5 lettere o numeri.');
   if (!(await net.get(`games/${code}/host`))) throw new Error('Partita inesistente: controlla il codice.');
-  await enter(code, { name });
+  await enter(code, { join: true });
 });
 
 $('codeInput').addEventListener('keydown', e => { if (e.key === 'Enter') $('joinBtn').click(); });
@@ -590,20 +785,61 @@ document.addEventListener('click', keepAwake);
 
 // ------------------------------------------------------------------ avvio
 
-$('nameInput').value = store.getItem('setteh.name') || '';
 const linked = (new URLSearchParams(location.search).get('g') || '').toUpperCase();
-if (CODE.test(linked)) $('codeInput').value = linked;
+if (CODE.test(linked)) {
+  $('codeInput').value = linked;
+  $('inviteNote').hidden = false;
+  $('inviteNote').textContent = `Ti hanno invitato alla partita ${linked}. Accedi o registrati per giocare.`;
+}
 
-try {
-  net = await connect();
-  uid = net.uid;
+// Chi è già in una partita la riprende, gli altri restano nella home con il codice pronto.
+async function resume() {
   const code = [linked, store.getItem('setteh.game')].find(c => CODE.test(c || ''));
   const saved = code && await net.get(`games/${code}/pub`);
-  // Chi è già nella partita la riprende, gli altri restano nella home con il codice pronto.
   if (saved && JSON.parse(saved).players[uid]) await enter(code);
+}
+
+let signingUp = false;
+$('switchBtn').onclick = () => {
+  signingUp = !signingUp;
+  $('loginTitle').textContent = $('loginBtn').textContent = signingUp ? 'Registrati' : 'Accedi';
+  $('switchBtn').textContent = signingUp ? 'Hai già un account? Accedi' : 'Non hai un account? Registrati';
+  $('confirmField').hidden = $('signupNote').hidden = !signingUp;
+  $('passInput').autocomplete = signingUp ? 'new-password' : 'current-password';
+  $('loginError').textContent = '';
+};
+
+$('loginForm').onsubmit = async e => {
+  e.preventDefault();
+  if ($('loginBtn').disabled) return;
+  const name = $('userInput').value.trim();
+  const password = $('passInput').value;
+  const problem = !/^[A-Za-z0-9._-]{3,16}$/.test(name) ? ['userInput', 'Username: da 3 a 16 lettere, numeri, punti, trattini o _, senza spazi.']
+    : password.length < 6 ? ['passInput', 'Password: almeno 6 caratteri.']
+    : signingUp && password !== $('confirmInput').value ? ['confirmInput', 'Le due password non coincidono.'] : null;
+  $('loginError').textContent = problem?.[1] ?? '';
+  if (problem) return $(problem[0]).focus();
+  $('loginBtn').disabled = true;
+  try {
+    await (signingUp ? net.signUp(name, password) : net.signIn(name, password));
+    $('passInput').value = $('confirmInput').value = '';
+    await openAccount();
+  } catch (err) {
+    console.error(err);
+    $('loginError').textContent = err.message;
+  } finally {
+    $('loginBtn').disabled = false;
+  }
+};
+
+$('loginBtn').disabled = true;
+try {
+  net = await connect();
+  if (net.uid) await openAccount();
+  else render();
+  $('loginBtn').disabled = false;
 } catch (e) {
   console.error(e);
-  $('createBtn').disabled = $('joinBtn').disabled = true;
-  $('home').querySelector('.or').textContent = e.message;
+  show('login');
+  $('loginError').textContent = e.message;
 }
-if (!pub) render();

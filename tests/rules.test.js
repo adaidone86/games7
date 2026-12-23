@@ -1,0 +1,190 @@
+// Prova firebase/database.rules.json senza rete, con un piccolo simulatore delle regole:
+// un permesso su un percorso vale per tutto ciò che contiene; .validate si controlla su ogni valore scritto.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const { rules } = JSON.parse(readFileSync(new URL('../firebase/database.rules.json', import.meta.url), 'utf8'));
+const NOW = 1_800_000_000_000;
+String.prototype.matches = function (re) { return re.test(this); };
+
+const split = path => path.split('/').filter(Boolean);
+const at = (tree, parts) => parts.reduce((o, p) => (o && typeof o === 'object' ? o[p] ?? null : null), tree);
+const snap = (tree, parts) => ({
+  val: () => at(tree, parts),
+  exists: () => at(tree, parts) !== null,
+  isString: () => typeof at(tree, parts) === 'string',
+  isNumber: () => typeof at(tree, parts) === 'number',
+  isBoolean: () => typeof at(tree, parts) === 'boolean',
+  child: p => snap(tree, [...parts, ...split(p)]),
+  parent: () => snap(tree, parts.slice(0, -1)),
+  hasChildren: keys => keys.every(k => at(tree, [...parts, k]) !== null),
+});
+
+function check(expression, vars, scope) {
+  if (typeof expression !== 'string') return !!expression;
+  const all = { ...scope, ...vars };
+  try { return new Function(...Object.keys(all), `return (${expression})`)(...Object.values(all)) === true; } catch { return false; }
+}
+
+function walk(parts, visit) {
+  let node = rules;
+  const vars = {};
+  visit(node, vars, []);
+  for (let i = 0; i < parts.length && node; i++) {
+    const wild = Object.keys(node).find(k => k.startsWith('$'));
+    if (!(parts[i] in node) && wild) vars[wild] = parts[i];
+    node = node[parts[i]] ?? node[wild];
+    if (node) visit(node, vars, parts.slice(0, i + 1));
+  }
+  return { node, vars };
+}
+
+const auth = uid => uid && { uid, token: { email: `${uid}@setteh.local` } };
+
+function canRead(db, uid, path) {
+  let ok = false;
+  walk(split(path), (node, vars, p) => { ok ||= check(node['.read'], vars, { auth: auth(uid), now: NOW, root: snap(db, []), data: snap(db, p) }); });
+  return ok;
+}
+
+function canWrite(db, uid, patch) {
+  const next = structuredClone(db);
+  for (const [path, value] of Object.entries(patch)) {
+    const parts = split(path);
+    const last = parts.pop();
+    let o = next;
+    for (const p of parts) o = o[p] ??= {};
+    if (value === null) delete o[last]; else o[last] = value;
+  }
+  return Object.keys(patch).every(path => {
+    let allowed = false;
+    let valid = true;
+    const scope = p => ({ auth: auth(uid), now: NOW, root: snap(db, []), data: snap(db, p), newData: snap(next, p) });
+    const validate = (node, vars, p) => {
+      if (at(next, p) !== null && '.validate' in node && !check(node['.validate'], vars, scope(p))) valid = false;
+    };
+    const { node, vars } = walk(split(path), (n, v, p) => { allowed ||= check(n['.write'], v, scope(p)); validate(n, v, p); });
+    const down = (n, v, p) => {
+      const value = at(next, p);
+      if (!n || !value || typeof value !== 'object') return;
+      for (const k of Object.keys(value)) {
+        const wild = Object.keys(n).find(x => x.startsWith('$'));
+        const child = n[k] ?? n[wild];
+        if (!child) continue;
+        const inner = k in n ? v : { ...v, [wild]: k };
+        validate(child, inner, [...p, k]);
+        down(child, inner, [...p, k]);
+      }
+    };
+    down(node, vars, split(path));
+    return allowed && valid;
+  });
+}
+
+const person = name => ({ name, createdAt: 1 });
+const db = {
+  users: { capo: person('Capo'), anna: person('Anna'), bruno: person('Bruno'), nuovo: person('nuovo'), cattivo: person('cattivo') },
+  roles: { capo: 'admin' },
+  approved: { anna: true, bruno: true, cattivo: true },
+  blocked: { cattivo: true },
+  seen: { anna: 1 }, online: { anna: { c: true } },
+  log: { l1: { uid: 'anna', type: 'accesso', at: 1 } },
+  tables: { ABCDE: { host: 'anna', info: '{}', at: 1 } },
+  games: { ABCDE: {
+    host: 'anna', createdAt: 1, state: 'segreto', pub: '{}',
+    hands: { anna: 'mano', bruno: 'mano', cattivo: 'mano' },
+    inbox: { m1: { uid: 'bruno', name: 'Bruno', type: 'join', params: '{}', at: 1 } },
+    replies: { bruno: { m1: { ok: true } } }, presence: { cattivo: { c1: true } },
+  } },
+};
+const g = 'games/ABCDE';
+const cmd = (uid, name) => ({ uid, name, type: 'join', params: '{}', at: NOW });
+const newGame = uid => ({ 'games/FGHJK/host': uid, 'games/FGHJK/createdAt': NOW, 'games/FGHJK/state': 's', 'games/FGHJK/pub': '{}' });
+const yes = (value, label) => assert.equal(value, true, `dovrebbe essere permesso: ${label}`);
+const no = (value, label) => assert.equal(value, false, `dovrebbe essere vietato: ${label}`);
+
+test('chi non è approvato o è bloccato non entra nel gioco', () => {
+  for (const uid of [null, 'nuovo', 'cattivo', 'sconosciuto']) {
+    for (const path of ['pub', 'host', 'presence', 'state', 'inbox', `hands/${uid}`, `replies/${uid}`]) no(canRead(db, uid, `${g}/${path}`), `${uid} legge ${path}`);
+    no(canWrite(db, uid, newGame(uid)), `${uid} crea una partita`);
+    no(canWrite(db, uid, { [`${g}/inbox/x`]: cmd(uid, uid) }), `${uid} manda una mossa`);
+    no(canWrite(db, uid, { [`${g}/presence/${uid}/c2`]: true }), `${uid} segna la presenza`);
+  }
+  yes(canWrite(db, 'cattivo', { [`${g}/presence/cattivo/c1`]: null }), 'chi viene bloccato toglie la sua presenza');
+});
+
+test('chi è approvato gioca, ma vede solo la propria mano', () => {
+  yes(canWrite(db, 'bruno', newGame('bruno')), 'creare una partita');
+  yes(canWrite(db, 'capo', newGame('capo')), 'l\'amministratore crea una partita');
+  yes(canRead(db, 'bruno', `${g}/pub`), 'vista pubblica');
+  yes(canRead(db, 'bruno', `${g}/hands/bruno`), 'la propria mano');
+  no(canRead(db, 'bruno', `${g}/hands/anna`), 'la mano di un altro');
+  no(canRead(db, 'capo', `${g}/hands/anna`), 'la mano di un altro, anche da amministratore');
+  no(canRead(db, 'bruno', `${g}/state`), 'lo stato segreto');
+  yes(canRead(db, 'anna', `${g}/state`), 'chi ospita legge lo stato');
+  yes(canRead(db, 'anna', `${g}/inbox`), 'chi ospita legge le mosse');
+  yes(canWrite(db, 'anna', { [`${g}/state`]: 'n', [`${g}/pub`]: '{}', [`${g}/inbox/m1`]: null, [`${g}/replies/bruno/m2`]: { ok: true } }), 'chi ospita pubblica');
+  no(canWrite(db, 'bruno', { [`${g}/pub`]: '{}' }), 'riscrivere la vista pubblica');
+  yes(canWrite(db, 'bruno', { [`${g}/inbox/x`]: cmd('bruno', 'Bruno') }), 'mandare una mossa');
+  no(canWrite(db, 'bruno', { [`${g}/inbox/x`]: cmd('anna', 'Anna') }), 'mossa a nome di un altro');
+  no(canWrite(db, 'bruno', { [`${g}/inbox/x`]: cmd('bruno', 'Capo') }), 'mossa con il nome di un altro');
+  yes(canWrite(db, 'bruno', { [`${g}/presence/bruno/c1`]: true }), 'segnare la presenza');
+  yes(canWrite(db, 'bruno', { [`${g}/replies/bruno/m1`]: null }), 'cancellare la propria risposta');
+  yes(canWrite(db, 'anna', { [g]: null }), 'chiudere la propria partita');
+  no(canWrite(db, 'bruno', { [g]: null }), 'chiudere la partita di un altro');
+});
+
+test('ognuno crea solo il proprio profilo, con il proprio username', () => {
+  const profile = (name, createdAt = NOW) => ({ name, createdAt });
+  yes(canWrite(db, 'dario', { 'users/dario': profile('Dario') }), 'registrarsi');
+  no(canWrite(db, 'dario', { 'users/dario': profile('Capo') }), 'registrarsi con il nome di un altro');
+  no(canWrite(db, 'dario', { 'users/elena': profile('dario') }), 'creare il profilo di un altro');
+  no(canWrite(db, 'dario', { 'users/dario': { ...profile('dario'), admin: true } }), 'aggiungere campi');
+  no(canWrite(db, 'anna', { 'users/anna': profile('ANNA') }), 'cambiare nome dopo');
+  yes(canRead(db, 'nuovo', 'users/nuovo'), 'leggere il proprio profilo');
+  no(canRead(db, 'anna', 'users'), 'leggere l\'elenco iscritti');
+});
+
+test('solo l\'amministratore approva e blocca', () => {
+  for (const uid of [null, 'nuovo', 'anna', 'cattivo']) {
+    no(canWrite(db, uid, { [`approved/${uid}`]: true }), `${uid} si approva da solo`);
+    no(canWrite(db, uid, { 'blocked/cattivo': null }), `${uid} sblocca`);
+    no(canWrite(db, uid, { 'blocked/bruno': true }), `${uid} blocca un altro`);
+    no(canWrite(db, uid, { [`roles/${uid}`]: 'admin' }), `${uid} si nomina amministratore`);
+  }
+  yes(canRead(db, 'nuovo', 'approved/nuovo') && canRead(db, 'cattivo', 'blocked/cattivo'), 'conoscere il proprio stato');
+  for (const path of ['users', 'approved', 'blocked', 'roles']) yes(canRead(db, 'capo', path), `amministratore legge ${path}`);
+  yes(canWrite(db, 'capo', { 'approved/nuovo': true }), 'approvare');
+  yes(canWrite(db, 'capo', { 'blocked/anna': true }), 'bloccare');
+  yes(canWrite(db, 'capo', { 'blocked/cattivo': null }), 'sbloccare');
+  no(canWrite(db, 'capo', { 'blocked/capo': true }), 'bloccare se stesso');
+  no(canWrite(db, 'capo', { 'roles/anna': 'admin' }), 'nominare amministratori dal gioco');
+});
+
+test('attività e partite: le legge solo l\'amministratore, nessuno le falsifica', () => {
+  const entry = (uid, more) => ({ uid, type: 'accesso', at: NOW, ...more });
+  const table = host => ({ host, info: '{}', at: NOW });
+  for (const path of ['log', 'tables', 'online', 'seen']) {
+    yes(canRead(db, 'capo', path), `amministratore legge ${path}`);
+    for (const uid of [null, 'nuovo', 'anna', 'cattivo']) no(canRead(db, uid, path), `${uid} legge ${path}`);
+  }
+  yes(canWrite(db, 'nuovo', { 'log/x': entry('nuovo') }), 'registrare il proprio accesso');
+  yes(canWrite(db, 'anna', { 'log/x': entry('anna', { type: 'fine', code: 'ABCDE', who: 'bruno' }) }), 'registrare la fine di una partita');
+  no(canWrite(db, 'anna', { 'log/x': entry('bruno') }), 'scrivere a nome di un altro');
+  no(canWrite(db, 'anna', { 'log/x': entry('anna', { at: 5 }) }), 'orario falso');
+  no(canWrite(db, 'anna', { 'log/l1': entry('anna') }), 'modificare il registro');
+  no(canWrite(db, 'anna', { 'log/l1': null }), 'cancellare una riga del registro');
+  no(canWrite(db, 'cattivo', { 'log/x': entry('cattivo') }), 'un bloccato scrive nel registro');
+  yes(canWrite(db, 'capo', { log: null }), 'svuotare il registro');
+  yes(canWrite(db, 'nuovo', { 'online/nuovo/c': true, 'seen/nuovo': NOW }), 'segnarsi online');
+  no(canWrite(db, 'anna', { 'online/bruno/c': true }), 'segnare online un altro');
+  yes(canWrite(db, 'cattivo', { 'online/cattivo/c': null, 'seen/cattivo': NOW }), 'un bloccato si scollega');
+  yes(canWrite(db, 'bruno', { ...newGame('bruno'), 'tables/FGHJK': table('bruno') }), 'creare una partita con il suo riassunto');
+  no(canWrite(db, 'bruno', { 'tables/ABCDE': table('bruno') }), 'falsificare la partita di un altro');
+  yes(canWrite(db, 'anna', { [g]: null, 'tables/ABCDE': null }), 'chiudere la propria partita e il riassunto');
+  no(canWrite(db, 'bruno', { 'tables/ABCDE': null }), 'togliere il riassunto di un altro');
+  yes(canWrite(db, 'capo', { [g]: null, 'tables/ABCDE': null }), 'l\'amministratore chiude una partita');
+  no(canWrite(db, 'capo', { [`${g}/pub`]: '{}' }), 'l\'amministratore altera una partita');
+  yes(canWrite(db, 'capo', { 'users/cattivo': null, 'approved/cattivo': null, 'blocked/cattivo': null, 'seen/cattivo': null }), 'rimuovere un utente');
+});

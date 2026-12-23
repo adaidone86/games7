@@ -6,12 +6,14 @@ import { Host, createGame, COMMAND_TTL } from '../js/host.js';
 // Database in memoria con la stessa interfaccia di js/net.js (solo ciò che serve a Host).
 function memoryNet() {
   const db = new Map();
+  let seq = 0;
   const net = {
     uid: 'host', time: 1_000_000, db,
     now: () => net.time,
     stamp: () => net.time,
     get: async path => db.get(path) ?? null,
     onAdd: () => () => {},
+    newId: () => `id${++seq}`,
     async update(patch) { for (const [k, v] of Object.entries(patch)) v === null ? db.delete(k) : db.set(k, v); },
   };
   return net;
@@ -26,7 +28,7 @@ async function table(players = 3) {
   let n = 0;
   const send = (uid, type, params = {}, at = net.time) => {
     const id = `c${++n}`;
-    host.receive(id, { uid, type, params: JSON.stringify(params), at });
+    host.receive(id, { uid, name: params.name ?? uid, type, params: JSON.stringify(params), at });
     return net.db.get(`${base}/replies/${uid}/${id}`);
   };
   for (let i = 1; i < players; i++) assert.deepEqual(send(`u${i}`, 'join', { name: `P${i}` }), { ok: true });
@@ -83,6 +85,32 @@ test('chi esce dalla sala perde la mano pubblicata', async t => {
   assert.deepEqual(g.pub().seats, ['host', 'u1']);
 });
 
+test('il nome è quello dell\'account, non quello scritto nella mossa', async t => {
+  const g = await table();
+  t.after(() => g.host.stop());
+  g.host.receive('x', { uid: 'u8', name: 'Vero', type: 'join', params: '{"name":"Finto"}', at: g.net.time });
+  assert.equal(g.pub().players.u8.name, 'Vero');
+});
+
+test('registro e riassunto per l\'amministratore', async t => {
+  const g = await table();
+  t.after(() => g.host.stop());
+  const log = () => [...g.net.db].filter(([k]) => k.startsWith('log/')).map(([, e]) => [e.type, e.who, e.code]);
+  assert.deepEqual(log(), [['crea', undefined, g.code], ['entra', 'u1', g.code], ['entra', 'u2', g.code]]);
+  g.send('u2', 'leave');
+  g.host.local('start', {});
+  assert.deepEqual(log().slice(3), [['esce', 'u2', g.code], ['avvia', undefined, g.code]]);
+  const info = JSON.parse(g.net.db.get(`tables/${g.code}`).info);
+  assert.deepEqual([info.status, info.seats], ['playing', ['host', 'u1']]);
+});
+
+test('chi ospita toglie un giocatore dalla sala', async t => {
+  const g = await table();
+  t.after(() => g.host.stop());
+  g.host.remove('u1');
+  assert.deepEqual(g.pub().seats, ['host', 'u2']);
+});
+
 test('chi ospita chiude e riapre: la partita riprende identica', async t => {
   const g = await table();
   g.host.local('start', {});
@@ -91,4 +119,12 @@ test('chi ospita chiude e riapre: la partita riprende identica', async t => {
   await again.start();
   t.after(() => again.stop());
   assert.deepEqual(again.s, JSON.parse(JSON.stringify(g.host.s)));
+});
+
+test('la versione nel footer è quella di package.json e ha le sue note', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const read = path => readFile(new URL(`../${path}`, import.meta.url), 'utf8');
+  const { version } = JSON.parse(await read('package.json'));
+  assert.match(await read('index.html'), new RegExp(`id="version">${version.replaceAll('.', '\\.')}<`));
+  assert.ok(await read(`version/${version}`));
 });

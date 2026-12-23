@@ -1,8 +1,9 @@
 // Accesso ai dati condivisi. Due versioni con la stessa interfaccia:
-//   firebaseNet  Realtime Database + accesso anonimo
+//   firebaseNet  Realtime Database + account con username e password
 //   localNet     localStorage, per giocare tra schede dello stesso browser senza database
 //
-//   uid                     identificativo del giocatore
+//   uid, username           account collegato (null se non si è fatto l'accesso)
+//   signIn, signUp, signOut accesso, registrazione, uscita
 //   now()                   orario del server
 //   stamp()                 valore da scrivere per ottenere l'orario del server
 //   get(path)               lettura singola
@@ -10,7 +11,8 @@
 //   onAdd(path, cb)         cb(id, valore) per ogni figlio presente o aggiunto
 //   update({path: valore})  scrittura atomica di più percorsi (null = cancella)
 //   newId(path)             nuovo id, ordinato nel tempo
-//   presence(path)          segna il percorso finché la scheda è collegata
+//   onLast(path, n, cb)     gli ultimi n figli, in tempo reale
+//   presence(path, seen)    segna il percorso finché la scheda è collegata; in seen resta l'ultimo orario
 import { APP_CONFIG } from '../config.js';
 
 export const IS_LOCALHOST = ['localhost', '127.0.0.1'].includes(globalThis.location?.hostname);
@@ -25,6 +27,22 @@ export async function connect() {
   return firebaseNet(config);
 }
 
+// Firebase vuole un'email: lo username diventa un indirizzo finto, mai mostrato né usato per scrivere.
+// Lo stesso dominio è nelle regole del database.
+const toEmail = username => `${username.toLowerCase()}@setteh.local`;
+
+const AUTH_ERRORS = {
+  'auth/email-already-in-use': 'Questo username è già registrato: accedi oppure scegline un altro.',
+  'auth/invalid-credential': 'Username o password sbagliati.',
+  'auth/user-not-found': 'Username o password sbagliati.',
+  'auth/wrong-password': 'Username o password sbagliati.',
+  'auth/weak-password': 'Password troppo corta: almeno 6 caratteri.',
+  'auth/too-many-requests': 'Troppi tentativi: aspetta qualche minuto e riprova.',
+  'auth/network-request-failed': 'Sei senza connessione.',
+  'auth/user-disabled': 'Questo account è disattivato.',
+  'auth/operation-not-allowed': 'La registrazione non è ancora attiva (Firebase: Email/Password).',
+};
+
 async function firebaseNet(config) {
   const base = 'https://www.gstatic.com/firebasejs/11.0.2/';
   const [A, U, D] = await Promise.all(['firebase-app.js', 'firebase-auth.js', 'firebase-database.js'].map(f => import(base + f)));
@@ -33,28 +51,44 @@ async function firebaseNet(config) {
   // Su localhost ogni scheda è un giocatore diverso: comodo per le prove.
   await U.setPersistence(auth, IS_LOCALHOST ? U.browserSessionPersistence : U.browserLocalPersistence);
   await auth.authStateReady();
-  if (!auth.currentUser) await U.signInAnonymously(auth);
+  if (auth.currentUser?.isAnonymous) await U.signOut(auth);
+  const account = async task => {
+    try { return await task; } catch (e) { throw new Error(AUTH_ERRORS[e.code] || e.message); }
+  };
+  let typed = null; // lo username come è stato scritto, con le maiuscole
   const db = D.getDatabase(app);
   const ref = path => D.ref(db, path);
   let offset = 0;
   D.onValue(ref('.info/serverTimeOffset'), s => { offset = s.val() || 0; });
 
   return {
-    uid: auth.currentUser.uid,
+    get uid() { return auth.currentUser?.uid ?? null; },
+    get username() { return typed ?? auth.currentUser?.email?.split('@')[0] ?? null; },
+    signIn: (username, password) => account(U.signInWithEmailAndPassword(auth, toEmail(username), password)),
+    async signUp(username, password) {
+      await account(U.createUserWithEmailAndPassword(auth, toEmail(username), password));
+      typed = username;
+    },
+    signOut: () => U.signOut(auth),
     now: () => Date.now() + offset,
     stamp: () => D.serverTimestamp(),
     get: async path => (await D.get(ref(path))).val(),
     on: (path, cb, onError) => D.onValue(ref(path), s => cb(s.val()), onError),
     onAdd: (path, cb) => D.onChildAdded(ref(path), s => cb(s.key, s.val())),
+    onLast: (path, n, cb, onError) => D.onValue(D.query(ref(path), D.orderByKey(), D.limitToLast(n)), s => cb(s.val()), onError),
     update: patch => D.update(ref('/'), patch),
     newId: path => D.push(ref(path)).key,
-    presence(path) {
+    presence(path, seen) {
       let mine = null;
       const stop = D.onValue(ref('.info/connected'), async s => {
         if (!s.val()) return;
         mine = D.push(ref(path));
         await D.onDisconnect(mine).remove();
         await D.set(mine, true);
+        if (seen) {
+          await D.onDisconnect(ref(seen)).set(D.serverTimestamp());
+          await D.set(ref(seen), D.serverTimestamp());
+        }
       });
       return () => { stop(); if (mine) { D.onDisconnect(mine).cancel(); D.remove(mine).catch(() => {}); } };
     },
@@ -63,8 +97,11 @@ async function firebaseNet(config) {
 
 function localNet() {
   const PREFIX = 'setteh.db/';
+  // Account finti per le prove: la password non viene controllata né salvata, il primo iscritto è amministratore.
   let uid = sessionStorage.getItem('setteh.uid');
-  if (!uid) sessionStorage.setItem('setteh.uid', uid = crypto.randomUUID().slice(0, 13));
+  let username = null;
+  const enter = id => { uid = id; sessionStorage.setItem('setteh.uid', id); };
+  const find = name => Object.entries(read('users') || {}).find(([, u]) => u.name.toLowerCase() === name.toLowerCase());
   const listeners = new Set();
   const under = path => Object.keys(localStorage).filter(k => k.startsWith(`${PREFIX}${path}/`)).sort();
   const read = path => {
@@ -92,7 +129,21 @@ function localNet() {
   };
   let seq = 0;
   const net = {
-    uid,
+    get uid() { return uid; },
+    get username() { return username; },
+    async signIn(name) {
+      const user = find(name);
+      if (!user) throw new Error(AUTH_ERRORS['auth/invalid-credential']);
+      enter(user[0]);
+    },
+    async signUp(name) {
+      if (find(name)) throw new Error(AUTH_ERRORS['auth/email-already-in-use']);
+      const first = !read('users');
+      enter(crypto.randomUUID().slice(0, 13));
+      username = name;
+      if (first) await net.update({ [`roles/${uid}`]: 'admin' });
+    },
+    async signOut() { uid = null; sessionStorage.removeItem('setteh.uid'); },
     now: () => Date.now(),
     stamp: () => Date.now(),
     get: async path => read(path),
@@ -104,6 +155,7 @@ function localNet() {
         if (sig !== last) { last = sig; cb(value); }
       });
     },
+    onLast: (path, n, cb) => net.on(path, all => cb(all && Object.fromEntries(Object.entries(all).sort(([a], [b]) => (a < b ? -1 : 1)).slice(-n)))),
     onAdd(path, cb) {
       const seen = new Set();
       return listen(path, () => {
@@ -118,15 +170,17 @@ function localNet() {
       queueMicrotask(() => Object.keys(patch).forEach(notify));
     },
     newId: () => `${String(Date.now()).padStart(14, '0')}-${String(seq++).padStart(4, '0')}-${uid}`,
-    presence(path) {
+    presence(path, seen) {
       const mine = `${path}/${net.newId()}`;
-      const off = () => net.update({ [mine]: null });
-      const on = () => net.update({ [mine]: true });
+      const time = () => (seen ? { [seen]: Date.now() } : {});
+      const off = () => net.update({ [mine]: null, ...time() });
+      const on = () => net.update({ [mine]: true, ...time() });
       on();
       addEventListener('pagehide', off);
       addEventListener('pageshow', on);
       return () => { removeEventListener('pagehide', off); removeEventListener('pageshow', on); off(); };
     },
   };
+  if (uid && !read(`users/${uid}`)) uid = null; // identità rimasta da dati cancellati
   return net;
 }

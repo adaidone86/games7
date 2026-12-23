@@ -10,7 +10,7 @@ Con `ENV: 'LOCAL'` in `config.js` le schede dello stesso browser giocano tra lor
 npm start
 ```
 
-Apri http://localhost:8000 in due o più schede: ognuna è un giocatore diverso. Crea la partita in una ed entra con il codice dalle altre.
+Apri http://localhost:8000 in due o più schede: ognuna è un giocatore diverso. Registrati in ognuna: in `LOCAL` gli account sono finti (la password non viene controllata) e il primo iscritto è l'amministratore.
 
 ## Collegarlo a Firebase
 
@@ -19,10 +19,27 @@ Conviene avere due progetti, uno di TEST e uno di PROD. Per ognuno, su https://c
 1. Crea il progetto (basta il piano gratuito).
 2. **Realtime Database**: crea il database in `europe-west1`, in modalità bloccata.
 3. **Realtime Database → Regole**: incolla `firebase/database.rules.json` e pubblica.
-4. **Authentication → Metodo di accesso**: abilita **Anonimo**.
+4. **Authentication → Metodo di accesso**: abilita **Email/Password** (solo la prima voce) e disattiva **Anonimo**.
 5. **Authentication → Impostazioni → Domini autorizzati**: aggiungi il dominio di GitHub Pages.
 6. **Impostazioni progetto → Le tue app**: registra un'app web e copia `firebaseConfig` in `config.js`, sotto `TEST` o `PROD`.
 7. Imposta `ENV` in `config.js`.
+
+### Il primo amministratore
+
+1. Registrati nel gioco: la pagina di attesa mostra il tuo **codice utente**.
+2. Nella console Firebase, **Realtime Database → Dati**, aggiungi `roles/{codice utente}` con valore `admin` (testo).
+3. Ricarica il gioco: compare **Amministrazione**.
+
+Dal gioco nessuno può nominare amministratori: si fa solo dalla console.
+
+## Accessi
+
+Per giocare serve un account approvato. Chi si registra resta in attesa finché l'amministratore non lo approva in **Amministrazione**, dove può anche bloccarlo: chi è bloccato esce subito, anche a metà partita. I controlli sono nelle regole del database, non solo nella pagina.
+
+La pagina **Amministrazione** ha tre schede: Utenti (chi è online, ultimo accesso, approvazione e blocco), Partite (aperte o finite, con chi gioca; si possono chiudere) e Attività (registro di accessi, partite e decisioni). Le singole mosse e le mani non sono registrate.
+
+- Firebase vuole un'email: lo username diventa `username@setteh.local`, un indirizzo finto. Quindi non esiste il recupero password.
+- Password dimenticata: in **Authentication → Utenti** elimina l'account, e in **Amministrazione** blocca e rimuovi il vecchio utente. Poi la persona si registra di nuovo e va riapprovata.
 
 Per pubblicarlo su GitHub Pages: **Settings → Pages → Deploy from a branch**.
 
@@ -34,8 +51,10 @@ Per pubblicarlo su GitHub Pages: **Settings → Pages → Deploy from a branch**
 | `js/cards.js` | Nomi, testi e copie delle carte |
 | `js/host.js` | L'arbitro: gira nel browser di chi crea la partita, applica le mosse e pubblica il risultato |
 | `js/session.js` | La partita vista da un giocatore: ascolta e invia le mosse |
+| `js/activity.js` | Registro attività e riassunto delle partite per l'amministratore |
 | `js/net.js` | Accesso ai dati: Firebase oppure `localStorage` in modalità `LOCAL` |
 | `js/app.js`, `css/style.css` | Interfaccia |
+| `js/effects.js` | Animazioni: solo grafica, non tocca la partita |
 | `firebase/database.rules.json` | Chi può leggere e scrivere cosa |
 
 ### Chi ospita
@@ -53,7 +72,7 @@ Per togliere questi limiti basta spostare `js/host.js` su un server: motore e in
 npm test
 ```
 
-Simula 360 partite con giocatori casuali e controlla l'arbitro. `tests/bot.js` gioca invece dall'interfaccia, cliccando i pulsanti.
+Simula 360 partite con giocatori casuali, controlla l'arbitro e le regole di accesso. `npm run test:rules` controlla che le regole siano pubblicate sul database di TEST. `tests/bot.js` gioca invece dall'interfaccia, cliccando i pulsanti.
 
 ## Interpretazioni del regolamento
 

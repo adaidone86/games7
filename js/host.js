@@ -4,9 +4,10 @@
 //   games/{codice}/state            stato completo (mani e mazzi), leggibile solo da chi ospita
 //   games/{codice}/pub              vista pubblica
 //   games/{codice}/hands/{uid}      mano privata del giocatore
-//   games/{codice}/inbox/{id}       mosse in arrivo
+//   games/{codice}/inbox/{id}       mosse in arrivo (il nome è garantito dalle regole del database)
 //   games/{codice}/replies/{uid}    esito delle mosse
 import * as E from './engine.js';
+import { track } from './activity.js';
 
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const COMMAND_TTL = 20_000;
@@ -37,7 +38,7 @@ export async function createGame(net, name) {
     const base = `games/${code}`;
     if (await net.get(`${base}/host`)) continue;
     const s = E.withCtx({ now: net.now }, () => E.createGame(net.uid, name, code));
-    await net.update({ [`${base}/host`]: net.uid, [`${base}/createdAt`]: net.stamp(), ...views(base, s) });
+    await net.update({ [`${base}/host`]: net.uid, [`${base}/createdAt`]: net.stamp(), ...views(base, s), ...track(net, code, null, s) });
     return code;
   }
   throw new Error('Non riesco a creare la partita, riprova.');
@@ -46,6 +47,7 @@ export async function createGame(net, name) {
 export class Host {
   constructor(net, code, onError = console.error) {
     this.net = net;
+    this.code = code;
     this.base = `games/${code}`;
     this.onError = onError;
     this.ctx = { now: net.now, rand: randomInt };
@@ -68,7 +70,7 @@ export class Host {
   apply(uid, type, params) {
     const s = structuredClone(this.s);
     E.apply(s, uid, type, type === 'join' ? { name: cleanName(params.name) } : params, this.ctx);
-    const patch = views(this.base, s);
+    const patch = { ...views(this.base, s), ...track(this.net, this.code, this.s, s) };
     for (const u of this.s.seats) if (!s.players[u]) patch[`${this.base}/hands/${u}`] = null;
     this.s = s;
     return patch;
@@ -76,6 +78,11 @@ export class Host {
 
   publish(patch) {
     return this.net.update(patch).catch(e => this.onError(e));
+  }
+
+  // In sala d'attesa chi ospita può togliere un giocatore.
+  remove(uid) {
+    this.publish(this.apply(uid, 'leave', {}));
   }
 
   // Mossa di chi ospita: non passa dal database.
@@ -89,7 +96,7 @@ export class Host {
     try {
       if (this.net.now() - cmd.at > COMMAND_TTL) throw new E.GameError('Mossa arrivata troppo tardi, riprova.');
       const params = JSON.parse(cmd.params || '{}');
-      patch = this.apply(cmd.uid, String(cmd.type), params && typeof params === 'object' ? params : {});
+      patch = this.apply(cmd.uid, String(cmd.type), cmd.type === 'join' ? { name: cmd.name } : params && typeof params === 'object' ? params : {});
     } catch (e) {
       if (!(e instanceof E.GameError)) console.error(e);
       reply = { error: e instanceof E.GameError ? e.message : 'Mossa non valida.' };
