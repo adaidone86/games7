@@ -157,3 +157,15 @@ test('la versione nel footer è quella di package.json e ha le sue note', async 
   assert.match(await read('index.html'), new RegExp(`id="version">${version.replaceAll('.', '\\.')}<`));
   assert.ok(await read(`version/${version}`));
 });
+
+test('ogni file del gioco è legato alla versione, così i browser non usano copie vecchie', async () => {
+  const { readFile, readdir } = await import('node:fs/promises');
+  const root = new URL('../', import.meta.url);
+  const { version } = JSON.parse(await readFile(new URL('package.json', root), 'utf8'));
+  const html = await readFile(new URL('index.html', root), 'utf8');
+  const { imports } = JSON.parse(html.match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]);
+  const modules = ['./config.js', ...(await readdir(new URL('js/', root))).filter(f => f !== 'app.js').map(f => `./js/${f}`)];
+  assert.deepEqual(imports, Object.fromEntries(modules.map(m => [m, `${m}?v=${version}`])));
+  assert.ok(html.includes(`src="js/app.js?v=${version}"`));
+  for (const css of (await readdir(new URL('css/', root))).filter(f => f.endsWith('.css'))) assert.ok(html.includes(`href="css/${css}?v=${version}"`), css);
+});

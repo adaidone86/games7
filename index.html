@@ -10,8 +10,26 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..800&family=Bodoni+Moda:ital,opsz,wght@0,6..96,500..900;1,6..96,500..900&family=Limelight&display=swap">
-  <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/tavolo.css">
+  <!-- Ogni file porta il numero di versione: a ogni versione nuova i browser riscaricano tutto. npm test controlla che siano allineati. -->
+  <script type="importmap">
+  { "imports": {
+    "./config.js": "./config.js?v=0.0.4",
+    "./js/activity.js": "./js/activity.js?v=0.0.4",
+    "./js/cards.js": "./js/cards.js?v=0.0.4",
+    "./js/effects.js": "./js/effects.js?v=0.0.4",
+    "./js/engine.js": "./js/engine.js?v=0.0.4",
+    "./js/host.js": "./js/host.js?v=0.0.4",
+    "./js/look.js": "./js/look.js?v=0.0.4",
+    "./js/loot.js": "./js/loot.js?v=0.0.4",
+    "./js/net.js": "./js/net.js?v=0.0.4",
+    "./js/seats.js": "./js/seats.js?v=0.0.4",
+    "./js/session.js": "./js/session.js?v=0.0.4",
+    "./js/testbench.js": "./js/testbench.js?v=0.0.4",
+    "./js/tycoon.js": "./js/tycoon.js?v=0.0.4"
+  } }
+  </script>
+  <link rel="stylesheet" href="css/style.css?v=0.0.4">
+  <link rel="stylesheet" href="css/tavolo.css?v=0.0.4">
   <script>try { document.documentElement.dataset.look = localStorage.getItem('setteh.look') || 'tavolo'; document.documentElement.dataset.holds = localStorage.getItem('setteh.holds') || 'destra'; } catch {}</script>
 </head>
 <body>
@@ -164,7 +182,7 @@
     <span>Conceived by <b>Giuseppe Daidone</b></span> ·
     <span>Created in December 2026</span> ·
     <span>AI Technologies</span> ·
-    <span>Version <span id="version">0.0.3</span></span>
+    <span>Version <span id="version">0.0.4</span></span>
   </footer>
 
   <div id="modal" class="overlay" hidden>
@@ -195,6 +213,6 @@
   <div id="stage" aria-hidden="true"></div>
   <div id="toast" class="toast" role="status" hidden></div>
   <div id="loading" class="loading" hidden>Attendi…</div>
-  <script type="module" src="js/app.js"></script>
+  <script type="module" src="js/app.js?v=0.0.4"></script>
 </body>
 </html>

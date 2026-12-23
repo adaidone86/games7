@@ -1,6 +1,6 @@
 {
   "name": "setteh",
-  "version": "0.0.3",
+  "version": "0.0.4",
   "private": true,
   "type": "module",
   "description": "SETTEH™ — gioco di carte multiplayer live (HTML, CSS, JavaScript + Firebase Realtime Database)",
