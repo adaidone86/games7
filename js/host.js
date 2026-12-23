@@ -1,0 +1,105 @@
+// Il browser di chi crea la partita fa da arbitro: riceve le mosse, applica le regole e
+// pubblica il risultato.
+//   games/{codice}/host             uid di chi ospita
+//   games/{codice}/state            stato completo (mani e mazzi), leggibile solo da chi ospita
+//   games/{codice}/pub              vista pubblica
+//   games/{codice}/hands/{uid}      mano privata del giocatore
+//   games/{codice}/inbox/{id}       mosse in arrivo
+//   games/{codice}/replies/{uid}    esito delle mosse
+import * as E from './engine.js';
+
+const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+export const COMMAND_TTL = 20_000;
+
+function randomInt(n) {
+  const limit = Math.floor(2 ** 32 / n) * n;
+  const buf = new Uint32Array(1);
+  do crypto.getRandomValues(buf); while (buf[0] >= limit);
+  return buf[0] % n;
+}
+
+export function cleanName(raw) {
+  const name = String(raw ?? '').trim().replace(/\s+/g, ' ').slice(0, 20);
+  if (!name) throw new E.GameError('Inserisci un nome.');
+  return name;
+}
+
+function views(base, s) {
+  const patch = { [`${base}/state`]: JSON.stringify(s), [`${base}/pub`]: JSON.stringify(E.projectPublic(s)) };
+  for (const uid of s.seats) patch[`${base}/hands/${uid}`] = JSON.stringify(E.projectPrivate(s, uid));
+  return patch;
+}
+
+export async function createGame(net, name) {
+  name = cleanName(name);
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const code = Array.from({ length: 5 }, () => CODE_CHARS[randomInt(CODE_CHARS.length)]).join('');
+    const base = `games/${code}`;
+    if (await net.get(`${base}/host`)) continue;
+    const s = E.withCtx({ now: net.now }, () => E.createGame(net.uid, name, code));
+    await net.update({ [`${base}/host`]: net.uid, [`${base}/createdAt`]: net.stamp(), ...views(base, s) });
+    return code;
+  }
+  throw new Error('Non riesco a creare la partita, riprova.');
+}
+
+export class Host {
+  constructor(net, code, onError = console.error) {
+    this.net = net;
+    this.base = `games/${code}`;
+    this.onError = onError;
+    this.ctx = { now: net.now, rand: randomInt };
+  }
+
+  async start() {
+    const raw = await this.net.get(`${this.base}/state`);
+    if (!raw) throw new Error('Partita inesistente.');
+    this.s = JSON.parse(raw);
+    this.stopInbox = this.net.onAdd(`${this.base}/inbox`, (id, cmd) => this.receive(id, cmd));
+    this.timer = setInterval(() => this.tick(), 500);
+  }
+
+  stop() {
+    this.stopInbox?.();
+    clearInterval(this.timer);
+  }
+
+  // Applica la mossa su una copia: se viene rifiutata a metà, lo stato vero resta intatto.
+  apply(uid, type, params) {
+    const s = structuredClone(this.s);
+    E.apply(s, uid, type, type === 'join' ? { name: cleanName(params.name) } : params, this.ctx);
+    const patch = views(this.base, s);
+    for (const u of this.s.seats) if (!s.players[u]) patch[`${this.base}/hands/${u}`] = null;
+    this.s = s;
+    return patch;
+  }
+
+  publish(patch) {
+    return this.net.update(patch).catch(e => this.onError(e));
+  }
+
+  // Mossa di chi ospita: non passa dal database.
+  local(type, params) {
+    this.publish(this.apply(this.net.uid, type, params));
+  }
+
+  receive(id, cmd) {
+    let patch = {};
+    let reply = { ok: true };
+    try {
+      if (this.net.now() - cmd.at > COMMAND_TTL) throw new E.GameError('Mossa arrivata troppo tardi, riprova.');
+      const params = JSON.parse(cmd.params || '{}');
+      patch = this.apply(cmd.uid, String(cmd.type), params && typeof params === 'object' ? params : {});
+    } catch (e) {
+      if (!(e instanceof E.GameError)) console.error(e);
+      reply = { error: e instanceof E.GameError ? e.message : 'Mossa non valida.' };
+    }
+    this.publish({ ...patch, [`${this.base}/inbox/${id}`]: null, [`${this.base}/replies/${cmd.uid}/${id}`]: reply });
+  }
+
+  // Chiude finestre di reazione, proposte e aste scadute.
+  tick() {
+    const deadline = this.s.pending?.deadline;
+    if (deadline && this.net.now() >= deadline) this.publish(this.apply(this.net.uid, 'tick', {}));
+  }
+}

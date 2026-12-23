@@ -1,0 +1,123 @@
+// Simulazione: bot casuali giocano molte partite. Controlla che il motore non si
+// blocchi e che le invarianti (monete, Setteh™, conservazione delle carte) reggano.
+import test from 'node:test';
+import assert from 'node:assert';
+import { createGame, apply, projectPublic, projectPrivate, GameError } from '../js/engine.js';
+
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function invariants(s) {
+  const ids = new Set();
+  const add = (id, where) => {
+    assert.ok(!ids.has(id), `carta ${id} duplicata (${where})`);
+    ids.add(id);
+  };
+  for (const uid of s.seats) {
+    const p = s.players[uid];
+    assert.ok(p.coins >= 0, `${p.name} monete negative: ${p.coins}`);
+    assert.ok(p.plus >= 0 && p.setteh >= p.plus, `${p.name} Setteh incoerenti ${p.setteh}/${p.plus}`);
+    if (p.bankrupt) assert.strictEqual(p.hand.length + p.setteh, 0);
+    p.hand.forEach(id => add(id, 'mano'));
+    Object.values(p.frontCards).forEach(id => add(id, 'fronte'));
+  }
+  s.actionDeck.forEach(id => add(id, 'mazzo A'));
+  s.actionDiscard.forEach(id => add(id, 'scarti A'));
+  s.market.deck.forEach(id => add(id, 'mazzo M'));
+  s.market.discard.forEach(id => add(id, 'scarti M'));
+  if (s.market.active) add(s.market.active, 'attiva');
+  if (s.pending?.type === 'choice' && s.pending.card) add(s.pending.card, 'insider');
+  if (s.pending?.type === 'choice' && s.pending.cards) s.pending.cards.forEach(id => add(id, 'manipolazione'));
+  assert.strictEqual(ids.size, Object.keys(s.cards).length, 'carte perse');
+}
+
+function randomCommand(s, uid, r) {
+  const pick = a => a[Math.floor(r() * a.length)];
+  const pub = projectPublic(s);
+  const me = projectPrivate(s, uid);
+  const others = s.seats.filter(u => u !== uid && pub.players[u].role === 'cap' && !pub.players[u].bankrupt);
+  const target = pick(others.length ? others : [uid]);
+  const pd = s.pending;
+  if (pd?.type === 'window') {
+    if (me.react.length && r() < 0.5) return ['play', { card: pick(me.react).id, delta: r() < 0.5 ? 1 : -1 }];
+    return ['windowPass'];
+  }
+  if (pd?.type === 'trade') return ['respond', { accept: r() < 0.5 }];
+  if (pd?.type === 'auction') return ['bid', { amount: Math.floor(r() * (s.players[uid].coins + 1)) }];
+  if (pd?.type === 'choice') {
+    if (pd.kind === 'austerity') return ['choose', { option: pick(['pay', 'skip']) }];
+    if (pd.kind === 'insider') return ['choose', { option: pick(['play', 'bottom']) }];
+    if (pd.kind === 'manipulate') return ['choose', { pick: pick(pd.cards), target: pick(s.seats) }];
+  }
+  if (s.turn.uid !== uid) {
+    const card = me.hand.length && pick(me.hand);
+    return ['play', { card: card?.id, target, lawsuit: pick(['querela', 'denuncia']) }];
+  }
+  if (uid === s.superUid) return pick([['inspect', { target }], ['manipulate'], ['pass']]);
+  if (me.futureLeft) return ['trade', { target: me.futureLeft, dir: 'buy', qty: 1, price: 2 + Math.floor(r() * 3) }];
+  const card = me.hand.length ? pick(me.hand).id : null;
+  return pick([
+    ['buy'], ['buy'], ['sell', { plus: r() < 0.2 }],
+    ['trade', { target, dir: pick(['buy', 'sell']), qty: 1 + Math.floor(r() * 2), price: Math.floor(r() * 8), plus: r() < 0.1 }],
+    ['borsa', { bet: 1 + Math.floor(r() * 6) }],
+    ['play', { card, target, lawsuit: pick(['querela', 'denuncia']) }],
+    ['play', { card, target, lawsuit: pick(['querela', 'denuncia']) }],
+    ['discard', { card }], ['pass'],
+  ]);
+}
+
+test('i comandi sconosciuti vengono rifiutati', () => {
+  const s = createGame('u0', 'P0', 'TEST');
+  apply(s, 'u1', 'join', { name: 'P1' });
+  apply(s, 'u0', 'start');
+  assert.throws(() => apply(s, 'u0', 'boh'), GameError);
+  assert.throws(() => apply(s, 'u0', 'constructor'), GameError);
+  assert.throws(() => apply(s, 'u1', 'buy'), /Non è il tuo turno/);
+});
+
+for (const n of process.env.PLAYERS ? [Number(process.env.PLAYERS)] : [2, 3, 4, 5, 6, 7]) {
+  test(`simulazione casuale con ${n} giocatori`, () => {
+    const results = {};
+    for (let seed = 1; seed <= 60; seed++) {
+      const r = rng(seed * 100 + n);
+      let now = 1_000_000;
+      const ctx = { now: () => now, rand: k => Math.floor(r() * k) };
+      const uids = Array.from({ length: n }, (_, i) => `u${i}`);
+      const s = createGame(uids[0], 'P0', 'TEST');
+      for (let i = 1; i < n; i++) apply(s, uids[i], 'join', { name: `P${i}` }, ctx);
+      apply(s, uids[0], 'start', {}, ctx);
+      invariants(s);
+      let steps = 0, ok = 0;
+      while (s.status === 'playing' && s.giro < 60 && steps < 20000) {
+        steps++;
+        now += 500;
+        const uid = r() < 0.15 ? uids[Math.floor(r() * n)] : (s.pending?.uid || s.pending?.eligible?.[0] || s.turn.uid);
+        const [type, params] = r() < 0.03 ? ['tick', {}] : randomCommand(s, uid, r);
+        if (r() < 0.02) now += 200_000;
+        try {
+          apply(s, uid, type, params, ctx);
+          ok++;
+        } catch (e) {
+          if (!(e instanceof GameError)) throw e;
+        }
+        if (s.pending?.deadline && now > s.pending.deadline) apply(s, uid, 'tick', {}, ctx);
+        if (r() < 0.01) { try { apply(s, uid, 'skipAfk', {}, ctx); } catch (e) { if (!(e instanceof GameError)) throw e; } }
+        invariants(s);
+        JSON.parse(JSON.stringify(s));
+      }
+      assert.ok(ok > 10 || s.status === 'finished', `seed ${seed}: troppo pochi comandi validi (giro ${s.giro}, ` +
+        `${JSON.stringify(s.pending)} turno ${JSON.stringify(s.turn)})\n${s.log.slice(-10).map(l => l.text).join('\n')}`);
+      const outcome = s.status === 'finished' ? (s.winner === 'market' || s.winner === s.superUid ? 'mercato' : 'capitalista') : 'in corso';
+      results[outcome] = (results[outcome] || 0) + 1;
+    }
+    console.log(`  ${n} giocatori:`, results);
+  });
+}

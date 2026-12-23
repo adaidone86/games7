@@ -1,0 +1,11 @@
+{
+  "name": "setteh",
+  "private": true,
+  "type": "module",
+  "description": "SETTEH™ — gioco di carte multiplayer live (HTML, CSS, JavaScript + Firebase Realtime Database)",
+  "scripts": {
+    "test": "node tests/run.js",
+    "test:rules": "node tests/rules.js",
+    "start": "python -m http.server 8000"
+  }
+}

@@ -1,0 +1,94 @@
+// Chi ospita la partita: riservatezza delle mani, mosse rifiutate, ripresa dopo la chiusura.
+import test from 'node:test';
+import assert from 'node:assert';
+import { Host, createGame, COMMAND_TTL } from '../js/host.js';
+
+// Database in memoria con la stessa interfaccia di js/net.js (solo ciò che serve a Host).
+function memoryNet() {
+  const db = new Map();
+  const net = {
+    uid: 'host', time: 1_000_000, db,
+    now: () => net.time,
+    stamp: () => net.time,
+    get: async path => db.get(path) ?? null,
+    onAdd: () => () => {},
+    async update(patch) { for (const [k, v] of Object.entries(patch)) v === null ? db.delete(k) : db.set(k, v); },
+  };
+  return net;
+}
+
+async function table(players = 3) {
+  const net = memoryNet();
+  const code = await createGame(net, '  Anna   Rossi ');
+  const base = `games/${code}`;
+  const host = new Host(net, code);
+  await host.start();
+  let n = 0;
+  const send = (uid, type, params = {}, at = net.time) => {
+    const id = `c${++n}`;
+    host.receive(id, { uid, type, params: JSON.stringify(params), at });
+    return net.db.get(`${base}/replies/${uid}/${id}`);
+  };
+  for (let i = 1; i < players; i++) assert.deepEqual(send(`u${i}`, 'join', { name: `P${i}` }), { ok: true });
+  return { net, code, base, host, send, pub: () => JSON.parse(net.db.get(`${base}/pub`)) };
+}
+
+test('la vista pubblica non contiene mani né mazzi', async t => {
+  const g = await table();
+  t.after(() => g.host.stop());
+  g.host.local('start', {});
+  const raw = g.net.db.get(`${g.base}/pub`);
+  assert.equal(g.pub().players.host.name, 'Anna Rossi');
+  assert.equal(g.pub().players.u1.handCount, 3);
+  assert.ok(!/"(hand|cards|deck|actionDeck|priv|queue)"/.test(raw));
+  const ids = uid => JSON.parse(g.net.db.get(`${g.base}/hands/${uid}`)).hand.map(c => c.id);
+  for (const id of [...ids('u1'), ...ids('u2')]) assert.ok(!raw.includes(`"${id}"`));
+  assert.equal(new Set([...ids('host'), ...ids('u1'), ...ids('u2')]).size, 9);
+});
+
+test('solo chi ospita avvia la partita e i comandi strani vengono respinti', async t => {
+  const g = await table();
+  t.after(() => g.host.stop());
+  assert.match(g.send('u1', 'start').error, /Solo chi ha creato/);
+  g.host.local('start', {});
+  assert.ok(g.send('u1', 'constructor').error);
+  assert.ok(g.send('intruso', 'pass').error);
+  assert.ok(g.send('intruso', 'join', { name: 'X' }).error);
+});
+
+test('una mossa rifiutata non consuma azioni', async t => {
+  const g = await table();
+  t.after(() => g.host.stop());
+  g.host.local('start', {});
+  const s = g.host.s;
+  Object.assign(s, { pending: null, queue: [], turn: { uid: 'u1', actionsLeft: 2 } });
+  s.market.active = null;
+  const before = JSON.stringify(s);
+  assert.match(g.send('u1', 'trade', { target: 'u2', dir: 'buy', qty: 1, price: 500 }).error, /Non hai abbastanza monete/);
+  assert.equal(JSON.stringify(g.host.s), before);
+});
+
+test('una mossa vecchia viene scartata', async t => {
+  const g = await table();
+  t.after(() => g.host.stop());
+  assert.match(g.send('u9', 'join', { name: 'Tardi' }, g.net.time - COMMAND_TTL - 1).error, /troppo tardi/);
+  assert.equal(g.pub().seats.length, 3);
+});
+
+test('chi esce dalla sala perde la mano pubblicata', async t => {
+  const g = await table();
+  t.after(() => g.host.stop());
+  g.send('u2', 'leave');
+  assert.ok(!g.net.db.has(`${g.base}/hands/u2`));
+  assert.deepEqual(g.pub().seats, ['host', 'u1']);
+});
+
+test('chi ospita chiude e riapre: la partita riprende identica', async t => {
+  const g = await table();
+  g.host.local('start', {});
+  g.host.stop();
+  const again = new Host(g.net, g.code);
+  await again.start();
+  t.after(() => again.stop());
+  assert.deepEqual(again.s, JSON.parse(JSON.stringify(g.host.s)));
+});
