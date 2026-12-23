@@ -8,9 +8,10 @@ import { ACTION_CARDS, MARKET_CARDS, ACTION_BY_KEY, MARKET_BY_KEY } from './card
 const MAX_PLAYERS = 7;
 const START_COINS = 14;
 const HAND_SIZE = 3;
+const ASSESSMENT = 14; // da questo giro si perde metà delle monete, più una
+const ACTIONS = 3; // a turno, per i Capitalisti
 const REACTION_MS = 10_000;
 const TRADE_MS = 60_000;
-const AUCTION_MS = 60_000;
 const AFK_MS = 180_000;
 const LOG_MAX = 80;
 
@@ -35,7 +36,8 @@ function shuffle(arr) {
 
 const mon = n => `${n} monet${n === 1 ? 'a' : 'e'}`;
 
-function d6() { return CTX.rand(6) + 1; }
+const DIE = 7;
+function rollDie() { return CTX.rand(DIE) + 1; }
 function key(s, id) { return s.cards[id]; }
 function name(s, uid) { return uid === 'market' ? 'il Mercato' : (s.players[uid]?.name ?? '?'); }
 function cardName(s, id) {
@@ -74,9 +76,22 @@ function leftOf(s, uid) {
   return ring.length > 1 ? ring[1] : null;
 }
 
-// Setteh™ scambiabili: i Setteh™+ sono bloccati con "Congelamento Asset".
+// I Setteh™+ non sono Setteh™: contano solo per tasse e vittoria e nessun effetto li tocca se non li cita.
 function frozen(s) { return activeMarket(s) === 'congelamento'; }
-function tradable(s, p) { return (p.setteh - p.plus) + (frozen(s) ? 0 : p.plus); }
+const plain = p => p.setteh - p.plus;
+
+// Chi ha più (o meno) Setteh™. A pari merito, il primo alla sinistra di chi gioca la carta.
+function richest(s, uid) {
+  const [, ...others] = clockwiseFrom(s, uid);
+  const max = Math.max(0, ...others.map(o => plain(s.players[o])));
+  return max > 0 ? others.find(o => plain(s.players[o]) === max) : null;
+}
+function poorest(s, uid, self = true) {
+  const [me, ...others] = clockwiseFrom(s, uid);
+  const all = self ? [...others, me] : others;
+  const min = Math.min(...all.map(o => plain(s.players[o])));
+  return all.find(o => plain(s.players[o]) === min) ?? null;
+}
 
 // ---------------------------------------------------------------- economia
 
@@ -90,8 +105,8 @@ function price(s) {
 }
 
 function marketSellPrice(s, plus) {
-  const base = activeMarket(s) === 'opi' ? 5 : price(s);
-  return plus ? base * 2 : base;
+  if (plus) return price(s) * 2; // l'OPI non cita i Setteh™+
+  return activeMarket(s) === 'opi' ? 5 : price(s);
 }
 
 function receive(s, uid, amount, why) {
@@ -111,7 +126,7 @@ function credit(s, to, amount) {
   if (alive(s, to)) s.players[to].coins += amount;
 }
 
-// Pagamento: se non si può pagare scatta il Capro Espiatorio o la BANCAROTTA.
+// Pagamento: se le monete non bastano scatta il Capro Espiatorio, poi la vendita dei Setteh™, infine la BANCAROTTA.
 function pay(s, uid, amount, to = 'market', why) {
   if (amount <= 0 || !alive(s, uid)) return true;
   const p = s.players[uid];
@@ -119,9 +134,21 @@ function pay(s, uid, amount, to = 'market', why) {
     p.front.capro = null;
     s.actionDiscard.push(p.frontCards.capro);
     delete p.frontCards.capro;
-    log(s, `${p.name} sacrifica il Capro Espiatorio: perde ${p.setteh} Setteh™ e riceve 4 monete.`);
-    p.setteh = 0; p.plus = 0;
+    log(s, `${p.name} sacrifica il Capro Espiatorio: perde ${plain(p)} Setteh™ e riceve 4 monete.`);
+    p.setteh = p.plus;
     p.coins += 4;
+  }
+  if (p.coins < amount && plain(p) > 0) {
+    const unit = Math.max(1, Math.floor(price(s) / 2));
+    let sold = 0;
+    while (p.coins < amount && plain(p) > 0) { p.setteh--; p.coins += unit; sold++; }
+    log(s, `📉 ${p.name} è in debito: vende ${sold} Setteh™ al Mercato a metà prezzo, ${mon(unit)} l'uno.`);
+  }
+  if (p.coins < amount && p.plus > 0 && !frozen(s)) { // per ultimi i Setteh™+, a prezzo pieno
+    const unit = price(s);
+    let sold = 0;
+    while (p.coins < amount && p.plus > 0) { p.setteh--; p.plus--; p.coins += unit; sold++; }
+    log(s, `📉 ${p.name} è in debito: vende ${sold} Setteh™+ al Mercato al prezzo di mercato, ${mon(unit)} l'uno.`);
   }
   if (p.coins >= amount) {
     p.coins -= amount;
@@ -139,7 +166,7 @@ function bankrupt(s, uid, to, why) {
   eliminate(s, uid, to);
 }
 
-// Fuori dal gioco: monete al creditore, carte agli scarti, Setteh™ all'asta.
+// Fuori dal gioco: monete al creditore, carte agli scarti, Setteh™ rimasti al Mercato.
 function eliminate(s, uid, to = 'market') {
   const p = s.players[uid];
   credit(s, to, p.coins);
@@ -155,27 +182,22 @@ function eliminate(s, uid, to = 'market') {
   }
   p.frontCards = {};
   p.front = emptyFront();
-  const lot = { setteh: p.setteh, plus: p.plus };
   p.setteh = 0; p.plus = 0;
-  if (lot.setteh > 0) next(s, { op: 'auction', from: uid, ...lot });
 }
 
-// Sposta Setteh™ (prima i normali, poi i "+" se non congelati). from/to: uid o 'market'.
-function moveSetteh(s, from, to, n, onlyPlus = false) {
-  let moved = 0, movedPlus = 0;
+// Sposta Setteh™, oppure Setteh™+ se `plus`. from/to: uid o 'market'. Restituisce quanti ne ha spostati.
+function moveSetteh(s, from, to, n, plus = false) {
+  let moved = 0;
   const src = from === 'market' ? null : s.players[from];
   for (let i = 0; i < n; i++) {
-    let plus = onlyPlus;
     if (src) {
-      const normal = src.setteh - src.plus;
-      if (onlyPlus) { if (src.plus < 1 || frozen(s)) break; }
-      else if (normal < 1) { if (src.plus < 1 || frozen(s)) break; plus = true; }
+      if (plus ? src.plus < 1 || frozen(s) : plain(src) < 1) break;
       src.setteh--; if (plus) src.plus--;
     }
     if (to !== 'market' && alive(s, to)) { s.players[to].setteh++; if (plus) s.players[to].plus++; }
-    moved++; if (plus) movedPlus++;
+    moved++;
   }
-  return { moved, movedPlus };
+  return moved;
 }
 
 // ---------------------------------------------------------------- mazzi
@@ -296,24 +318,25 @@ const TASKS = {
     s.giro++;
     s.turnIndex = 0;
     for (const uid of s.seats) s.players[uid].oot = false;
-    log(s, `═══ GIRO ${s.giro}${s.giro === 7 ? ' — da ora le tasse raddoppiano!' : ''} ═══`);
+    log(s, `═══ GIRO ${s.giro}${s.giro === 7 ? ' — da ora le tasse raddoppiano!' : s.giro === ASSESSMENT ? ' — da ora c\'è l\'Assessment!' : ''} ═══`);
     if (s.superUid) next(s, { op: 'superTurnStart' });
     else next(s, { op: 'marketAuto' });
   },
 
   marketAuto(s) {
     s.turn = { uid: 'market', actionsLeft: 0 };
-    if (aliveCaps(s).every(u => s.players[u].setteh === 0))
-      return finish(s, 'market', 'Il Mercato possiede tutti i Setteh™: Egemonia del Mercato.');
-    next(s, { op: 'rollPrice' }, { op: 'taxes' }, { op: 'nextTurn' });
+    next(s, { op: 'taxes' }, { op: 'rollPrice' }, { op: 'nextTurn' });
   },
 
   superTurnStart(s) {
     s.turn = { uid: s.superUid, actionsLeft: 2, startedAt: CTX.now() };
     log(s, `🏛️ Turno del S.U.P.e.R. Mercato (${name(s, s.superUid)}).`);
+    next(s, { op: 'taxes' }, { op: 'superCheck' }, { op: 'rollPrice' });
+  },
+
+  superCheck(s) {
     if (aliveCaps(s).every(u => s.players[u].setteh === 0))
       return finish(s, s.superUid, 'Il S.U.P.e.R. Mercato possiede tutti i Setteh™: Egemone dei Setteh™!');
-    next(s, { op: 'rollPrice' }, { op: 'taxes' });
   },
 
   rollPrice(s) {
@@ -333,6 +356,14 @@ const TASKS = {
   },
 
   taxes(s) {
+    // Prima l'Assessment per tutti: Paradiso Fiscale e MasSETTEria valgono solo per le tasse.
+    if (s.giro >= ASSESSMENT) for (const uid of aliveCaps(s)) {
+      const p = s.players[uid];
+      const lost = Math.floor(p.coins / 2);
+      p.coins -= lost;
+      log(s, `🏦 Assessment: ${p.name} perde ${mon(lost)}, la metà.`);
+      pay(s, uid, 1, 'market', 'Assessment');
+    }
     const rate = s.giro >= 7 ? 2 : 1;
     const extra = activeMarket(s) === 'alternativo' ? 2 : 0;
     for (const uid of aliveCaps(s)) {
@@ -378,15 +409,13 @@ const TASKS = {
     const a = activeMarket(s);
     s.market.specBonus = 0;
     s.turn = {
-      uid, actionsLeft: a === 'liberalizzazione' ? 3 : 2, traded: false,
+      uid, actionsLeft: ACTIONS + (a === 'liberalizzazione' ? 1 : 0), traded: false,
       futureDone: false, startedAt: CTX.now(),
     };
     log(s, `▶️ Turno di ${p.name}.`);
     if (p.coins === 77) return finish(s, uid, `${p.name} possiede esattamente 77 monete: vittoria per Ricchezza!`);
     if (p.setteh === 7) return finish(s, uid, `${p.name} possiede esattamente 7 Setteh™: vittoria per Accumulo!`);
     if (a === 'austerity') next(s, { op: 'austerity', uid });
-    if (a === 'culto' && tradable(s, p) > 0 && leftOf(s, uid))
-      next(s, { op: 'roll', purpose: 'Test di fede (Culto del 7)', by: uid, then: { op: 'cultoResolve', uid } });
   },
 
   austerity(s, { uid }) {
@@ -397,10 +426,9 @@ const TASKS = {
     const v = s.dice.value;
     const left = leftOf(s, uid);
     if (v <= 3 || !left) return log(s, `🙏 ${name(s, uid)} supera il test di fede e non vende.`);
-    if (moveSetteh(s, uid, left, 1).moved) {
-      log(s, `🙏 ${name(s, uid)} cede un Setteh™ a ${name(s, left)} per 1 moneta (Culto del 7).`);
-      pay(s, left, 1, uid, 'Culto del 7');
-    }
+    const cost = v === 7 ? 7 : 1;
+    if (pay(s, left, cost, uid, 'Culto del 7') && moveSetteh(s, uid, left, 1))
+      log(s, `🙏 ${name(s, uid)} cede un Setteh™ a ${name(s, left)} per ${mon(cost)} (Culto del 7).`);
   },
 
   endTurn(s) {
@@ -421,33 +449,36 @@ const TASKS = {
     const others = aliveCaps(s).filter(u => u !== uid);
     switch (card) {
       case 'monopolio':
-        if (p.setteh >= 3) {
+        if (plain(p) >= 3) {
           log(s, `🎩 Monopolio Temporaneo: tutti pagano 1 moneta a ${p.name}.`);
           for (const o of others) pay(s, o, 1, uid);
         }
         break;
       case 'influencer':
-        if (p.setteh > 0 && others.every(o => s.players[o].setteh <= p.setteh)) receive(s, uid, 3, 'Influencer');
+        if (plain(p) > 0 && others.every(o => plain(s.players[o]) < plain(p))) receive(s, uid, 3, 'Influencer');
+        break;
+      case 'culto':
+        if (plain(p) > 0 && others.length)
+          next(s, { op: 'roll', purpose: 'Test di fede (Culto del 7)', by: uid, then: { op: 'cultoResolve', uid } });
         break;
       case 'scoppia':
-        if (p.setteh >= 2) {
-          const { movedPlus } = moveSetteh(s, uid, 'market', 1);
-          const gain = Math.ceil(price(s) / 2) * (movedPlus ? 2 : 1);
+        if (plain(p) >= 2) {
+          moveSetteh(s, uid, 'market', 1);
+          const gain = Math.ceil(price(s) / 2);
           log(s, `🫧 La bolla scoppia: ${p.name} svende un Setteh™ per ${mon(gain)}.`);
           receive(s, uid, gain);
         }
         break;
       case 'scandalo':
-        if (p.setteh > 0) pay(s, uid, p.setteh, 'market', 'Scandalo sul Setteh');
+        if (plain(p) > 0) pay(s, uid, plain(p), 'market', 'Scandalo sul Setteh');
         break;
       case 'affidabile':
-        if (p.setteh > 0) receive(s, uid, p.setteh, 'Il Setteh è affidabile');
+        if (plain(p) > 0) receive(s, uid, plain(p), 'Il Setteh è affidabile');
         break;
       case 'liquidazione': {
         if (!others.length) break;
-        const min = Math.min(...others.map(o => s.players[o].setteh));
-        const target = clockwiseFrom(s, uid).find(o => o !== uid && s.players[o].setteh === min);
-        if (tradable(s, p) > 0) {
+        const target = poorest(s, uid, false);
+        if (plain(p) > 0) {
           moveSetteh(s, uid, target, 1);
           log(s, `📦 Liquidazione Forzata: ${p.name} cede un Setteh™ a ${name(s, target)}.`);
         } else {
@@ -456,19 +487,19 @@ const TASKS = {
         break;
       }
       case 'arte':
-        if (tradable(s, p) > 0 && others.length)
+        if (plain(p) > 0 && others.length)
           next(s, { op: 'roll', purpose: 'Il 7 è Arte', by: uid, then: { op: 'arteResolve', uid } });
         break;
       case 'usucapione':
         if (!s.turn.traded) {
-          if (tradable(s, p) > 0) {
+          if (plain(p) > 0) {
             moveSetteh(s, uid, 'market', 1);
             log(s, `🏚️ Usucapione: ${p.name} non ha fatto compravendite e perde un Setteh™.`);
           } else pay(s, uid, 2, 'market', 'Usucapione');
         }
         break;
       case 'esproprio':
-        if (tradable(s, p) > 0)
+        if (plain(p) > 0)
           next(s, { op: 'roll', purpose: 'Esproprio', by: uid, then: { op: 'esproprioResolve', uid } });
         break;
     }
@@ -489,7 +520,7 @@ const TASKS = {
   },
 
   esproprioResolve(s, { uid }) {
-    const { moved } = moveSetteh(s, uid, 'market', s.dice.value);
+    const moved = moveSetteh(s, uid, 'market', s.dice.value);
     log(s, `🏛️ Esproprio: ${name(s, uid)} vende ${moved} Setteh™ al Mercato a 3 monete l'uno.`);
     receive(s, uid, moved * 3);
   },
@@ -507,7 +538,7 @@ const TASKS = {
   },
 
   roll(s, { purpose, by, then }) {
-    const v = d6();
+    const v = rollDie();
     s.dice = { value: v, rolled: v, purpose, by, mods: [], at: CTX.now() };
     log(s, `🎲 ${name(s, by)} tira il dado (${purpose}): ${v}.`);
     next(s, then);
@@ -515,26 +546,32 @@ const TASKS = {
   },
 
   borsaResolve(s, { uid, bet }) {
-    if (s.dice.value >= 4) {
+    const v = s.dice.value;
+    if (v === 7) {
+      log(s, `🍀 ${name(s, uid)} fa 7 in Borsa: riprende ${mon(bet)} e ne vince 7!`);
+      receive(s, uid, bet + 7);
+    } else if (v % 2 === 0) {
       log(s, `📈 ${name(s, uid)} vince in Borsa: incassa ${mon(bet * 2)}!`);
       receive(s, uid, bet * 2);
     } else log(s, `📉 ${name(s, uid)} perde ${mon(bet)} in Borsa.`);
   },
 
   takeoverResolve(s, { uid, target }) {
-    if (s.dice.value % 2) return log(s, `Take-over fallito (dispari).`);
-    if (!alive(s, target) || tradable(s, s.players[target]) < 1) return log(s, 'Take-over fallito: nessun Setteh™ da prendere.');
-    if (s.players[uid].coins < 2) return log(s, 'Take-over fallito: monete insufficienti.');
-    pay(s, uid, 2, target);
+    const free = s.dice.value === 7;
+    if (s.dice.value % 2 && !free) return log(s, 'Take-over fallito (dispari).');
+    if (!alive(s, target) || plain(s.players[target]) < 1) return log(s, 'Take-over fallito: nessun Setteh™ da prendere.');
+    if (!free && s.players[uid].coins < 2) return log(s, 'Take-over fallito: monete insufficienti.');
+    if (!free) pay(s, uid, 2, target);
     moveSetteh(s, target, uid, 1);
-    log(s, `🏢 Take-over riuscito: ${name(s, uid)} prende un Setteh™ da ${name(s, target)} per 2 monete.`);
+    log(s, `🏢 Take-over riuscito: ${name(s, uid)} prende un Setteh™ da ${name(s, target)} ${free ? 'gratis' : 'per 2 monete'}.`);
   },
 
   difesaResolve(s, { uid, by }) {
     if (s.dice.value <= 3) pay(s, uid, 2, 'market', 'Difesa Legale persa');
     else if (alive(s, by)) {
-      log(s, `⚖️ Difesa Legale vinta: ${name(s, by)} deve 4 monete a ${name(s, uid)}.`);
-      pay(s, by, 4, uid, 'Difesa Legale');
+      const due = s.dice.value === 7 ? 7 : 4;
+      log(s, `⚖️ Difesa Legale vinta: ${name(s, by)} deve ${mon(due)} a ${name(s, uid)}.`);
+      pay(s, by, due, uid, 'Difesa Legale');
     }
   },
 
@@ -542,7 +579,7 @@ const TASKS = {
     const ring = clockwiseFrom(s, uid);
     const target = ring[(s.dice.value - 1) % ring.length];
     if (target === uid || !alive(s, target)) return log(s, `🕵️ Cartello del 7: il dado indica ${name(s, uid)} stesso, nessun furto.`);
-    const { moved } = moveSetteh(s, target, uid, 2);
+    const moved = moveSetteh(s, target, uid, 2);
     log(s, `🕵️ Cartello del 7: ${name(s, uid)} ruba ${moved} Setteh™ a ${name(s, target)}.`);
   },
 
@@ -551,40 +588,32 @@ const TASKS = {
     const target = ring[(s.dice.value - 1) % ring.length];
     if (target === uid || !alive(s, target)) return log(s, `🤝 Fusione Aziendale: il dado indica ${name(s, uid)} stesso, nessuna fusione.`);
     const a = s.players[uid], b = s.players[target];
-    const coins = a.coins + b.coins, normal = (a.setteh - a.plus) + (b.setteh - b.plus), plus = a.plus + b.plus;
+    const coins = a.coins + b.coins, normal = plain(a) + plain(b);
     const half = x => Math.floor(x / 2);
     a.coins = b.coins = half(coins);
-    a.plus = b.plus = half(plus);
-    a.setteh = b.setteh = half(normal) + half(plus);
-    log(s, `🤝 Fusione Aziendale tra ${a.name} e ${b.name}: ${mon(half(coins))} e ${a.setteh} Setteh™ ciascuno` +
-      `${coins % 2 || normal % 2 || plus % 2 ? ' (gli avanzi vanno al Mercato)' : ''}.`);
+    a.setteh = half(normal) + a.plus;
+    b.setteh = half(normal) + b.plus;
+    log(s, `🤝 Fusione Aziendale tra ${a.name} e ${b.name}: ${mon(half(coins))} e ${half(normal)} Setteh™ ciascuno` +
+      `${coins % 2 || normal % 2 ? ' (gli avanzi vanno al Mercato)' : ''}.`);
   },
 
-  tradeExec(s, { from, to, dir, qty, plus, unit, future }) {
+  tradeExec(s, { from, to, dir, plus, unit, future }) {
     const buyer = dir === 'buy' ? from : to;
     const seller = dir === 'buy' ? to : from;
-    const total = unit * qty;
     if (!alive(s, buyer) || !alive(s, seller)) return log(s, 'Compravendita annullata.');
     const sp = s.players[seller];
-    const have = plus ? (frozen(s) ? 0 : sp.plus) : sp.setteh - sp.plus;
-    if (have < qty || s.players[buyer].coins < total) return log(s, '❌ Compravendita fallita: condizioni non più valide.');
-    pay(s, buyer, total, seller);
-    moveSetteh(s, seller, buyer, qty, plus);
-    log(s, `🤝 ${name(s, seller)} vende ${qty} Setteh™${plus ? '+' : ''} a ${name(s, buyer)} per ${mon(total)}.`);
-    if (total > 2 && activeMarket(s) === 'nuovetasse') pay(s, seller, 1, 'market', 'Nuove Tasse');
+    const have = plus ? (frozen(s) ? 0 : sp.plus) : plain(sp);
+    if (have < 1 || s.players[buyer].coins < unit) return log(s, '❌ Compravendita fallita: condizioni non più valide.');
+    pay(s, buyer, unit, seller);
+    moveSetteh(s, seller, buyer, 1, plus);
+    log(s, `🤝 ${name(s, seller)} vende un Setteh™${plus ? '+' : ''} a ${name(s, buyer)} per ${mon(unit)}.`);
+    if (unit > 2 && activeMarket(s) === 'nuovetasse') pay(s, seller, 1, 'market', 'Nuove Tasse');
     if (activeMarket(s) === 'sussidi') receive(s, seller, 3, 'Sussidi al 7');
     if (future) s.turn.futureDone = true;
   },
 
   essenzialeResolve(s, t) {
     next(s, { ...t, op: 'tradeExec', unit: s.dice.value });
-  },
-
-  auction(s, { from, setteh, plus }) {
-    const bidders = aliveCaps(s);
-    if (!bidders.length) return;
-    log(s, `🔨 Asta a busta chiusa per ${setteh} Setteh™${plus ? ` (di cui ${plus} Setteh™+)` : ''} di ${name(s, from)}. Offerta minima 1 moneta.`);
-    s.pending = { type: 'auction', from, setteh, plus, eligible: bidders, bids: {}, deadline: CTX.now() + AUCTION_MS };
   },
 
   insider(s, { uid }) {
@@ -617,7 +646,8 @@ function checkElimination(s) {
   const caps = aliveCaps(s);
   const total = s.seats.filter(u => isCap(s, u)).length;
   if (caps.length === 0)
-    finish(s, s.superUid || 'market', 'Tutti i Capitalisti sono in BANCAROTTA: vince il Mercato!');
+    s.superUid ? finish(s, s.superUid, 'Tutti i Capitalisti sono in BANCAROTTA: vince il S.U.P.e.R. Mercato!')
+      : finish(s, null, 'Tutti i Capitalisti sono in BANCAROTTA: non vince nessuno.');
   else if (caps.length === 1 && total > 1)
     finish(s, caps[0], `${name(s, caps[0])} è l'ultimo Capitalista rimasto: Monopolio!`);
 }
@@ -706,10 +736,6 @@ function releasePending(s, uid) {
   else if (w.type === 'trade' && (w.uid === uid || w.from === uid)) s.pending = null;
   else if (w.type === 'choice' && w.uid === uid) {
     dropChoice(s);
-  } else if (w.type === 'auction') {
-    w.eligible = w.eligible.filter(u => u !== uid);
-    delete w.bids[uid];
-    if (w.eligible.every(u => u in w.bids)) resolveAuction(s);
   }
 }
 
@@ -781,7 +807,7 @@ function futureObligation(s, uid) {
   if (activeMarket(s) !== 'futuro' || s.turn.futureDone || !isCap(s, uid)) return null;
   const left = leftOf(s, uid);
   const p = s.players[uid];
-  if (!left || tradable(s, s.players[left]) < 1 || p.coins < 2 || p.front.querela) return null;
+  if (!left || plain(s.players[left]) < 1 || p.coins < 2 || p.front.querela) return null;
   return left;
 }
 
@@ -825,7 +851,7 @@ const COMMANDS = {
     check(!p.front.denuncia, 'Hai una Denuncia: non puoi vendere in questo turno.');
     check(activeMarket(s) !== 'crisi', 'Crisi del Setteh™: non puoi vendere nel tuo turno.');
     if (plus) check(p.plus > 0 && !frozen(s), 'Nessun Setteh™+ vendibile.');
-    else check(p.setteh - p.plus > 0, 'Nessun Setteh™ da vendere.');
+    else check(plain(p) > 0, 'Nessun Setteh™ da vendere.');
     useAction(s);
     s.turn.traded = true;
     const gain = marketSellPrice(s, plus);
@@ -834,40 +860,40 @@ const COMMANDS = {
     receive(s, uid, gain);
   },
 
-  trade(s, uid, { target, dir, qty = 1, price: unit = 0, plus = false }) {
+  trade(s, uid, { target, dir, price: unit = 0, plus = false }) {
     requireIdleTurn(s, uid);
     check(isCap(s, uid), 'Azione non disponibile.');
     check(alive(s, target) && target !== uid, 'Scegli un Capitalista in gioco.');
     check(dir === 'buy' || dir === 'sell', 'Direzione non valida.');
-    qty = Math.floor(qty); unit = Math.floor(unit);
-    check(qty >= 1 && qty <= 7 && unit >= 0 && unit <= 999, 'Quantità o prezzo non validi.');
+    unit = Math.floor(unit);
+    check(unit >= 0 && unit <= 999, 'Prezzo non valido.');
     const p = s.players[uid];
     const a = activeMarket(s);
     const left = futureObligation(s, uid);
     const future = !!left;
-    if (left) check(target === left && dir === 'buy' && qty === 1 && unit >= 2 && !plus,
-      `Il 7 è il Futuro: devi offrire almeno 2 monete per 1 Setteh™ a ${name(s, left)}.`);
+    if (left) check(target === left && dir === 'buy' && unit === 2 && !plus,
+      `Il 7 è il Futuro: devi offrire 2 monete per 1 Setteh™ a ${name(s, left)}.`);
     if (dir === 'buy') {
       check(!p.front.querela, 'Hai una Querela: non puoi comprare in questo turno.');
       check(a !== 'statale', 'Setteh™ Statale: si compra solo dal Mercato.');
     } else {
       check(!p.front.denuncia, 'Hai una Denuncia: non puoi vendere in questo turno.');
       check(a !== 'crisi', 'Crisi del Setteh™: non puoi vendere nel tuo turno.');
-      const have = plus ? (frozen(s) ? 0 : p.plus) : p.setteh - p.plus;
-      check(have >= qty, 'Non hai abbastanza Setteh™.');
+      const have = plus ? (frozen(s) ? 0 : p.plus) : plain(p);
+      check(have > 0, 'Non hai abbastanza Setteh™.');
     }
     if (plus) check(!frozen(s), 'Congelamento Asset: i Setteh™+ sono bloccati.');
     useAction(s);
     s.turn.traded = true;
     if (future) s.turn.futureDone = true;
-    const t = { from: uid, to: target, dir, qty, plus, unit, future };
+    const t = { from: uid, to: target, dir, plus, unit, future };
     if (dir === 'buy' && a === 'essenziale') {
-      log(s, `🧺 ${p.name} chiede ${qty} Setteh™ a ${name(s, target)}: è un Bene essenziale, il prezzo lo decide il dado.`);
+      log(s, `🧺 ${p.name} chiede un Setteh™ a ${name(s, target)}: è un Bene essenziale, il prezzo lo decide il dado.`);
       next(s, { op: 'roll', purpose: 'Prezzo Bene essenziale', by: uid, then: { op: 'essenzialeResolve', ...t } });
       return;
     }
-    if (dir === 'buy') check(p.coins >= unit * qty, 'Non hai abbastanza monete per questa offerta.');
-    log(s, `📨 ${p.name} propone a ${name(s, target)} di ${dir === 'buy' ? 'comprare' : 'vendere'} ${qty} Setteh™${plus ? '+' : ''} a ${mon(unit)} l'uno.`);
+    if (dir === 'buy') check(p.coins >= unit, 'Non hai abbastanza monete per questa offerta.');
+    log(s, `📨 ${p.name} propone a ${name(s, target)} di ${dir === 'buy' ? 'comprare' : 'vendere'} un Setteh™${plus ? '+' : ''} per ${mon(unit)}.`);
     s.pending = { type: 'trade', ...t, uid: target, deadline: CTX.now() + TRADE_MS };
   },
 
@@ -897,6 +923,7 @@ const COMMANDS = {
     requireIdleTurn(s, uid);
     check(isCap(s, uid), 'Azione non disponibile.');
     check(!futureObligation(s, uid), 'Il 7 è il Futuro: devi prima tentare l\'acquisto dal Capitalista alla tua sinistra.');
+    check(!ACTION_BY_KEY[key(s, card)]?.noDiscard, 'Questa carta non si può scartare: va giocata.');
     removeFromHand(s, uid, card);
     useAction(s);
     s.actionDiscard.push(card);
@@ -985,15 +1012,6 @@ const COMMANDS = {
     }
   },
 
-  bid(s, uid, { amount }) {
-    const a = s.pending;
-    check(a?.type === 'auction' && a.eligible.includes(uid), 'Nessuna asta in corso per te.');
-    amount = Math.floor(amount);
-    check(amount === 0 || (amount >= 1 && amount <= s.players[uid].coins), 'Offerta non valida (0 = nessuna offerta).');
-    a.bids[uid] = amount;
-    if (a.eligible.every(u => u in a.bids)) resolveAuction(s);
-  },
-
   inspect(s, uid, { target }) {
     requireIdleTurn(s, uid);
     check(uid === s.superUid, 'Solo il S.U.P.e.R. Mercato può farlo.');
@@ -1048,57 +1066,26 @@ const COMMANDS = {
   tick(s) {
     const p = s.pending;
     if (!p || !p.deadline || CTX.now() < p.deadline) return;
-    if (p.type === 'window') s.pending = null;
-    else if (p.type === 'trade') {
+    if (p.type === 'trade') {
       log(s, `⌛ ${name(s, p.uid)} non risponde: proposta rifiutata.`);
       COMMANDS.respond(s, p.uid, { accept: false });
-    } else if (p.type === 'auction') resolveAuction(s);
+    } else s.pending = null;
   },
 };
-
-function resolveAuction(s) {
-  const a = s.pending;
-  s.pending = null;
-  let bids = Object.entries(a.bids).filter(([u, b]) => b >= 1 && alive(s, u) && s.players[u].coins >= b);
-  if (!bids.length) {
-    log(s, `🔨 Nessuna offerta: i Setteh™ di ${name(s, a.from)} tornano al Mercato.`);
-    return;
-  }
-  const max = Math.max(...bids.map(([, b]) => b));
-  let tied = bids.filter(([, b]) => b === max).map(([u]) => u);
-  while (tied.length > 1) {
-    const rolls = tied.map(u => [u, d6()]);
-    log(s, `🎲 Spareggio d'asta: ${rolls.map(([u, v]) => `${name(s, u)} ${v}`).join(', ')}.`);
-    const min = Math.min(...rolls.map(([, v]) => v));
-    const losers = rolls.filter(([, v]) => v === min);
-    if (losers.length < tied.length) tied = tied.filter(u => !losers.some(([l]) => l === u));
-  }
-  const w = tied[0];
-  pay(s, w, max, 'market');
-  const p = s.players[w];
-  p.setteh += a.setteh;
-  p.plus += a.plus;
-  log(s, `🔨 ${p.name} si aggiudica ${a.setteh} Setteh™ per ${mon(max)}.`);
-}
 
 function validateCard(s, uid, k, params) {
   const p = s.players[uid];
   const others = aliveCaps(s).filter(u => u !== uid);
+  if (ACTION_BY_KEY[k].target === 'richest') params.target = richest(s, uid);
+  if (ACTION_BY_KEY[k].target === 'poorest') params.target = poorest(s, uid);
   const need = n => check(p.coins >= n, `Servono ${mon(n)}.`);
   switch (k) {
     case 'capo': fail('Il Capo della MasSETTEria si gioca da solo.'); break;
-    case 'lobbying': need(3); check(s.market.deck.length + s.market.discard.length > 0, 'Il mazzo Mercato è vuoto.'); break;
+    case 'lobbying': need(2); check(s.market.deck.length + s.market.discard.length > 0, 'Il mazzo Mercato è vuoto.'); break;
     case 'paradiso': check(!p.front.paradiso, 'Hai già un Paradiso Fiscale davanti.'); break;
     case 'pubblicizzare': need(1); break;
     case 'startup': need(2); break;
-    case 'takeover': {
-      need(2);
-      const max = Math.max(0, ...others.map(o => tradable(s, s.players[o])));
-      check(max > 0, 'Nessun avversario ha Setteh™ da prendere.');
-      check(others.includes(params.target) && tradable(s, s.players[params.target]) === max,
-        'Scegli il Capitalista con più Setteh™.');
-      break;
-    }
+    case 'takeover': need(2); check(params.target, 'Nessun avversario ha Setteh™ da prendere.'); break;
     case 'insider': check(s.market.deck.length + s.market.discard.length > 0, 'Il mazzo Mercato è vuoto.'); break;
     case 'querela': case 'denuncia':
       need(2);
@@ -1111,17 +1098,11 @@ function validateCard(s, uid, k, params) {
       params.lawsuit = which;
       break;
     }
-    case 'innovazione': need(2); check(p.setteh - p.plus > 0, 'Non hai Setteh™ da innovare.'); break;
-    case 'inclusivo': {
-      const all = aliveCaps(s);
-      const min = Math.min(...all.map(o => s.players[o].setteh));
-      check(all.includes(params.target) && s.players[params.target].setteh === min, 'Scegli il Capitalista con meno Setteh™.');
-      break;
-    }
+    case 'innovazione': need(2); check(plain(p) > 0, 'Non hai Setteh™ da innovare.'); break;
     case 'bolla':
       need(4);
       check(!p.front.denuncia && activeMarket(s) !== 'crisi', 'In questo momento non puoi vendere.');
-      check(tradable(s, p) > 0, 'Non hai Setteh™ da vendere.');
+      check(plain(p) > 0, 'Non hai Setteh™ da vendere.');
       break;
     case 'capro': check(!p.front.capro, 'Hai già un Capro Espiatorio davanti.'); break;
   }
@@ -1131,7 +1112,7 @@ function applyCard(s, uid, id, k, params) {
   const p = s.players[uid];
   const discard = () => s.actionDiscard.push(id);
   switch (k) {
-    case 'lobbying': discard(); pay(s, uid, 3); flipMarket(s, uid); break;
+    case 'lobbying': discard(); pay(s, uid, 2); flipMarket(s, uid); break;
     case 'paradiso': placeFront(s, uid, 'paradiso', id); break;
     case 'rebranding': discard(); receive(s, uid, 2, 'Rebranding'); break;
     case 'pubblicizzare':
@@ -1145,7 +1126,7 @@ function applyCard(s, uid, id, k, params) {
       break;
     case 'takeover':
       discard();
-      next(s, { op: 'roll', purpose: 'Take-over (pari = riuscito)', by: uid, then: { op: 'takeoverResolve', uid, target: params.target } });
+      next(s, { op: 'roll', purpose: 'Take-over (pari o 7 = riuscito)', by: uid, then: { op: 'takeoverResolve', uid, target: params.target } });
       break;
     case 'insider': discard(); next(s, { op: 'insider', uid }); break;
     case 'querela': case 'denuncia': {
@@ -1187,17 +1168,16 @@ function applyCard(s, uid, id, k, params) {
       log(s, `🤗 ${name(s, params.target)} riceve un Setteh™ dal Mercato.`);
       receive(s, uid, 3);
       break;
-    case 'dividendi': discard(); receive(s, uid, 2 * p.setteh, 'Dividendi'); break;
+    case 'dividendi': discard(); receive(s, uid, 2 * plain(p), 'Dividendi'); break;
     case 'bolla': {
       discard();
       pay(s, uid, 4);
       if (!alive(s, uid)) break;
       const unit = price(s) + 2;
-      const normal = p.setteh - p.plus, plus = frozen(s) ? 0 : p.plus;
-      const gain = normal * unit + plus * unit * 2;
-      p.setteh -= normal + plus; p.plus -= plus;
+      const sold = plain(p), gain = sold * unit;
+      p.setteh = p.plus;
       s.turn.traded = s.turn.uid === uid ? true : s.turn.traded;
-      log(s, `🫧 Bolla Finanziaria: ${p.name} vende ${normal + plus} Setteh™ per ${mon(gain)}.`);
+      log(s, `🫧 Bolla Finanziaria: ${p.name} vende ${sold} Setteh™ per ${mon(gain)}.`);
       receive(s, uid, gain);
       break;
     }
@@ -1209,7 +1189,7 @@ function applyCard(s, uid, id, k, params) {
       discard();
       s.market.crackNext = true;
       log(s, '📉 Crack Finanziario: al prossimo giro il prezzo crolla a 1. Tutti pagano 1 moneta per Setteh™.');
-      for (const u of aliveCaps(s)) if (s.players[u].setteh) pay(s, u, s.players[u].setteh, 'market', 'Crack Finanziario');
+      for (const u of aliveCaps(s)) if (plain(s.players[u])) pay(s, u, plain(s.players[u]), 'market', 'Crack Finanziario');
       break;
     case 'fusione':
       discard();
@@ -1222,6 +1202,10 @@ function applyCard(s, uid, id, k, params) {
 
 function playReaction(s, uid, id, k, params) {
   const w = s.pending;
+  if (k === 'bustarella') {
+    const to = s.dice.value + (params.delta === -1 ? -1 : 1);
+    check(to >= 1 && to <= DIE, `Il dado resta tra 1 e ${DIE}: la Bustarella andrebbe sprecata.`);
+  }
   removeFromHand(s, uid, id);
   spendCard(s, uid);
   w.passed.push(uid);
@@ -1229,16 +1213,19 @@ function playReaction(s, uid, id, k, params) {
   if (k === 'bustarella') {
     const delta = params.delta === -1 ? -1 : 1;
     const before = s.dice.value;
-    s.dice.value = Math.min(6, Math.max(1, before + delta));
+    s.dice.value = before + delta;
     s.dice.mods.push({ uid, delta });
     log(s, `💸 ${name(s, uid)} gioca una Bustarella: il dado passa da ${before} a ${s.dice.value}.`);
+    // Risposta a catena: chi aveva passato può ripensarci, ma ognuno ne gioca una sola per tiro.
+    w.passed = [...new Set(s.dice.mods.map(m => m.uid))];
+    w.deadline = CTX.now() + REACTION_MS;
   } else if (k === 'merce') {
     const f = w.flipper;
     log(s, `🔥 ${name(s, uid)} gioca «Merce che scotta» contro ${name(s, f)}.`);
-    if (alive(s, f) && moveSetteh(s, f, uid, 1).moved) log(s, `${name(s, f)} regala un Setteh™ a ${name(s, uid)}.`);
+    if (alive(s, f) && moveSetteh(s, f, uid, 1)) log(s, `${name(s, f)} regala un Setteh™ a ${name(s, uid)}.`);
     else if (alive(s, f)) pay(s, f, 2, uid, 'Merce che scotta');
-    drawAction(s, uid, 1);
   }
+  drawAction(s, uid, 1); // le carte ⚡ fanno pescare
 }
 
 // ---------------------------------------------------------------- API
@@ -1286,10 +1273,6 @@ function projectPublic(s) {
   if (pd) {
     if (pd.type === 'window') pending = { type: 'window', kind: pd.kind, deadline: pd.deadline, flipper: pd.flipper || null };
     else if (pd.type === 'trade') pending = { ...pd };
-    else if (pd.type === 'auction') pending = {
-      type: 'auction', from: pd.from, setteh: pd.setteh, plus: pd.plus, eligible: pd.eligible,
-      done: Object.keys(pd.bids), deadline: pd.deadline,
-    };
     else if (pd.type === 'choice') pending = { type: 'choice', kind: pd.kind, uid: pd.uid };
   }
   return {
@@ -1321,12 +1304,12 @@ function projectPrivate(s, uid) {
   };
   return {
     hand, reveal, react, log: priv.log,
-    bid: pd?.type === 'auction' ? (pd.bids[uid] ?? null) : null,
+    aim: s.status === 'playing' && alive(s, uid) ? { richest: richest(s, uid), poorest: poorest(s, uid) } : null,
     futureLeft: s.status === 'playing' && s.turn.uid === uid ? futureObligation(s, uid) : null,
   };
 }
 
 // Per il banco di prova delle carte (js/testbench.js): in partita non si usano.
-const tools = { run, flipMarket, drawAction, emptyFront };
+const tools = { run, flipMarket, drawAction, emptyFront, ACTIONS, DIE };
 
 export { GameError, createGame, apply, projectPublic, projectPrivate, withCtx, price, MAX_PLAYERS, tools };

@@ -84,12 +84,18 @@ Simula 360 partite con giocatori casuali, controlla l'arbitro e le regole di acc
 
 ## Interpretazioni del regolamento
 
-Valgono le regole del 17 gennaio 2026. Dove lasciano dubbi:
+Valgono le regole dell'8 ottobre 2026. Dove lasciano dubbi:
 
 - Con 7 giocatori: 6 Capitalisti e un S.U.P.e.R. Mercato. Con meno, il Mercato è automatico.
 - Le vittorie per 77 monete o 7 Setteh™ si controllano a inizio del proprio turno.
-- Con il Mercato si compra o vende 1 Setteh™ per azione. Il Setteh™+ vale doppio solo quando si vende.
+- Il Setteh™+ conta solo per tasse e vittoria: Dividendi, Scandalo, Influencer e simili guardano i Setteh™ normali.
+- Per saldare un debito si vendono prima i Setteh™ normali a metà prezzo, poi i Setteh™+ al prezzo di mercato (non con Congelamento Asset, che li blocca).
+- Il Capro Espiatorio scatta appena le monete non bastano, prima della vendita dei Setteh™.
+- Una seconda MasSETTEria: si scartano entrambe (la versione alternativa del regolamento).
+- In Borsa con 7 si riprende la posta e si vincono 7 monete, invece di perderla come nel testo dell'8 ottobre.
+- Le leggi "a fine turno" valgono per chi ha appena giocato.
+- Assessment: vale a ogni giro dal quattordicesimo. Restano le monete dimezzate per eccesso; Paradiso Fiscale e MasSETTEria proteggono solo dalle tasse.
 - Dopo ogni dado (Bustarella) e ogni Carta Mercato girata (Merce che scotta) ci sono 10 secondi per reagire.
-- Proposte di scambio e aste scadono dopo 60 secondi.
-- In bancarotta le monete rimaste vanno al creditore, i Setteh™ all'asta.
+- Le proposte di scambio scadono dopo 60 secondi.
+- In bancarotta le monete rimaste vanno al creditore. I Setteh™ di chi lascia la partita tornano al Mercato.
 - Dopo 3 minuti di inattività chiunque può saltare il turno di chi è fermo.

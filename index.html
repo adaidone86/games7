@@ -13,23 +13,23 @@
   <!-- Ogni file porta il numero di versione: a ogni versione nuova i browser riscaricano tutto. npm test controlla che siano allineati. -->
   <script type="importmap">
   { "imports": {
-    "./config.js": "./config.js?v=0.0.4",
-    "./js/activity.js": "./js/activity.js?v=0.0.4",
-    "./js/cards.js": "./js/cards.js?v=0.0.4",
-    "./js/effects.js": "./js/effects.js?v=0.0.4",
-    "./js/engine.js": "./js/engine.js?v=0.0.4",
-    "./js/host.js": "./js/host.js?v=0.0.4",
-    "./js/look.js": "./js/look.js?v=0.0.4",
-    "./js/loot.js": "./js/loot.js?v=0.0.4",
-    "./js/net.js": "./js/net.js?v=0.0.4",
-    "./js/seats.js": "./js/seats.js?v=0.0.4",
-    "./js/session.js": "./js/session.js?v=0.0.4",
-    "./js/testbench.js": "./js/testbench.js?v=0.0.4",
-    "./js/tycoon.js": "./js/tycoon.js?v=0.0.4"
+    "./config.js": "./config.js?v=0.0.5",
+    "./js/activity.js": "./js/activity.js?v=0.0.5",
+    "./js/cards.js": "./js/cards.js?v=0.0.5",
+    "./js/effects.js": "./js/effects.js?v=0.0.5",
+    "./js/engine.js": "./js/engine.js?v=0.0.5",
+    "./js/host.js": "./js/host.js?v=0.0.5",
+    "./js/look.js": "./js/look.js?v=0.0.5",
+    "./js/loot.js": "./js/loot.js?v=0.0.5",
+    "./js/net.js": "./js/net.js?v=0.0.5",
+    "./js/seats.js": "./js/seats.js?v=0.0.5",
+    "./js/session.js": "./js/session.js?v=0.0.5",
+    "./js/testbench.js": "./js/testbench.js?v=0.0.5",
+    "./js/tycoon.js": "./js/tycoon.js?v=0.0.5"
   } }
   </script>
-  <link rel="stylesheet" href="css/style.css?v=0.0.4">
-  <link rel="stylesheet" href="css/tavolo.css?v=0.0.4">
+  <link rel="stylesheet" href="css/style.css?v=0.0.5">
+  <link rel="stylesheet" href="css/tavolo.css?v=0.0.5">
   <script>try { document.documentElement.dataset.look = localStorage.getItem('setteh.look') || 'tavolo'; document.documentElement.dataset.holds = localStorage.getItem('setteh.holds') || 'destra'; } catch {}</script>
 </head>
 <body>
@@ -182,7 +182,7 @@
     <span>Conceived by <b>Giuseppe Daidone</b></span> ·
     <span>Created in December 2026</span> ·
     <span>AI Technologies</span> ·
-    <span>Version <span id="version">0.0.4</span></span>
+    <button type="button" class="version" data-act="notes" lang="it" title="Vedi le novità di questa versione">Version <span id="version">0.0.5</span></button>
   </footer>
 
   <div id="modal" class="overlay" hidden>
@@ -200,19 +200,23 @@
       <li>con <b>esattamente 7 Setteh™</b> o <b>esattamente 77 monete</b> all'inizio del proprio turno;</li>
       <li>restando l'unico Capitalista non in bancarotta.</li>
     </ul>
-    <h3>Nel tuo turno hai 2 azioni</h3>
+    <h3>Nel tuo turno hai 3 azioni</h3>
     <ul>
-      <li><b>Compravendita</b> con il Mercato, al prezzo del giro, o con un altro Capitalista.</li>
-      <li><b>Giocare in Borsa</b>: punti e tiri il dado. 1-3 perdi tutto, 4-6 raddoppi.</li>
-      <li><b>Giocare una carta</b>, oppure <b>scartarla</b> per 1 moneta.</li>
+      <li><b>Compravendita</b> con il Mercato, al prezzo del giro, o con un altro Capitalista: un Setteh™ per azione.</li>
+      <li><b>Giocare in Borsa</b>: punti e tiri il dado. con 1, 3 o 5 perdi, con 2, 4 o 6 raddoppi, con 7 riprendi la posta e vinci 7 monete.</li>
+      <li><b>Giocare una carta</b>, oppure <b>scartarla</b> per 1 moneta. Lobbying non si può scartare.</li>
     </ul>
-    <p>A ogni giro il Mercato tira il prezzo e riscuote 1 moneta di tasse per ogni Setteh™ posseduto (2 dal settimo giro). Se non puoi pagare vai in bancarotta e i tuoi Setteh™ finiscono all'asta.</p>
-    <p>Le carte ⚡ si giocano anche nel turno degli altri, una per giro. La legge in vigore, cioè la Carta Mercato scoperta, vale per tutti finché non ne arriva un'altra.</p>
+    <p>A ogni giro il Mercato riscuote 1 moneta di tasse per ogni Setteh™ posseduto (2 dal settimo giro), poi tira il prezzo con un dado a 7 facce.</p>
+    <p><b>Assessment:</b> dal quattordicesimo giro, a ogni giro e prima delle tasse, tutti perdono metà delle monete e poi pagano 1 moneta. Paradiso Fiscale e MasSETTEria non proteggono.</p>
+    <p>Se non puoi pagare un debito vendi i tuoi Setteh™ al Mercato a metà prezzo e poi, se serve, i Setteh™+ al prezzo di mercato. Se non basta, vai in bancarotta.</p>
+    <p>Il Setteh™+ si vende al doppio del prezzo di mercato e gli effetti che non lo citano non lo toccano. Conta come un Setteh™ solo per le tasse e per la vittoria.</p>
+    <p>Le carte ⚡ nel tuo turno costano un'azione, come le altre. Fuori dal tuo turno puoi giocarne <b>una sola per giro</b>: per la prossima aspetti il giro nuovo. Dopo averne giocata una peschi una carta.</p>
+    <p>La legge in vigore, cioè la Carta Mercato scoperta, vale per tutti finché non ne arriva un'altra.</p>
   </template>
 
   <div id="stage" aria-hidden="true"></div>
   <div id="toast" class="toast" role="status" hidden></div>
   <div id="loading" class="loading" hidden>Attendi…</div>
-  <script type="module" src="js/app.js?v=0.0.4"></script>
+  <script type="module" src="js/app.js?v=0.0.5"></script>
 </body>
 </html>

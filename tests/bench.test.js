@@ -24,7 +24,6 @@ async function settle(b) {
     b.uid = b.waitingFor()[0];
     if (d.type === 'window') await b.send('windowPass');
     else if (d.type === 'trade') await b.send('respond', { accept: true });
-    else if (d.type === 'auction') await b.send('bid', { amount: 0 });
     else if (d.kind === 'austerity') await b.send('choose', { option: 'pay' });
     else return; // Insider Trading: la scelta si prova dal tavolo
   }
@@ -60,7 +59,7 @@ for (const { key, name } of MARKET_CARDS) {
     b.uid = 'T1';
     if (key === 'futuro') {
       await assert.rejects(b.send('buy'), /Futuro/);
-      await b.send('trade', { target: 'T2', dir: 'buy', qty: 1, price: 2 });
+      await b.send('trade', { target: 'T2', dir: 'buy', price: 2 });
       await settle(b);
       b.uid = 'T1';
     }

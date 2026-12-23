@@ -51,7 +51,6 @@ function randomCommand(s, uid, r) {
     return ['windowPass'];
   }
   if (pd?.type === 'trade') return ['respond', { accept: r() < 0.5 }];
-  if (pd?.type === 'auction') return ['bid', { amount: Math.floor(r() * (s.players[uid].coins + 1)) }];
   if (pd?.type === 'choice') {
     if (pd.kind === 'austerity') return ['choose', { option: pick(['pay', 'skip']) }];
     if (pd.kind === 'insider') return ['choose', { option: pick(['play', 'bottom']) }];
@@ -62,11 +61,11 @@ function randomCommand(s, uid, r) {
     return ['play', { card: card?.id, target, lawsuit: pick(['querela', 'denuncia']) }];
   }
   if (uid === s.superUid) return pick([['inspect', { target }], ['manipulate'], ['pass']]);
-  if (me.futureLeft) return ['trade', { target: me.futureLeft, dir: 'buy', qty: 1, price: 2 + Math.floor(r() * 3) }];
+  if (me.futureLeft) return ['trade', { target: me.futureLeft, dir: 'buy', price: 2 }];
   const card = me.hand.length ? pick(me.hand).id : null;
   return pick([
     ['buy'], ['buy'], ['sell', { plus: r() < 0.2 }],
-    ['trade', { target, dir: pick(['buy', 'sell']), qty: 1 + Math.floor(r() * 2), price: Math.floor(r() * 8), plus: r() < 0.1 }],
+    ['trade', { target, dir: pick(['buy', 'sell']), price: Math.floor(r() * 8), plus: r() < 0.1 }],
     ['borsa', { bet: 1 + Math.floor(r() * 6) }],
     ['play', { card, target, lawsuit: pick(['querela', 'denuncia']) }],
     ['play', { card, target, lawsuit: pick(['querela', 'denuncia']) }],
@@ -123,7 +122,7 @@ for (const n of process.env.PLAYERS ? [Number(process.env.PLAYERS)] : [2, 3, 4, 
       }
       assert.ok(ok > 10 || s.status === 'finished', `seed ${seed}: troppo pochi comandi validi (giro ${s.giro}, ` +
         `${JSON.stringify(s.pending)} turno ${JSON.stringify(s.turn)})\n${s.log.slice(-10).map(l => l.text).join('\n')}`);
-      const outcome = s.status === 'finished' ? (s.winner === 'market' || s.winner === s.superUid ? 'mercato' : 'capitalista') : 'in corso';
+      const outcome = s.status === 'finished' ? (!s.winner ? 'nessuno' : s.winner === s.superUid ? 'mercato' : 'capitalista') : 'in corso';
       results[outcome] = (results[outcome] || 0) + 1;
     }
     console.log(`  ${n} giocatori:`, results);

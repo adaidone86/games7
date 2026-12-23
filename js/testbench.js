@@ -29,19 +29,19 @@ const HINTS = {
   etico: 'Scarta una carta dalla mano: guadagni 1 moneta in più.',
   futuro: 'Prova a comprare dal Mercato: devi prima fare un\'offerta al Rivale 1. Poi gioca come lui per rispondere.',
   opi: 'Vendi un Setteh™ al Mercato: ricevi 5 monete.',
-  culto: 'Il turno è appena iniziato, quindi il dado della fede è già stato tirato: guarda la Cronaca.',
   austerity: 'Il turno è appena iniziato: scegli se pagare o perdere un\'azione.',
-  liberalizzazione: 'Il turno è appena iniziato: hai 3 azioni invece di 2.',
+  liberalizzazione: 'Il turno è appena iniziato: hai 4 azioni invece di 3.',
   nuovetasse: 'Gioca Dividendi, già in mano: il guadagno supera 2 monete e ne paghi 1.',
   essenziale: 'Chiedi un Setteh™ a un Rivale con Tratta: non può rifiutare e il prezzo lo decide il dado.',
   sussidi: 'Vendi un Setteh™ a un Rivale con Tratta e accetta giocando come lui: ricevi 3 monete in più.',
+  innovazione: 'Dopo averla giocata hai un Setteh™+: vale doppio alla vendita e carte come Cartello o Fusione non lo toccano.',
   congelamento: 'Hai un Setteh™+: è bloccato, non si vende e non conta per le tasse.',
   speculativa: 'Compra dal Mercato: il prezzo sale di 1 a ogni acquisto.',
   statale: 'Prova a comprare da un Rivale: non si può.',
 };
-const END_OF_TURN = ['monopolio', 'influencer', 'scoppia', 'scandalo', 'affidabile', 'liquidazione', 'arte', 'usucapione', 'esproprio'];
+const END_OF_TURN = ['culto', 'monopolio', 'influencer', 'scoppia', 'scandalo', 'affidabile', 'liquidazione', 'arte', 'usucapione', 'esproprio'];
 for (const k of END_OF_TURN) HINTS[k] = 'Premi Passa il turno: l\'effetto arriva alla fine del turno.';
-const START_OF_TURN = ['culto', 'austerity', 'liberalizzazione'];
+const START_OF_TURN = ['austerity', 'liberalizzazione'];
 
 export const isLaw = k => !!MARKET_BY_KEY[k];
 
@@ -53,7 +53,7 @@ export class TestBench {
     this.uid = PLAYERS[0];
     this.die = 0; // 0 = a caso, altrimenti il risultato di ogni dado
     this.hint = '';
-    this.ctx = { now, rand: n => (n === 6 && this.die ? this.die - 1 : Math.floor(Math.random() * n)) };
+    this.ctx = { now, rand: n => (n === tools.DIE && this.die ? this.die - 1 : Math.floor(Math.random() * n)) };
     this.reset();
   }
 
@@ -93,7 +93,7 @@ export class TestBench {
 
   turnTo(s, uid) {
     s.turnIndex = s.order.indexOf(uid);
-    s.turn = { uid, actionsLeft: 2, traded: false, futureDone: false, startedAt: this.now() };
+    s.turn = { uid, actionsLeft: tools.ACTIONS, traded: false, futureDone: false, startedAt: this.now() };
   }
 
   reset() {
@@ -188,13 +188,13 @@ export class TestBench {
     const n = Math.floor(Number(value));
     if (!Number.isFinite(n)) return;
     const between = (min, max) => Math.min(max, Math.max(min, n));
-    if (field === 'die') { this.die = between(0, 6); return; }
+    if (field === 'die') { this.die = between(0, 7); return; }
     this.change(s => {
       const p = s.players[this.uid];
       if (field === 'coins') p.coins = between(0, 999);
       if (field === 'setteh') { p.setteh = between(0, 99); p.plus = Math.min(p.plus, p.setteh); }
       if (field === 'plus') p.plus = Math.min(between(0, 99), p.setteh);
-      if (field === 'price') s.market.basePrice = between(1, 6);
+      if (field === 'price') s.market.basePrice = between(1, 7);
       if (field === 'giro') s.giro = between(1, 99);
     });
   }
@@ -205,7 +205,6 @@ export class TestBench {
     if (status !== 'playing') return [];
     if (!d) return [turn.uid];
     if (d.type === 'window') return d.eligible.filter(u => !d.passed.includes(u));
-    if (d.type === 'auction') return d.eligible.filter(u => !(u in d.bids));
     return [d.type === 'trade' ? d.to : d.uid];
   }
 
@@ -247,8 +246,8 @@ export function benchHTML() {
     <div class="bench-row"><span>Giochi come</span><div class="row" data-slot="players"></div></div>
     <details><summary>Modifica il tavolo</summary>
       <div class="bench-row">${number('coins', 'Monete', 0, 999)}${number('setteh', 'Setteh™', 0, 99)}${number('plus', 'di cui Setteh™+', 0, 99)}
-        ${number('price', 'Prezzo base', 1, 6)}${number('giro', 'Giro', 1, 99)}
-        <label class="field"><span>Dado</span><select data-bench="die"><option value="0">A caso</option>${[1, 2, 3, 4, 5, 6].map(n => `<option value="${n}">Sempre ${n}</option>`).join('')}</select></label></div>
+        ${number('price', 'Prezzo base', 1, 7)}${number('giro', 'Giro', 1, 99)}
+        <label class="field"><span>Dado</span><select data-bench="die"><option value="0">A caso</option>${[1, 2, 3, 4, 5, 6, 7].map(n => `<option value="${n}">Sempre ${n}</option>`).join('')}</select></label></div>
       <p class="muted">Monete e Setteh™ sono del giocatore scelto in “Giochi come”.</p>
     </details>
     <details><summary>Animazioni</summary>

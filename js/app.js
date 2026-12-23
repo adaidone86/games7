@@ -232,7 +232,7 @@ async function playFx(name, key) {
   if (name === 'deal' && !hand.length) throw new Error('Non hai carte in mano: premi prima “Aggiungi al tavolo”.');
   const law = MARKET[key] || MARKET[pub.market.active] || MARKET.crisi;
   await effects.demo(name, {
-    pub, uid, hand, rival: pub.seats.find(u => u !== uid), die: session.die || 1 + Math.floor(Math.random() * 6),
+    pub, uid, hand, rival: pub.seats.find(u => u !== uid), die: session.die || 1 + Math.floor(Math.random() * 7),
     card: cardHTML('action', ACTION[key] ? key : 'rebranding'),
     news: `<h2>${esc(law.name)}</h2><p>${esc(law.text)}</p>`,
   });
@@ -463,7 +463,7 @@ function renderGame() {
   const hostGone = pub.status === 'playing' && !session.hostOnline;
   $('hostBanner').hidden = !hostGone;
   $('hostBanner').textContent = hostGone ? `${pname(session.hostUid)} ospita la partita ma non è in linea: si riprende al suo rientro.` : '';
-  patch($('pendingPanel'), JSON.stringify([pub.pending, pub.turn, pub.dice, priv?.react, priv?.bid, priv?.reveal, ui.manipPick, look()]), renderPending);
+  patch($('pendingPanel'), JSON.stringify([pub.pending, pub.turn, pub.dice, priv?.react, priv?.reveal, ui.manipPick, look()]), renderPending);
   patch($('actionPanel'), JSON.stringify([pub.turn, !!pub.pending, p, pub.market, ui.form, priv?.futureLeft, aliveCaps(), look()]), renderActions);
   $('actionPanel').hidden = p.bankrupt;
   $('handWrap').hidden = isSuper || p.bankrupt;
@@ -474,7 +474,7 @@ function renderGame() {
   if (patch($('hand'), handSig, renderHand) || lootMoved) effects.placeHands();
   patch($('cardDetail'), handSig + grabSig + JSON.stringify([ui.form, pub.market, priv?.futureLeft]), ui.grab ? renderGrab : renderCardDetail);
   $('cardDetail').hidden = !ui.selected && !ui.grab;
-  $('ootBadge').textContent = p.oot ? '⚡ già usata in questo giro' : '⚡ una per giro, anche fuori turno';
+  $('ootBadge').textContent = p.oot ? '⚡ già usata in questo giro' : '⚡ fuori turno: una per giro';
   renderLog();
   renderReveal();
   renderEnd();
@@ -540,8 +540,8 @@ function renderPending() {
       : `${esc(pname(pd.flipper))} ha girato una Carta Mercato`;
     let body;
     if (react.length && pd.kind === 'dice') body = `<div class="row">
-        <button class="btn primary" data-act="react" data-card="${react[0]}" data-delta="1">Bustarella +1</button>
-        <button class="btn primary" data-act="react" data-card="${react[0]}" data-delta="-1">Bustarella −1</button>
+        <button class="btn primary" data-act="react" data-card="${react[0]}" data-delta="1" ${pub.dice.value > 6 ? 'disabled' : ''}>Bustarella +1</button>
+        <button class="btn primary" data-act="react" data-card="${react[0]}" data-delta="-1" ${pub.dice.value < 2 ? 'disabled' : ''}>Bustarella −1</button>
         <button class="btn ghost" data-act="windowPass">Non reagire</button></div>`;
     else if (react.length) body = `<div class="row">
         <button class="btn primary" data-act="react" data-card="${react[0]}">Merce che scotta</button>
@@ -551,7 +551,7 @@ function renderPending() {
   }
   if (pd.type === 'trade') {
     const verb = pd.dir === 'buy' ? 'comprare da' : 'vendere a';
-    const what = `${pd.qty} Setteh™${pd.plus ? '+' : ''} a ${pd.unit} monete l'uno (totale ${pd.unit * pd.qty})`;
+    const what = `un Setteh™${pd.plus ? '+' : ''} per ${coins(pd.unit)}`;
     const text = `${esc(pname(pd.from))} vuole ${verb} ${esc(pname(pd.to))} ${what}.`;
     const body = pd.to === uid ? `<div class="row">
         <button class="btn primary" data-act="respond" data-accept="1">Accetta</button>
@@ -559,18 +559,6 @@ function renderPending() {
       : `<div class="muted">In attesa della risposta di ${esc(pname(pd.to))}…</div>`;
     return `<div class="box ${pd.to === uid ? 'urgent' : ''}"><div class="title">Proposta di compravendita</div><div>${text}</div>
       ${pd.future ? '<div class="notice">Il 7 è il Futuro: chi rifiuta paga 3 monete.</div>' : ''}${body}${countdown(pd.deadline, 60000)}</div>`;
-  }
-  if (pd.type === 'auction') {
-    const canBid = pd.eligible.includes(uid) && priv?.bid == null;
-    const body = canBid ? `<div class="subform">
-        <label>Offerta <input type="number" id="bidInput" min="0" max="${me().coins}" value="1"></label>
-        <button class="btn primary" data-act="bid">Offri in busta chiusa</button>
-        <button class="btn ghost" data-act="bid0">Nessuna offerta</button></div>`
-      : priv?.bid != null ? `<div class="muted">Hai offerto ${priv.bid} monete. In attesa degli altri…</div>`
-      : '<div class="muted">Asta in corso tra i Capitalisti…</div>';
-    return `<div class="box ${canBid ? 'urgent' : ''}"><div class="title">Asta per ${pd.setteh} Setteh™${pd.plus ? ` (${pd.plus}+)` : ''} di ${esc(pname(pd.from))}</div>
-      <div class="muted">Hanno già offerto: ${pd.done.map(u => esc(pname(u))).join(', ') || 'nessuno'}</div>
-      ${body}${countdown(pd.deadline, 60000)}</div>`;
   }
   if (pd.type === 'choice') {
     if (pd.uid !== uid) {
@@ -604,12 +592,11 @@ function targetSelect(id, uids) {
 
 // ------------------------------------------------------------------ moduli delle azioni
 
-const futureForm = p => `<div class="subform"><label>Prezzo <input type="number" id="futurePrice" min="2" max="${p.coins}" value="2"></label>
-  <button class="btn primary" data-act="future">Proponi l'acquisto</button></div>`;
+const futureForm = '<div class="row"><button class="btn primary" data-act="future">Offri 2 monete</button></div>';
 
 const borsaForm = p => `<div class="subform"><label>Puntata <input type="number" id="borsaBet" min="1" max="${p.coins}" value="${Math.min(3, p.coins)}"></label>
   <button class="btn primary" data-act="borsa">Tira il dado</button>
-  <span class="muted">1-3 perdi tutto · 4-6 raddoppi</span></div>`;
+  <span class="muted">1, 3, 5 perdi · 2, 4, 6 raddoppi · 7 riprendi la posta e vinci 7 monete</span></div>`;
 
 // `dir` è già deciso quando si parte dalle monete (compro) o dai 7 (vendo).
 function tradeForm(p, dir) {
@@ -618,8 +605,7 @@ function tradeForm(p, dir) {
     : `<label><select id="tradeDir">${a === 'statale' ? '' : '<option value="buy">Compro</option>'}<option value="sell">Vendo</option></select></label>`;
   return `<div class="subform">
     <label>Con ${targetSelect('tradeTarget', aliveCaps().filter(u => u !== uid))}</label>${direction}
-    <label>Quantità <input type="number" id="tradeQty" min="1" max="7" value="1"></label>
-    <label>Prezzo cad. <input type="number" id="tradePrice" min="0" value="${pub.market.price}"></label>
+    <label>Prezzo <input type="number" id="tradePrice" min="0" value="${pub.market.price}"></label>
     ${p.plus || dir === 'buy' ? '<label><input type="checkbox" id="tradePlus"> Setteh™+</label>' : ''}
     <button class="btn primary" data-act="trade">Invia proposta</button></div>
     ${a === 'statale' && !dir ? '<div class="muted">Setteh™ Statale: puoi solo vendere agli altri Capitalisti.</div>' : ''}
@@ -640,7 +626,7 @@ function renderGrab() {
   if (pub.pending || pub.status !== 'playing') return panel('<div class="muted">C\'è un\'azione in sospeso: aspetta che si chiuda.</div>');
   if (t.actionsLeft < 1) return panel('<div class="muted">Hai finito le azioni di questo turno.</div>');
   if (priv?.futureLeft) {
-    return panel(withCoins ? `<div>Offri a <b>${esc(pname(priv.futureLeft))}</b> almeno 2 monete per 1 Setteh™.</div>${futureForm(p)}`
+    return panel(withCoins ? `<div>Offri a <b>${esc(pname(priv.futureLeft))}</b> 2 monete per 1 Setteh™.</div>${futureForm}`
       : '<div class="muted">Prima devi fare l\'offerta obbligatoria: afferra le monete.</div>');
   }
   const button = (attr, text, off) => `<button class="btn" ${attr} ${off ? 'disabled' : ''}>${text}</button>`;
@@ -658,7 +644,7 @@ function renderGrab() {
   const why = p.front.denuncia ? 'Hai una Denuncia: in questo turno non puoi vendere.' : a === 'crisi' ? 'Crisi del Setteh™: nel tuo turno non puoi vendere.' : p.setteh ? '' : 'Non hai Setteh™ da vendere.';
   return panel(`<div class="action-grid">
     ${button('data-act="sell"', `Vendi un 7 al Mercato (${sellPrice})`, blocked || p.setteh - p.plus < 1)}
-    ${p.plus ? button('data-act="sellPlus"', `Vendi un Setteh™+ (${sellPrice * 2})`, blocked || a === 'congelamento') : ''}
+    ${p.plus ? button('data-act="sellPlus"', `Vendi un Setteh™+ (${price * 2})`, blocked || a === 'congelamento') : ''}
     ${formButton('tradeSell', 'Vendi a un Capitalista', blocked || !p.setteh || !others.length)}</div>
     ${why ? `<div class="muted">${why}</div>` : ''}${ui.form === 'tradeSell' ? tradeForm(p, 'sell') : ''}`);
 }
@@ -675,7 +661,7 @@ function renderActions() {
     return `<div class="head"><h3>${whose}</h3>${afkBtn}</div>
       <div class="muted">${t.uid === uid ? 'Attendi la risoluzione in corso…' : 'Non è il tuo turno.'}${p.role === 'cap' && !p.bankrupt && !p.oot ? ' Puoi comunque giocare una carta ⚡ (Querela, Denuncia, Difesa Legale) dalla tua mano.' : ''}</div>`;
   }
-  const pips = Array.from({ length: Math.max(t.actionsLeft, 2) }, (_, i) => `<i class="${i < t.actionsLeft ? '' : 'off'}"></i>`).join('');
+  const pips = Array.from({ length: Math.max(t.actionsLeft, p.role === 'super' ? 2 : 3) }, (_, i) => `<i class="${i < t.actionsLeft ? '' : 'off'}"></i>`).join('');
   const head = `<div class="head"><h3>Tocca a te</h3><div class="pips" title="Azioni rimaste">${pips}</div></div>`;
   const others = aliveCaps().filter(u => u !== uid);
 
@@ -692,8 +678,8 @@ function renderActions() {
   const price = pub.market.price;
   const onTable = look() === 'tavolo'; // le azioni si trovano afferrando monete e 7
   if (priv?.futureLeft) {
-    return `${head}<div class="notice">Il 7 è il Futuro: prima di tutto devi offrire almeno 2 monete per 1 Setteh™ a <b>${esc(pname(priv.futureLeft))}</b>.${onTable ? ' Afferra le monete per farlo.' : ''}</div>
-      ${onTable ? '' : futureForm(p)}`;
+    return `${head}<div class="notice">Il 7 è il Futuro: prima di tutto devi offrire 2 monete per 1 Setteh™ a <b>${esc(pname(priv.futureLeft))}</b>.${onTable ? ' Afferra le monete per farlo.' : ''}</div>
+      ${onTable ? '' : futureForm}`;
   }
   if (onTable) {
     return `${head}<div class="table-hint"><span class="muted">Afferra le monete o i 7 sul tavolo, oppure una carta.${p.oot ? ' ⚡ già usata in questo giro.' : ''}</span>
@@ -706,7 +692,7 @@ function renderActions() {
   return `${head}<div class="action-grid">
     <button class="btn" data-act="buy" ${p.front.querela || p.coins < price ? 'disabled' : ''}>Compra dal Mercato (${price})</button>
     <button class="btn" data-act="sell" ${!canSell || normal < 1 ? 'disabled' : ''}>Vendi al Mercato (${sellPrice})</button>
-    ${p.plus ? `<button class="btn" data-act="sellPlus" ${!canSell || a === 'congelamento' ? 'disabled' : ''}>Vendi Setteh™+ (${sellPrice * 2})</button>` : ''}
+    ${p.plus ? `<button class="btn" data-act="sellPlus" ${!canSell || a === 'congelamento' ? 'disabled' : ''}>Vendi Setteh™+ (${price * 2})</button>` : ''}
     <button class="btn" data-form="trade" ${others.length ? '' : 'disabled'}>Tratta con un Capitalista</button>
     <button class="btn" data-form="borsa" ${p.coins < 1 ? 'disabled' : ''}>Gioca in Borsa</button>
     <button class="btn ghost" data-act="pass">Passa il turno</button>
@@ -744,13 +730,10 @@ function renderCardDetail() {
     canPlay = ownTurn || (idle && t.uid !== uid && def.outOfTurn && !p.oot && !p.bankrupt);
     if (def.target === 'player') body = `<label class="field"><span>Contro</span>${targetSelect('cardTarget', others)}</label>`;
     if (def.target === 'richest') {
-      const max = Math.max(0, ...others.map(u => pub.players[u].setteh));
-      body = `<label class="field"><span>Capitalista con più Setteh™</span>${targetSelect('cardTarget', others.filter(u => pub.players[u].setteh === max && max > 0))}</label>`;
+      body = priv.aim?.richest ? `<div>Capitalista con più Setteh™: <b>${esc(pname(priv.aim.richest))}</b></div>` : '<div class="muted">Nessun avversario ha Setteh™ da prendere.</div>';
     }
     if (def.target === 'poorest') {
-      const all = aliveCaps();
-      const min = Math.min(...all.map(u => pub.players[u].setteh));
-      body = `<label class="field"><span>Capitalista con meno Setteh™</span>${targetSelect('cardTarget', all.filter(u => pub.players[u].setteh === min))}</label>`;
+      body = `<div>Capitalista con meno Setteh™: <b>${priv.aim?.poorest === uid ? 'tu' : esc(pname(priv.aim?.poorest))}</b></div>`;
     }
     if (def.target === 'lawsuit') {
       const opts = ['querela', 'denuncia'].filter(k => p.front[k]);
@@ -760,10 +743,11 @@ function renderCardDetail() {
     }
   }
   const outOfTurn = canPlay && t.uid !== uid;
-  return `<div class="title"><b>${esc(def.name)}</b></div><div>${esc(def.text)}</div>${body}
+  return `<div class="title"><b>${esc(def.name)}</b></div><div>${esc(def.text)}</div>
+    ${def.outOfTurn ? '<div class="muted">⚡ Nel tuo turno costa un\'azione; fuori turno puoi giocare una sola carta ⚡ per giro.</div>' : ''}${body}
     <div class="row">
       ${canPlay ? `<button class="btn primary" data-act="playCard">${outOfTurn ? '⚡ Gioca fuori turno' : 'Gioca la carta'}</button>` : ''}
-      ${ownTurn ? `<button class="btn" data-act="discardCard">Scarta (+1 moneta)</button>` : ''}
+      ${ownTurn && !def.noDiscard ? `<button class="btn" data-act="discardCard">Scarta (+1 moneta)</button>` : ''}
       <button class="btn ghost" data-act="deselect">Annulla</button>
     </div>`;
 }
@@ -800,16 +784,36 @@ function renderEnd() {
   if (el.hidden) return;
   const w = pub.winner;
   patch(el, `${w}:${pub.result}`, () => `<div class="modal-box end"><p class="kicker">${look() === 'giornale' ? 'Edizione straordinaria' : 'Fine della partita'}</p>
-    <h2>${w === uid ? 'Hai vinto!' : `Vince ${esc(pname(w))}`}</h2><p>${esc(pub.result)}</p>
+    <h2>${!w ? 'Non vince nessuno' : w === uid ? 'Hai vinto!' : `Vince ${esc(pname(w))}`}</h2><p>${esc(pub.result)}</p>
     <div class="row"><button class="btn" data-act="closeEnd">Guarda il tavolo</button>
     <button class="btn primary" data-act="home">Torna alla home</button></div></div>`);
+}
+
+// Le note di versione sono testo impaginato a mano: titolo, data, sezioni, voci rientrate ed elenchi con •.
+function notesHTML(text) {
+  let html = '', items = null, after = true; // after: la riga prima era vuota
+  const close = () => { if (items) html += `<ul>${items.map(i => `<li>${esc(i)}</li>`).join('')}</ul>`; items = null; };
+  text.split(/\r?\n/).forEach((line, n) => {
+    const s = line.trim();
+    if (!s) { after = true; return; }
+    if (s.startsWith('•')) (items ||= []).push(s.slice(1).trim());
+    else if (items && !after) items.push(`${items.pop()} ${s}`); // l'elenco continua a capo
+    else {
+      close();
+      html += n === 0 ? `<h2>${esc(s)}</h2>` : s.startsWith('📅') ? `<p class="muted">${esc(s)}</p>` : line.startsWith(' ') ? `<h4>${esc(s)}</h4>` : `<h3>${esc(s)}</h3>`;
+    }
+    after = false;
+  });
+  close();
+  return `<div class="notes">${html}</div>`;
 }
 
 let modalOnClose = null;
 function openModal(html, onClose) {
   $('modalBody').innerHTML = html;
   $('modal').hidden = false;
-  $('modalClose').focus();
+  $('modalClose').focus({ preventScroll: true });
+  $('modal').firstElementChild.scrollTop = 0; // i testi lunghi si leggono dall'inizio
   modalOnClose = onClose;
 }
 $('modalClose').onclick = () => { $('modal').hidden = true; modalOnClose?.(); modalOnClose = null; };
@@ -832,15 +836,13 @@ const HANDLERS = {
   manipulate: () => act('manipulate'),
   inspect: () => { ui.form = null; return act('inspect', { target: val('inspectTarget') }); },
   trade: () => {
-    return spend('trade', { target: val('tradeTarget'), dir: val('tradeDir'), qty: num('tradeQty'), price: num('tradePrice'), plus: !!$('tradePlus')?.checked });
+    return spend('trade', { target: val('tradeTarget'), dir: val('tradeDir'), price: num('tradePrice'), plus: !!$('tradePlus')?.checked });
   },
-  future: () => spend('trade', { target: priv.futureLeft, dir: 'buy', qty: 1, price: num('futurePrice') }),
+  future: () => spend('trade', { target: priv.futureLeft, dir: 'buy', price: 2 }),
   borsa: () => spend('borsa', { bet: num('borsaBet') }),
   respond: el => act('respond', { accept: el.dataset.accept === '1' }),
   windowPass: () => act('windowPass'),
   react: el => act('play', { card: el.dataset.card, delta: Number(el.dataset.delta || 1) }),
-  bid: () => act('bid', { amount: num('bidInput') }),
-  bid0: () => act('bid', { amount: 0 }),
   choose: el => act('choose', { option: el.dataset.option }),
   manipConfirm: () => { const pick = ui.manipPick; ui.manipPick = null; return act('choose', { pick, target: val('manipTarget') }); },
   playCard: () => {
@@ -853,11 +855,15 @@ const HANDLERS = {
   skipAfk: () => act('skipAfk'),
   closeEnd: () => { ui.endClosed = true; },
   rules: () => openModal($('rulesText').innerHTML),
+  notes: async () => {
+    const res = await fetch(`version/${$('version').textContent}`, { cache: 'no-cache' }).catch(() => null);
+    openModal(res?.ok ? notesHTML(await res.text()) : '<h2>Novità non disponibili</h2><p>Controlla la connessione e riprova.</p>');
+  },
   home: () => leaveLocal(),
   askQuit: () => {
     if (pub.status === 'finished') return leaveLocal();
     const effect = me().role === 'super' ? 'Il Mercato torna a giocare da solo.'
-      : me().bankrupt ? '' : 'Esci dal gioco come in bancarotta: le tue carte si scartano e i tuoi Setteh™ vanno all\'asta.';
+      : me().bankrupt ? '' : 'Esci dal gioco come in bancarotta: le tue carte si scartano e i tuoi Setteh™ tornano al Mercato.';
     openModal(`<h2>Lasci la partita?</h2><p>${effect} Gli altri continuano e tu non potrai rientrare.</p>
       <div class="row"><button class="btn danger" data-act="quit">Lascia la partita</button></div>`);
   },

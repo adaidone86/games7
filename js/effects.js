@@ -4,7 +4,7 @@ import { look, lookInfo, holds } from './look.js';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const $ = id => document.getElementById(id);
-const PIPS = { 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] };
+const PIPS = { 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9], 7: [1, 3, 4, 5, 6, 7, 9] };
 
 let last = null;
 let queue = [];
@@ -42,7 +42,7 @@ const leave = el => done(el.animate({ opacity: [1, 0], transform: ['none', 'tran
 // Cambia le facce del dado `el` per un po', senza ripetere due volte la stessa.
 async function tumble(el, times, ms, start) {
   for (let i = 0; i < times; i++) {
-    el.innerHTML = pipsHTML(1 + (start + i) % 6);
+    el.innerHTML = pipsHTML(1 + (start + i) % 7);
     await wait(ms);
   }
 }
@@ -52,7 +52,7 @@ async function tumble(el, times, ms, start) {
 function thrownByHand(value, purpose, mine) {
   const mano = parte => `<i class="mano gioca ${parte}" aria-hidden="true"></i>`;
   enqueue({
-    html: `<div class="play throw ${mine ? '' : 'rival'}">${mano('dietro')}${dieHTML(1 + value % 6)}${mano('davanti')}</div><p class="caption"></p>`,
+    html: `<div class="play throw ${mine ? '' : 'rival'}">${mano('dietro')}${dieHTML(1 + value % 7)}${mano('davanti')}</div><p class="caption"></p>`,
     async run(el) {
       const hands = document.querySelector('.hands');
       const from = mine ? 1 : -1;
@@ -111,7 +111,7 @@ function dice(value, purpose, mine) {
         { duration: 620, easing: 'cubic-bezier(.2,.7,.3,1)' });
       for (let i = 0; i < 7; i++) {
         await wait(80);
-        el.firstElementChild.innerHTML = pipsHTML(1 + (value + i) % 6);
+        el.firstElementChild.innerHTML = pipsHTML(1 + (value + i) % 7);
       }
       el.firstElementChild.outerHTML = dieHTML(value);
       caption.textContent = `${purpose ? `${purpose}: ` : ''}${value}`;

@@ -18,7 +18,12 @@
 body { margin: 0; background: var(--paper); color: var(--ink); font: 400 16px/1.45 var(--sans); min-height: 100dvh; display: flex; flex-direction: column; }
 .screen { flex: 1 0 auto; width: 100%; }
 .footer { padding: 16px 16px max(16px, env(safe-area-inset-bottom)); border-top: 1px solid var(--rule); color: var(--soft); font-size: .875rem; text-align: center; }
-.footer > span { white-space: nowrap; }
+.footer > span, .version { white-space: nowrap; }
+.version { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.notes { overflow-wrap: anywhere; }
+.notes h3 { margin: 22px 0 0; }
+.notes h4 { margin: 14px 0 4px; font-size: 1rem; }
+.notes ul { margin: 4px 0 0; padding-left: 22px; }
 h1, h2, h3, p, dl, dd, ul, ol { margin: 0; }
 h2 { font: 800 1.5rem/1.15 var(--display); }
 h3 { font: 700 1rem/1.2 var(--sans); }
