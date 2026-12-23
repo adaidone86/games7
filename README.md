@@ -38,6 +38,8 @@ Per giocare serve un account approvato. Chi si registra resta in attesa finché 
 
 La pagina **Amministrazione** ha tre schede: Utenti (chi è online, ultimo accesso, approvazione e blocco), Partite (aperte o finite, con chi gioca; si possono chiudere) e Attività (registro di accessi, partite e decisioni). Le singole mosse e le mani non sono registrate.
 
+Il pulsante **Test delle carte**, solo per l'amministratore, apre una partita finta che non scrive nulla nel database: si sceglie una carta, il tavolo si prepara da solo, e si gioca a turno come tutti e tre i Capitalisti. Si possono cambiare monete, Setteh™, prezzo, giro e risultato del dado, e annullare ogni mossa. La sezione **Animazioni** le fa partire una alla volta o tutte in fila.
+
 - Firebase vuole un'email: lo username diventa `username@setteh.local`, un indirizzo finto. Quindi non esiste il recupero password.
 - Password dimenticata: in **Authentication → Utenti** elimina l'account, e in **Amministrazione** blocca e rimuovi il vecchio utente. Poi la persona si registra di nuovo e va riapprovata.
 
@@ -52,8 +54,13 @@ Per pubblicarlo su GitHub Pages: **Settings → Pages → Deploy from a branch**
 | `js/host.js` | L'arbitro: gira nel browser di chi crea la partita, applica le mosse e pubblica il risultato |
 | `js/session.js` | La partita vista da un giocatore: ascolta e invia le mosse |
 | `js/activity.js` | Registro attività e riassunto delle partite per l'amministratore |
+| `js/testbench.js` | Banco di prova delle carte per l'amministratore |
 | `js/net.js` | Accesso ai dati: Firebase oppure `localStorage` in modalità `LOCAL` |
 | `js/app.js`, `css/style.css` | Interfaccia |
+| `js/look.js`, `css/tavolo.css`, `css/*.svg` | Scelta della grafica e aspetto "Tavolo da gioco" |
+| `js/tycoon.js` | Il Mercato in persona: prezzo, andamento e Tesoro |
+| `js/loot.js` | Monete e 7 posati sul tavolo, da afferrare con la mano |
+| `js/seats.js` | Avversari seduti dietro il tavolo |
 | `js/effects.js` | Animazioni: solo grafica, non tocca la partita |
 | `firebase/database.rules.json` | Chi può leggere e scrivere cosa |
 
@@ -61,6 +68,7 @@ Per pubblicarlo su GitHub Pages: **Settings → Pages → Deploy from a branch**
 
 Non c'è un server: chi crea la partita fa da arbitro. Quindi:
 
+- se preme **Lascia la partita** l'arbitro passa a un altro giocatore, meglio se in linea, e gli altri continuano;
 - se chiude la pagina o blocca il telefono la partita si ferma, e riprende quando rientra dallo stesso browser;
 - mazzi e mani passano dal suo browser, quindi se è esperto può leggerli. Gli altri vedono solo la propria mano.
 

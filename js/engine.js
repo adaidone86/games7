@@ -136,6 +136,12 @@ function pay(s, uid, amount, to = 'market', why) {
 function bankrupt(s, uid, to, why) {
   const p = s.players[uid];
   log(s, `💥 ${p.name} non può pagare${why ? ` (${why})` : ''}: BANCAROTTA!`);
+  eliminate(s, uid, to);
+}
+
+// Fuori dal gioco: monete al creditore, carte agli scarti, Setteh™ all'asta.
+function eliminate(s, uid, to = 'market') {
+  const p = s.players[uid];
   credit(s, to, p.coins);
   p.coins = 0;
   p.bankrupt = true;
@@ -602,7 +608,7 @@ function finish(s, winner, text) {
   s.winner = winner;
   s.result = text;
   s.queue = [];
-  s.pending = null;
+  dropChoice(s);
   log(s, `🏆 ${text}`);
 }
 
@@ -663,6 +669,7 @@ function createGame(uid, playerName, code) {
 }
 
 function join(s, uid, playerName) {
+  check(!s.players[uid]?.left, 'Hai lasciato questa partita: non puoi rientrare.');
   if (s.players[uid]) { s.players[uid].name = playerName; return; }
   check(s.status === 'lobby', 'La partita è già iniziata.');
   check(s.seats.length < MAX_PLAYERS, 'La partita è piena (7 giocatori).');
@@ -672,8 +679,52 @@ function join(s, uid, playerName) {
   log(s, `${playerName} entra nella partita.`);
 }
 
-function leave(s, uid) {
-  check(s.status === 'lobby', 'Non puoi uscire da una partita iniziata.');
+// A partita iniziata chi esce resta nell'elenco, ma fuori dal gioco. Se ospitava, indica chi subentra.
+function quit(s, uid, heir) {
+  const p = s.players[uid];
+  check(s.status === 'playing' && p && !p.left, 'Non sei in gioco.');
+  if (uid === s.hostUid) {
+    check(s.players[heir] && heir !== uid && !s.players[heir].left, 'Scegli chi ospita al tuo posto.');
+    s.hostUid = heir;
+  }
+  p.left = true;
+  log(s, `🚪 ${p.name} lascia la partita.`);
+  releasePending(s, uid);
+  if (uid === s.superUid) {
+    s.superUid = null;
+    s.order[0] = 'market';
+  } else if (alive(s, uid)) eliminate(s, uid);
+  checkElimination(s);
+  run(s);
+}
+
+// Nessuno deve restare ad aspettare chi è uscito.
+function releasePending(s, uid) {
+  const w = s.pending;
+  if (!w) return;
+  if (w.type === 'window' && w.eligible.includes(uid) && !w.passed.includes(uid)) w.passed.push(uid);
+  else if (w.type === 'trade' && (w.uid === uid || w.from === uid)) s.pending = null;
+  else if (w.type === 'choice' && w.uid === uid) {
+    dropChoice(s);
+  } else if (w.type === 'auction') {
+    w.eligible = w.eligible.filter(u => u !== uid);
+    delete w.bids[uid];
+    if (w.eligible.every(u => u in w.bids)) resolveAuction(s);
+  }
+}
+
+// Una scelta annullata rimette in fondo al mazzo le carte spiate.
+function dropChoice(s) {
+  const w = s.pending;
+  if (w?.type === 'choice') {
+    s.market.deck.unshift(...(w.cards || (w.card ? [w.card] : [])));
+    s.priv[w.uid].reveal = null;
+  }
+  s.pending = null;
+}
+
+function leave(s, uid, { heir } = {}) {
+  if (s.status !== 'lobby') return quit(s, uid, heir);
   if (!s.players[uid]) return;
   log(s, `${s.players[uid].name} esce dalla partita.`);
   s.seats = s.seats.filter(u => u !== uid);
@@ -1197,7 +1248,7 @@ function apply(s, uid, type, params = {}, ctx) {
   if (ctx) CTX = { ...CTX, ...ctx };
   try {
     if (type === 'join') join(s, uid, params.name);
-    else if (type === 'leave') leave(s, uid);
+    else if (type === 'leave') leave(s, uid, params);
     else if (type === 'start') start(s, uid, params);
     else {
       const cmd = Object.hasOwn(COMMANDS, type) && COMMANDS[type];
@@ -1227,7 +1278,7 @@ function projectPublic(s) {
     const p = s.players[uid];
     players[uid] = {
       name: p.name, role: p.role, coins: p.coins, setteh: p.setteh, plus: p.plus,
-      bankrupt: p.bankrupt, handCount: p.hand.length, oot: p.oot, front: p.front,
+      bankrupt: p.bankrupt, left: !!p.left, handCount: p.hand.length, oot: p.oot, front: p.front,
     };
   }
   let pending = null;
@@ -1275,4 +1326,7 @@ function projectPrivate(s, uid) {
   };
 }
 
-export { GameError, createGame, apply, projectPublic, projectPrivate, withCtx, price, MAX_PLAYERS };
+// Per il banco di prova delle carte (js/testbench.js): in partita non si usano.
+const tools = { run, flipMarket, drawAction, emptyFront };
+
+export { GameError, createGame, apply, projectPublic, projectPrivate, withCtx, price, MAX_PLAYERS, tools };

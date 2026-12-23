@@ -105,7 +105,7 @@
     },
     "games": {
       "$code": {
-        ".write": "(auth != null && !root.child('blocked/' + auth.uid).exists() && (root.child('approved/' + auth.uid).val() === true || root.child('roles/' + auth.uid).val() === 'admin') && ((!data.exists() && newData.child('host').val() === auth.uid) || (data.child('host').val() === auth.uid && (!newData.exists() || newData.child('host').val() === auth.uid)))) || (auth != null && root.child('roles/' + auth.uid).val() === 'admin' && !root.child('blocked/' + auth.uid).exists() && !newData.exists())",
+        ".write": "(auth != null && !root.child('blocked/' + auth.uid).exists() && (root.child('approved/' + auth.uid).val() === true || root.child('roles/' + auth.uid).val() === 'admin') && ((!data.exists() && newData.child('host').val() === auth.uid) || (data.child('host').val() === auth.uid && (!newData.exists() || newData.child('host').val() === auth.uid || data.child('hands/' + newData.child('host').val()).exists())))) || (auth != null && root.child('roles/' + auth.uid).val() === 'admin' && !root.child('blocked/' + auth.uid).exists() && !newData.exists())",
         ".validate": "$code.matches(/^[A-HJ-NP-Z2-9]{5}$/) && newData.hasChildren(['host', 'createdAt', 'state', 'pub'])",
         "host": {
           ".read": "auth != null && !root.child('blocked/' + auth.uid).exists() && (root.child('approved/' + auth.uid).val() === true || root.child('roles/' + auth.uid).val() === 'admin')",

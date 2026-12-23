@@ -23,6 +23,7 @@ export class Session {
       net.on(`${base}/pub`, raw => {
         const pub = raw && JSON.parse(raw);
         if (!pub?.players[net.uid]) return this.onGone(pub ? 'Non fai parte di questa partita.' : 'La partita è stata chiusa.');
+        if (pub.players[net.uid].left) return this.onGone('Hai lasciato questa partita.');
         this.pub = pub;
         this.onChange();
       }, () => this.onGone('Impossibile leggere la partita.')),
@@ -31,15 +32,22 @@ export class Session {
       net.presence(`${base}/presence/${net.uid}`),
     );
     if (this.hostUid === net.uid) this.becomeHost();
+    // Se chi ospita lascia la partita, l'arbitro passa a un altro.
+    this.stops.push(net.on(`${base}/host`, value => {
+      if (!value || value === this.hostUid) return;
+      this.hostUid = value;
+      if (value === net.uid) this.becomeHost(true);
+      this.onChange();
+    }, () => {}));
   }
 
   // Se chi ospita apre la partita in due schede, una sola fa da arbitro; l'altra subentra
   // quando la prima si chiude.
-  becomeHost() {
+  becomeHost(takeover) {
     const run = async () => {
-      if (this.closed) return;
+      if (this.closed || this.hostUid !== this.net.uid) return;
       const host = new Host(this.net, this.code, this.onError);
-      await host.start();
+      await host.start(takeover);
       this.host = host;
       await new Promise(release => { this.release = release; if (this.closed) release(); });
       host.stop();
@@ -76,6 +84,13 @@ export class Session {
       clearTimeout(timer);
       stop?.();
     }
+  }
+
+  // A partita iniziata: esce in bancarotta e gli altri continuano.
+  async quit() {
+    if (this.hostUid !== this.net.uid) return this.send('leave');
+    if (!this.host) throw new Error('Stai ospitando la partita da un\'altra scheda: esci da lì.');
+    await this.host.handOver(this.online);
   }
 
   // In sala d'attesa: chi ospita chiude la partita, gli altri escono.

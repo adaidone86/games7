@@ -14,7 +14,7 @@ export function play(ms = 120) {
     if (!modal.hidden) return document.getElementById('modalClose').click();
     if (!document.getElementById('endBanner').hidden) return clearInterval(timer);
     const urgent = [...document.querySelectorAll('.urgent button')].filter(visible);
-    const all = urgent.length ? urgent : [...document.querySelectorAll('#actionPanel button, #hand button, #cardDetail button')].filter(visible);
+    const all = urgent.length ? urgent : [...document.querySelectorAll('#actionPanel button, #loot button, #hand button, #cardDetail button')].filter(visible);
     if (all.length) { stats.clicks++; pick(all).click(); }
   }, ms);
   stats.stop = () => clearInterval(timer);

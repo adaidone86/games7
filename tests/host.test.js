@@ -121,6 +121,35 @@ test('chi ospita chiude e riapre: la partita riprende identica', async t => {
   assert.deepEqual(again.s, JSON.parse(JSON.stringify(g.host.s)));
 });
 
+test('chi ospita lascia la partita: l\'arbitro passa a chi è in linea', async t => {
+  const g = await table();
+  g.host.local('start', {});
+  await g.host.handOver({ u2: { c: true } });
+  assert.equal(g.net.db.get(`${g.base}/host`), 'u2');
+  assert.equal(g.pub().hostUid, 'u2');
+  assert.ok(g.pub().players.host.left && g.pub().players.host.bankrupt);
+  assert.equal(g.pub().status, 'playing');
+  g.net.uid = 'u2';
+  const next = new Host(g.net, g.code);
+  await next.start(true);
+  t.after(() => next.stop());
+  assert.equal(g.net.db.get(`tables/${g.code}`).host, 'u2');
+  assert.throws(() => next.apply('host', 'join', { name: 'x' }), /non puoi rientrare/);
+  next.publish(next.apply('u1', 'leave', {}));
+  assert.deepEqual([g.pub().status, g.pub().winner], ['finished', 'u2']);
+});
+
+test('se il passaggio dell\'arbitro non riesce, chi ospita resta in partita', async t => {
+  const g = await table();
+  g.host.local('start', {});
+  const { update } = g.net;
+  g.net.update = async () => { throw new Error('rifiutato'); };
+  await assert.rejects(g.host.handOver(), /rifiutato/);
+  g.net.update = update;
+  t.after(() => g.host.stop());
+  assert.ok(!g.host.s.players.host.left);
+});
+
 test('la versione nel footer è quella di package.json e ha le sue note', async () => {
   const { readFile } = await import('node:fs/promises');
   const read = path => readFile(new URL(`../${path}`, import.meta.url), 'utf8');

@@ -1,0 +1,379 @@
+/* Grafica "Tavolo da gioco": panno verde, bordo in mogano, carte avorio, fiches e oro.
+   Si appoggia a style.css e cambia solo l'aspetto. */
+html[data-look="tavolo"] {
+  --paper: #0c4a31;
+  --sheet: #083723;
+  --ink: #f8efda;
+  --soft: #bfd0bd;
+  --rule: #2f6b4f;
+  --up: #b4e79a;
+  --down: #ffb3a1;
+  --seal: #a9d4ff;
+  --sun: #f0c14b;
+  --dark: #1c1712;
+  --ivory: #fffaf0;
+  --red: #b3202c;
+  --wood: linear-gradient(#6b3219, #4a200f 55%, #3b1a0e);
+  --display: 'Limelight', 'Bodoni Moda', Georgia, serif;
+  color-scheme: dark;
+}
+
+html[data-look="tavolo"] body { background: radial-gradient(120% 90vh at 50% 0, #17724c, #0c4a31 60%, #08351f) #08351f fixed; }
+html[data-look="tavolo"] .footer { background: var(--wood); border-top: 2px solid var(--sun); color: #ead9bb; }
+html[data-look="tavolo"] h2 { font-weight: 400; }
+
+/* controlli */
+html[data-look="tavolo"] .btn { background: #0d4d33; border-color: #d9b65a; border-radius: 22px; }
+html[data-look="tavolo"] .btn:hover:not(:disabled) { background: var(--sun); color: var(--dark); }
+html[data-look="tavolo"] .btn:disabled { background: none; border-color: var(--rule); }
+html[data-look="tavolo"] .btn.primary { background: linear-gradient(#ffdc7d, #e0a92f); border-color: #ffe7a6; color: var(--dark); box-shadow: 0 3px 0 #8a6010; }
+html[data-look="tavolo"] .btn.primary:hover:not(:disabled) { background: #ffe08a; }
+html[data-look="tavolo"] .btn.primary:disabled { background: var(--rule); border-color: var(--rule); color: var(--soft); box-shadow: none; }
+html[data-look="tavolo"] .btn.danger { border-color: var(--down); }
+html[data-look="tavolo"] .btn.ghost { background: none; border-color: transparent; }
+html[data-look="tavolo"] .btn.alert, html[data-look="tavolo"] .state.waiting, html[data-look="tavolo"] .bench-hint, html[data-look="tavolo"] .bench .todo { color: var(--dark); }
+html[data-look="tavolo"] .bench [aria-pressed="true"], html[data-look="tavolo"] .tabs button[aria-pressed="true"] { background: var(--ink); color: var(--dark); }
+html[data-look="tavolo"] input, html[data-look="tavolo"] select { background: #052a1a; border-color: #6d9a80; border-radius: 10px; }
+html[data-look="tavolo"] :focus-visible { outline-color: #fff; }
+
+/* home */
+html[data-look="tavolo"] .masthead::before { content: ''; display: block; height: clamp(120px, 24vh, 200px); margin-bottom: 8px; background: url(ventaglio.svg) center / contain no-repeat; }
+html[data-look="tavolo"] .masthead h1 { color: var(--sun); font-weight: 400; font-size: clamp(3.4rem, 17vw, 7.5rem); letter-spacing: 0; text-shadow: 0 3px 0 #7a5312, 0 10px 24px rgb(0 0 0 / .4); }
+html[data-look="tavolo"] .masthead p { font: italic 500 1.0625rem 'Bodoni Moda', Georgia, serif; border-color: #d9b65a; margin-top: 12px; }
+html[data-look="tavolo"] .sheet, html[data-look="tavolo"] .modal-box { border: 2px solid #d9b65a; border-radius: 18px; box-shadow: 0 16px 40px rgb(0 0 0 / .4); }
+html[data-look="tavolo"] .overlay { background: rgb(2 22 13 / .8); }
+
+/* testata: il bordo in legno */
+html[data-look="tavolo"] .ticker { background: var(--wood); color: var(--ink); border-bottom: 2px solid var(--sun); }
+html[data-look="tavolo"] .brand { color: var(--sun); font-weight: 400; }
+html[data-look="tavolo"] .brand small, html[data-look="tavolo"] .ticker dt { color: #ead9bb; }
+html[data-look="tavolo"] .die { background: var(--ivory); color: var(--red); }
+html[data-look="tavolo"] .host-banner, html[data-look="tavolo"] .toast { background: var(--red); }
+html[data-look="tavolo"] .toast { border-radius: 22px; }
+html[data-look="tavolo"] .toast.ok { background: #14633f; box-shadow: 0 0 0 2px var(--sun); }
+html[data-look="tavolo"] .loading { color: var(--dark); }
+
+/* la legge è una grande carta avorio */
+html[data-look="tavolo"] .headline, html[data-look="tavolo"] .card, html[data-look="tavolo"] .newspaper { --sheet: var(--ivory); --ink: var(--dark); --down: var(--red); --seal: #1d4f91; --up: #14633f; color: var(--ink); }
+html[data-look="tavolo"] .headline { border: 0; border-radius: 14px; padding: 18px 20px; box-shadow: inset 0 0 0 6px var(--ivory), inset 0 0 0 8px #c69a35, 0 8px 18px rgb(0 0 0 / .35); }
+html[data-look="tavolo"] .headline h2 { font-weight: 400; font-size: clamp(1.6rem, 7vw, 2.75rem); letter-spacing: 0; line-height: 1.05; }
+
+/* giocatori seduti al tavolo, con fiches e carte */
+html[data-look="tavolo"] .listino { display: grid; grid-template-columns: repeat(auto-fit, minmax(158px, 1fr)); gap: 10px; }
+html[data-look="tavolo"] .prow.head { display: none; }
+html[data-look="tavolo"] .prow { grid-template-columns: auto minmax(0, 1fr); gap: 8px 10px; align-content: start; padding: 12px; background: rgb(4 38 23 / .72); border: 2px solid #3b7a5b; border-radius: 16px; }
+html[data-look="tavolo"] .prow.turn { background: rgb(4 38 23 / .9); border-color: var(--sun); padding-left: 12px; box-shadow: 0 0 0 3px rgb(240 193 75 / .35), 0 0 26px rgb(240 193 75 / .45); }
+html[data-look="tavolo"] .prow > .pname { grid-column: 1 / -1; font-size: 1.0625rem; }
+html[data-look="tavolo"] .prow.turn > .pname { color: var(--sun); }
+html[data-look="tavolo"] .prow > .coins { grid-row: 2 / span 2; width: 58px; height: 58px; display: grid; place-items: center; text-align: center; border-radius: 50%; color: var(--dark); font-size: 1.25rem; background: radial-gradient(circle, #ffe39a 0 54%, #a87415 55% 59%, transparent 60%), repeating-conic-gradient(#d79f22 0 30deg, #fff4d2 30deg 45deg); box-shadow: 0 4px 0 #6f4b0e, 0 7px 10px rgb(0 0 0 / .4); }
+html[data-look="tavolo"] .prow > :nth-child(4) { text-align: left; font-size: .875rem; }
+html[data-look="tavolo"] .prow:not(.head) > :nth-child(4):not(:empty)::before { content: 'Carte: '; }
+html[data-look="tavolo"] .sevens { font: 700 1.375rem/1 var(--sans); color: #4f8469; letter-spacing: .02em; }
+html[data-look="tavolo"] .sevens b { font-weight: 800; color: #ff9b86; }
+html[data-look="tavolo"] .sevens b.plus { color: var(--sun); }
+html[data-look="tavolo"] .sevens i { color: var(--ink); }
+html[data-look="tavolo"] .turn .sevens { color: #4f8469; }
+html[data-look="tavolo"] .turn .pname::after { color: var(--soft); }
+html[data-look="tavolo"] .prow.bankrupt { opacity: .7; }
+html[data-look="tavolo"] .prow.bankrupt > .coins { filter: grayscale(1); }
+
+/* riquadri */
+html[data-look="tavolo"] .box, html[data-look="tavolo"] .subform, html[data-look="tavolo"] .notice, html[data-look="tavolo"] .card-detail { border: 2px solid #d9b65a; border-radius: 16px; }
+html[data-look="tavolo"] .box.calm { border: 0; padding: 10px 14px; }
+html[data-look="tavolo"] .bar i, html[data-look="tavolo"] .pips i { background: var(--sun); }
+html[data-look="tavolo"] .pips i.off { background: none; }
+html[data-look="tavolo"] .bench { border-color: #d9b65a; border-radius: 16px; }
+html[data-look="tavolo"] .card-detail .title { font-weight: 400; }
+html[data-look="tavolo"] .col-log { border-color: var(--rule); }
+html[data-look="tavolo"] .log p.giro { font-weight: 400; color: var(--sun); }
+
+/* carte da gioco: ogni tipo ha il suo seme */
+html[data-look="tavolo"] .card { --suit: '\2666\FE0E'; border: 0; border-radius: 12px; box-shadow: inset 0 0 0 5px var(--ivory), inset 0 0 0 6.5px var(--fam), 0 4px 10px rgb(0 0 0 / .4); padding: 8px 4px; }
+html[data-look="tavolo"] .card.guadagno { --suit: '\2663\FE0E'; }
+html[data-look="tavolo"] .card.attacco { --suit: '\2660\FE0E'; --fam: #1c1712; }
+html[data-look="tavolo"] .card.furbata { --suit: '\2665\FE0E'; --fam: #b3202c; }
+html[data-look="tavolo"] .card.legge { --suit: '\2605\FE0E'; --fam: #94690f; }
+html[data-look="tavolo"] .card::before { content: var(--suit); position: static; order: 1; margin-top: auto; text-align: center; font: 400 3.4rem/1 Georgia, 'Segoe UI Symbol', serif; opacity: .9; }
+html[data-look="tavolo"] .card .cfoot { order: 2; margin-top: 0; }
+html[data-look="tavolo"] .card .cname { background: none; color: var(--fam); font: 800 1rem/1.15 var(--sans); text-align: center; padding-block: 6px 4px; }
+html[data-look="tavolo"] .card .cfoot { text-align: center; padding-block: 4px 2px; color: var(--ink); }
+html[data-look="tavolo"] .card.selected { box-shadow: inset 0 0 0 5px var(--ivory), inset 0 0 0 6.5px var(--fam), 0 0 0 4px var(--sun), 0 14px 24px rgb(0 0 0 / .5); }
+
+/* scena */
+html[data-look="tavolo"] .scene .caption { background: var(--sun); color: var(--dark); border-radius: 22px; }
+html[data-look="tavolo"] .scene .card { box-shadow: inset 0 0 0 6px var(--ivory), inset 0 0 0 8px var(--fam), 0 24px 50px rgb(0 0 0 / .55); }
+html[data-look="tavolo"] .big-die { background: var(--ivory); border-color: #d8c9a4; }
+html[data-look="tavolo"] .big-die i.on { background: var(--red); }
+html[data-look="tavolo"] .newspaper { background: var(--ivory); border-radius: 16px; padding: 24px; text-align: center; box-shadow: inset 0 0 0 7px var(--ivory), inset 0 0 0 9px #c69a35, 0 24px 60px rgb(0 0 0 / .6); }
+html[data-look="tavolo"] .newspaper h2 { font-weight: 400; letter-spacing: 0; line-height: 1.05; }
+html[data-look="tavolo"] .masthead-line { border: 0; }
+html[data-look="tavolo"] .stamp { font-weight: 400; background: var(--sun); color: var(--dark); border-color: #fff1c4; border-radius: 999px; transform: rotate(-4deg); box-shadow: 0 14px 34px rgb(0 0 0 / .5); }
+html[data-look="tavolo"] .float.up { background: #14633f; box-shadow: 0 0 0 2px var(--sun); }
+html[data-look="tavolo"] .float.down { background: var(--red); }
+html[data-look="tavolo"] .confetto { width: 1.7em; height: 1.7em; display: grid; place-items: center; font-weight: 400; background: var(--ivory); border: .2em dashed currentColor; border-radius: 50%; }
+html[data-look="tavolo"] .modal-box.end h2 { font-weight: 400; color: var(--sun); }
+
+@media (max-width: 899px) {
+  html[data-look="tavolo"] .pending:has(.urgent), html[data-look="tavolo"] .card-detail { box-shadow: 0 -10px 28px rgb(0 0 0 / .55); }
+  html[data-look="tavolo"] .card-detail { border-width: 2px 0 0; border-radius: 18px 18px 0 0; }
+}
+@media (max-width: 420px) {
+  html[data-look="tavolo"] .front { gap: 16px; padding-top: 12px; }
+  html[data-look="tavolo"] .masthead::before { height: 92px; }
+  html[data-look="tavolo"] .listino { grid-template-columns: 1fr 1fr; gap: 8px; }
+  html[data-look="tavolo"] .prow { padding: 10px; }
+  html[data-look="tavolo"] .prow > .coins { width: 48px; height: 48px; font-size: 1.0625rem; }
+  html[data-look="tavolo"] .sevens { font-size: 1.1875rem; letter-spacing: 0; }
+  html[data-look="tavolo"] .hand .cname { font-size: .8125rem; min-height: 0; padding-inline: 5px; }
+  html[data-look="tavolo"] .hand .cfoot { padding-inline: 4px; }
+}
+@media (min-width: 900px) {
+  html[data-look="tavolo"] .board { width: calc(100% - 32px); margin: 20px auto 28px; padding: 24px; background: radial-gradient(90% 80% at 50% 20%, #1b7d54, #10593b 70%); border: 14px solid #55260f; border-radius: 44px; box-shadow: inset 0 0 0 2px var(--sun), inset 0 8px 30px rgb(0 0 0 / .45), 0 14px 34px rgb(0 0 0 / .45); }
+  html[data-look="tavolo"] .scene .card::before { font-size: 4.6rem; }
+  html[data-look="tavolo"] .card.clickable:hover { box-shadow: inset 0 0 0 5px var(--ivory), inset 0 0 0 6.5px var(--fam), 0 16px 26px rgb(0 0 0 / .5); }
+}
+
+/* il codice va letto e dettato senza dubbi */
+html[data-look="tavolo"] .big-code { font: 800 2.5rem/1 var(--sans); color: var(--sun); }
+
+/* le mani: una regge il ventaglio, l'altra prende la carta scelta e la gioca (di base destra e sinistra) */
+html[data-look="tavolo"] .hands { --w: 104px; --h: 156px; --m: 176px; --edge: 24px; --side: 0px; --max: .68; --arc: 16deg; --gaps: calc(max(var(--n, 1), 1) - 1); --step: min(var(--w) * var(--max), (100cqi - var(--w) - var(--side) - var(--edge) * 2) / max(var(--gaps), 1)); --fan: calc(var(--w) + var(--gaps) * var(--step)); container-type: inline-size; --top: 142px; position: relative; padding: 0 0 84px; clip-path: inset(-200px -300px 0); scroll-margin: 76px 0 240px; }
+html[data-look="tavolo"] .hand { --turn: min(9deg, var(--arc) / max(var(--gaps), 1)); display: flex; justify-content: flex-end; min-height: var(--h); padding: 0 var(--edge); }
+html[data-look="tavolo"] .hand > p { align-self: center; }
+html[data-look="tavolo"] .hand .card { --off: calc(var(--i) - (var(--n) - 1) / 2); --lift: 0px; flex: none; width: var(--w); min-height: var(--h); z-index: 2; transform: translateY(calc(var(--off) * var(--off) * 5px - var(--lift))) rotate(calc(var(--off) * var(--turn))); transform-origin: 50% 100%; }
+html[data-look="tavolo"] .hand .card + .card { margin-left: calc(var(--step) - var(--w)); }
+html[data-look="tavolo"] .hand .card.selected { --lift: 30px; z-index: 6; }
+html[data-look="tavolo"] .mano { display: block; position: absolute; width: var(--m); height: calc(var(--m) * 1.1); background: top / 100% auto no-repeat; pointer-events: none; }
+html[data-look="tavolo"] .mano.dietro { background-image: url(mano-dietro.svg); }
+html[data-look="tavolo"] .mano.davanti { background-image: url(mano-davanti.svg); }
+html[data-look="tavolo"] .hands .regge { left: calc(100% - var(--edge) - var(--fan) / 2 - var(--m) / 2); top: calc(var(--top) + var(--h) - var(--m) * .2); z-index: 1; }
+html[data-look="tavolo"] .hands .regge.davanti { z-index: 4; }
+html[data-look="tavolo"] .hands .gioca { left: 0; top: 0; z-index: 5; transform-origin: 50% calc(var(--m) * .13); transform: translate(calc(var(--m) * -.3), calc(var(--top) + var(--h) - var(--m) * .02)) rotate(12deg) scaleX(-1); transition: transform .28s cubic-bezier(.2, .8, .3, 1), opacity .15s; }
+html[data-look="tavolo"] .hands .gioca.davanti { z-index: 7; }
+html[data-look="tavolo"] .hands .gioca { height: calc(var(--m) * 2.5); }
+html[data-look="tavolo"] .hands.holding .gioca { transform: translate(calc(var(--cx) - var(--m) / 2), calc(var(--cy) - 30px - var(--m) * .12)) rotate(24deg) scaleX(-1); }
+html[data-look="tavolo"] .hands.away .gioca { opacity: 0; }
+html[data-look="tavolo"] .play { --m: 290px; position: relative; }
+html[data-look="tavolo"] .play .card { position: relative; z-index: 1; }
+html[data-look="tavolo"] .play .mano { height: calc(var(--m) * 2.5); left: calc(22% - var(--m) / 2); top: calc(88% - var(--m) * .12); transform-origin: 50% calc(var(--m) * .13); transform: rotate(24deg) scaleX(-1); }
+html[data-look="tavolo"] .play .davanti { z-index: 2; }
+html[data-look="tavolo"] .play + .caption { position: relative; z-index: 3; }
+html[data-look="tavolo"] .play.rival .mano { left: calc(78% - var(--m) / 2); top: calc(12% - var(--m) * .12); transform: rotate(204deg) scaleX(-1); }
+
+@media (min-width: 900px) {
+  html[data-look="tavolo"] .hands { --w: 172px; --h: 240px; --m: 250px; --edge: 38px; --max: .78; --arc: 22deg; padding-bottom: 112px; }
+  html[data-look="tavolo"] .hand .card:hover:not(.selected) { --lift: 14px; }
+}
+
+/* carte nella sinistra: tutto allo specchio */
+html[data-look="tavolo"][data-holds="sinistra"] .hands .regge { transform: scaleX(-1); left: calc(var(--edge) + var(--fan) / 2 - var(--m) / 2); }
+html[data-look="tavolo"][data-holds="sinistra"] .hand { justify-content: flex-start; }
+html[data-look="tavolo"][data-holds="sinistra"] .hands .gioca { transform: translate(calc(100cqi - var(--m) * .7), calc(var(--top) + var(--h) - var(--m) * .02)) rotate(-12deg); }
+html[data-look="tavolo"][data-holds="sinistra"] .hands.holding .gioca { transform: translate(calc(var(--cx) - var(--m) / 2), calc(var(--cy) - 30px - var(--m) * .12)) rotate(-24deg); }
+html[data-look="tavolo"][data-holds="sinistra"] .play:not(.rival) .mano { left: calc(78% - var(--m) / 2); transform: rotate(-24deg); }
+
+/* la mano libera segue il mouse */
+html[data-look="tavolo"] .hands.following:not(.holding) .gioca { transform: translate(calc(var(--px) - var(--m) / 2), calc(var(--py) - var(--m) * .1)) rotate(18deg) scaleX(-1); transition-duration: .14s; }
+html[data-look="tavolo"][data-holds="sinistra"] .hands.following:not(.holding) .gioca { transform: translate(calc(var(--px) - var(--m) / 2), calc(var(--py) - var(--m) * .1)) rotate(-18deg); transition-duration: .14s; }
+
+/* avversari dietro il tavolo: chi sta ai lati è più vicino, quindi più in basso e più grande */
+html[data-look="tavolo"] .seats { position: relative; display: flex; container-type: inline-size; padding: 6px 0 clamp(26px, 5vw, 44px); isolation: isolate; }
+html[data-look="tavolo"] .seat { flex: 1 1 0; min-width: 0; position: relative; translate: 0 calc(var(--far) * var(--far) * .45cqi); }
+html[data-look="tavolo"] .seat svg { display: block; width: 100%; scale: calc(.94 + var(--far) * .035); transform-origin: 50% 100%; }
+html[data-look="tavolo"] .seat.empty svg { opacity: .8; }
+html[data-look="tavolo"] .seat.turn svg { filter: drop-shadow(0 0 7px var(--sun)); }
+html[data-look="tavolo"] .table-edge { position: absolute; z-index: 1; inset: auto -2% 0; padding: 0 2%; display: flex; align-items: center; height: clamp(38px, 9cqi, 62px); background: linear-gradient(#1f8a5d, #14663f); border-top: clamp(6px, 1.4cqi, 10px) solid #6b3219; border-radius: 50% 50% 14px 14px / 34% 34% 14px 14px; box-shadow: inset 0 2px 0 var(--sun), 0 -3px 8px rgb(0 0 0 / .35); }
+html[data-look="tavolo"] .table-edge b { flex: 1 1 0; min-width: 0; padding: 0 2px; font-size: clamp(.6875rem, 2.2cqi, .9375rem); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html[data-look="tavolo"] .table-edge b.turn { color: var(--sun); }
+html[data-look="tavolo"] .table-edge b.out { color: var(--soft); text-decoration: line-through; }
+html[data-look="tavolo"] .sheet .seats { overflow: hidden; }
+
+/* monete e 7 sul panno */
+html[data-look="tavolo"] .loot { display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; height: calc(var(--top) - 38px); margin-bottom: 38px; }
+html[data-look="tavolo"] .loot-item { position: relative; display: grid; justify-items: center; align-content: end; gap: 4px; padding: 4px; min-width: 0; font: 700 .875rem/1.2 var(--sans); color: var(--ink); background: none; border: 0; border-radius: 12px; cursor: pointer; transition: transform .16s; }
+html[data-look="tavolo"] .loot-item svg { display: block; width: auto; height: 68px; filter: drop-shadow(0 5px 4px rgb(0 0 0 / .35)); }
+html[data-look="tavolo"] .loot-item.coins svg { overflow: visible; }
+html[data-look="tavolo"] .tiles { display: flex; gap: 3px; }
+html[data-look="tavolo"] .tiles i { width: 25px; height: 37px; display: grid; place-items: center; font: 800 1.25rem/1 var(--sans); color: #5f9a7e; border: 1.5px dashed #5f9a7e; border-radius: 5px; }
+html[data-look="tavolo"] .tiles i.full { color: var(--red); background: var(--ivory); border: 1.5px solid #1c1712; box-shadow: 0 3px 0 #b9a77f, 0 6px 6px rgb(0 0 0 / .35); }
+html[data-look="tavolo"] .tiles i.plus { background: #ffe39a; }
+html[data-look="tavolo"] .loot-item[aria-pressed="true"] { z-index: 6; transform: translateY(-8px) scale(1.06); color: var(--sun); }
+html[data-look="tavolo"] .loot-item[aria-pressed="true"] :is(svg, .tiles) { filter: drop-shadow(0 0 5px var(--sun)); }
+html[data-look="tavolo"] .table-hint { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+html[data-look="tavolo"] .table-hint .btn { flex: none; }
+html[data-look="tavolo"] .card-detail .btn[aria-expanded="true"] { background: var(--ink); color: var(--dark); }
+
+@media (min-width: 900px) {
+  html[data-look="tavolo"] .card-detail { position: sticky; bottom: 12px; z-index: 8; box-shadow: 0 -8px 28px rgb(0 0 0 / .5); }
+  html[data-look="tavolo"] .hands { --top: 170px; }
+  html[data-look="tavolo"] .loot { justify-content: space-around; }
+  html[data-look="tavolo"] .loot-item { font-size: 1rem; }
+  html[data-look="tavolo"] .loot-item svg { height: 96px; }
+  html[data-look="tavolo"] .tiles { gap: 5px; }
+  html[data-look="tavolo"] .tiles i { width: 36px; height: 52px; font-size: 1.75rem; border-radius: 7px; }
+  html[data-look="tavolo"] .loot-item:hover:not([aria-pressed="true"]) { transform: translateY(-5px); }
+}
+/* il Mercato in persona, a destra del tavolo */
+html[data-look="tavolo"] .market { display: grid; justify-items: center; gap: 8px; margin-bottom: 20px; }
+html[data-look="tavolo"] .market svg { display: block; width: min(100%, 290px); filter: drop-shadow(0 8px 10px rgb(0 0 0 / .35)); }
+html[data-look="tavolo"] .quote-now { font: 800 46px/1 var(--sans); fill: var(--sun); }
+html[data-look="tavolo"] .quote-now.up { fill: var(--up); }
+html[data-look="tavolo"] .quote-now.down { fill: var(--down); }
+html[data-look="tavolo"] .quote-now .arrow { font-size: 20px; }
+html[data-look="tavolo"] .market-text { text-align: center; }
+html[data-look="tavolo"] .market-text :is(h3, p) { margin: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  html[data-look="tavolo"] .tycoon { animation: respiro 3.6s ease-in-out infinite; }
+  @keyframes respiro { 50% { transform: translateY(2.5px); } }
+}
+
+/* il dado tirato dalla mano: la presa è al centro del dado */
+html[data-look="tavolo"] .play.throw .big-die { position: relative; z-index: 1; }
+html[data-look="tavolo"] .play.throw .mano { left: calc(50% - var(--m) * .4); top: calc(50% - var(--m) * .22); transform-origin: 40% calc(var(--m) * .22); }
+html[data-look="tavolo"][data-holds="sinistra"] .play.throw:not(.rival) .mano { left: calc(50% - var(--m) * .4); }
+html[data-look="tavolo"] .play.throw.rival .mano { left: calc(50% - var(--m) * .4); top: calc(50% - var(--m) * .22); }
+/* la manica prosegue oltre il disegno: sugli schermi alti non se ne vede la fine */
+html[data-look="tavolo"] .play .mano.dietro::after { content: ""; position: absolute; top: calc(100% - 2px); left: 20.6%; width: 65.4%; height: 60vh; background: #23262e; border: solid #1c1712; border-width: 0 3px; }
+
+/* ---------------------------------------------------------------- tavolo fisso
+   La partita occupa lo schermo e non scorre. Una griglia sola: statistiche, campo, Mercato
+   dentro il bordo di legno; la Cronaca fuori, a destra. Le misure seguono l'altezza. */
+html[data-look="tavolo"] body:has(#game:not([hidden])) { height: 100dvh; min-height: 0; overflow: hidden; }
+html[data-look="tavolo"] body:has(#game:not([hidden])) .footer { padding: 3px 16px; font-size: .75rem; }
+html[data-look="tavolo"] #game { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; position: relative; overflow: clip; }
+html[data-look="tavolo"] #game .ticker { position: relative; flex: none; padding-block: 5px; z-index: 12; }
+html[data-look="tavolo"] .board { --stats: 186px; --right: clamp(230px, 19vw, 330px); --edge: clamp(26px, 6dvh, 50px); --frame: 24px;
+  flex: 1 1 0; min-height: 0; width: auto; max-width: none; margin: 10px 16px; padding: var(--frame); border: 0; border-radius: 0; background: none; box-shadow: none; position: relative; isolation: isolate;
+  display: grid; gap: 10px 20px; grid-template-columns: var(--stats) minmax(0, 1fr) var(--right) 230px; grid-template-rows: auto minmax(0, 1fr) auto auto; }
+html[data-look="tavolo"] .board::before { content: ''; z-index: -1; grid-area: 1 / 1 / -1 / 4; margin: calc(var(--frame) * -1); background: radial-gradient(90% 80% at 50% 20%, #1b7d54, #10593b 70%); border: 13px solid #55260f; border-radius: 40px; box-shadow: inset 0 0 0 2px var(--sun), inset 0 8px 30px rgb(0 0 0 / .45), 0 10px 24px rgb(0 0 0 / .45); }
+html[data-look="tavolo"] :is(.col-main, .col-log) { display: contents; }
+
+html[data-look="tavolo"] .stats { grid-area: 1 / 1 / -1 / 2; min-height: 0; overflow-y: auto; scrollbar-width: thin; padding: 4px; margin: -4px; }
+html[data-look="tavolo"] .stats .listino { grid-template-columns: 1fr; gap: 8px; }
+html[data-look="tavolo"] .stats .listino:has(.prow:nth-child(6)) { gap: 6px; }
+html[data-look="tavolo"] .stats .listino:has(.prow:nth-child(6)) .prow { padding: 6px 10px; gap: 2px 8px; }
+html[data-look="tavolo"] .stats .listino:has(.prow:nth-child(6)) .coins { width: 40px; height: 40px; font-size: 1rem; }
+html[data-look="tavolo"] .headline { grid-area: 1 / 2; padding: 12px 20px; }
+html[data-look="tavolo"] .headline h2 { font-size: clamp(1.3rem, 4.4dvh, 2.5rem); margin: 0 0 2px; }
+html[data-look="tavolo"] .actions { grid-area: 3 / 2; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0 16px; }
+html[data-look="tavolo"] .actions .head { gap: 12px; }
+html[data-look="tavolo"] .actions > :nth-child(n + 3), html[data-look="tavolo"] .actions > .notice { grid-column: 1 / -1; }
+html[data-look="tavolo"] #handWrap { grid-area: 4 / 2; min-width: 0; margin-bottom: -9px; }
+html[data-look="tavolo"] #handWrap > .section-head { display: none; }
+
+html[data-look="tavolo"] #seats { grid-area: 2 / 2; container-type: size; min-height: 0; padding: 0 0 calc(var(--edge) - 8px); justify-content: center; align-items: flex-end; }
+html[data-look="tavolo"] #seats .seat, html[data-look="tavolo"] #seats .table-edge b { --fit: calc((100cqh - var(--edge) + 8px) * .75); flex: 0 1 var(--fit); }
+html[data-look="tavolo"] #seats .seat { translate: 0 calc(var(--far) * var(--far) * .8cqh); }
+html[data-look="tavolo"] #seats .table-edge { height: var(--edge); justify-content: center; inset-inline: 0; padding: 0; }
+
+/* le risposte e le azioni si aprono sul campo, sopra le carte */
+html[data-look="tavolo"] .pending, html[data-look="tavolo"] .card-detail { grid-area: 1 / 2 / 4 / 3; z-index: 20; justify-self: center; width: min(100%, 660px); max-height: 100%; overflow-y: auto; position: relative; bottom: auto; margin: 0; }
+html[data-look="tavolo"] .pending { align-self: center; z-index: 21; }
+html[data-look="tavolo"] .pending .box { background: var(--sheet); box-shadow: 0 14px 34px rgb(0 0 0 / .55); }
+html[data-look="tavolo"] .card-detail { align-self: end; border: 2px solid #d9b65a; border-radius: 16px; padding: 12px 16px; box-shadow: 0 14px 34px rgb(0 0 0 / .55); }
+
+/* carte dal lato della mano che le tiene; dall'altro lato monete e 7 */
+html[data-look="tavolo"] .hands { --h: clamp(112px, 27dvh, 240px); --w: calc(var(--h) * .69); --m: calc(var(--h) * 1.05); --top: clamp(18px, 5dvh, 46px); --edge: 38px; --max: .78; --arc: 22deg; --side: calc(var(--h) * .78); padding-bottom: calc(var(--h) * .2); }
+html[data-look="tavolo"] .put-down { position: absolute; top: 4px; right: 12px; }
+html[data-look="tavolo"] .loot { position: absolute; z-index: 3; top: 0; left: 0; width: var(--side); height: auto; margin: 0; flex-direction: column; align-items: center; gap: clamp(0px, 1dvh, 10px); }
+html[data-look="tavolo"][data-holds="sinistra"] .loot { left: auto; right: 0; }
+html[data-look="tavolo"] .loot-item { font-size: clamp(.75rem, 1.9dvh, 1rem); gap: 3px; padding: 2px; }
+html[data-look="tavolo"] .loot-item svg { height: calc(var(--h) * .38); }
+html[data-look="tavolo"] .tiles { flex-wrap: wrap; justify-content: center; gap: calc(var(--h) * .02); width: calc(var(--h) * .7); }
+html[data-look="tavolo"] .tiles i { width: calc(var(--h) * .15); height: calc(var(--h) * .21); font-size: calc(var(--h) * .115); border-radius: 5px; }
+
+html[data-look="tavolo"] .market { grid-area: 1 / 3 / -1 / 4; align-self: center; margin: 0; min-width: 0; }
+html[data-look="tavolo"] .market svg { width: 100%; height: auto; max-height: 44dvh; }
+@media (min-width: 1200px) and (min-height: 560px) {
+  html[data-look="tavolo"] .testing .board { --right: clamp(230px, 20vw, 380px); }
+}
+html[data-look="tavolo"] .testing .market { align-self: end; gap: 2px; }
+html[data-look="tavolo"] .testing .market-text h3 { display: none; }
+html[data-look="tavolo"] .testing .market svg { max-height: 25dvh; }
+html[data-look="tavolo"] .testing .bench { grid-area: 1 / 3 / -1 / 4; align-self: start; max-height: calc(100% - 25dvh - 64px); overflow-y: auto; scrollbar-width: thin; padding: 10px 14px 14px; }
+
+html[data-look="tavolo"] .chronicle { grid-area: 1 / 4 / -1 / 5; margin: calc(var(--frame) * -1) calc(var(--frame) * -1) calc(var(--frame) * -1) var(--frame); min-height: 0; display: flex; flex-direction: column; padding: 12px 14px; background: rgb(4 38 23 / .6); border: 2px solid #3b7a5b; border-radius: 16px; }
+html[data-look="tavolo"] .chronicle .log { flex: 1 1 0; min-height: 0; max-height: none; scrollbar-width: thin; }
+html[data-look="tavolo"] .chronicle .section-head { flex-wrap: wrap; gap: 0 12px; }
+html[data-look="tavolo"] .chronicle .row { gap: 0 14px; padding-top: 6px; }
+html[data-look="tavolo"] .chronicle .link { padding: 5px 0; font-size: .9375rem; }
+html[data-look="tavolo"] .log-toggle { display: none; }
+
+@media (min-height: 800px) {
+  html[data-look="tavolo"] .hands { padding-bottom: calc(var(--h) * .34); }
+}
+@media (max-height: 779px) {
+  html[data-look="tavolo"] .hand .ctext { display: none; }
+  html[data-look="tavolo"] .hand .cname { font-size: clamp(.75rem, 2.2dvh, 1rem); }
+  html[data-look="tavolo"] .hand .card::before { font-size: calc(var(--h) * .28); }
+}
+/* poco spazio in larghezza: la Cronaca si apre con il suo pulsante */
+@media (max-width: 1199px), (max-height: 559px) {
+  html[data-look="tavolo"] .board { --stats: 160px; --right: 220px; grid-template-columns: var(--stats) minmax(0, 1fr) var(--right); gap: 8px 12px; }
+  html[data-look="tavolo"] .log-toggle { display: block; background: none; color: var(--ink); min-height: 34px; padding-block: 4px; }
+  html[data-look="tavolo"] .chronicle { display: none; }
+  html[data-look="tavolo"] .open .chronicle { display: flex; grid-area: auto; position: absolute; z-index: 30; inset: 0 0 0 auto; width: min(300px, 80vw); margin: 0; background: #06301e; border-color: #d9b65a; box-shadow: -10px 0 30px rgb(0 0 0 / .5); }
+  html[data-look="tavolo"] .stats .prow > .coins { width: 46px; height: 46px; font-size: 1.0625rem; }
+  html[data-look="tavolo"] .stats .sevens { font-size: 1.125rem; }
+}
+/* telefono in orizzontale */
+@media (max-width: 899px), (max-height: 559px) {
+  html[data-look="tavolo"] body:has(#game:not([hidden])) .footer { display: none; }
+  html[data-look="tavolo"] #game .ticker { padding: 2px max(12px, env(safe-area-inset-right)) 2px max(12px, env(safe-area-inset-left)); }
+  html[data-look="tavolo"] #game .brand { font-size: 1.1rem; display: flex; align-items: baseline; gap: 8px; }
+  html[data-look="tavolo"] #game .brand small { margin: 0; }
+  html[data-look="tavolo"] #game .ticker dl { margin-left: auto; gap: 14px; }
+  html[data-look="tavolo"] #game .ticker dl div { display: flex; align-items: center; gap: 5px; }
+  html[data-look="tavolo"] #game .ticker .quote dd { font-size: 1.25rem; }
+  html[data-look="tavolo"] .board { --stats: 124px; --right: 156px; --frame: 11px; --edge: 24px; gap: 4px 10px; margin: 3px max(6px, env(safe-area-inset-right)) max(3px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left)); }
+  html[data-look="tavolo"] .board::before { border-width: 5px; border-radius: 20px; }
+  html[data-look="tavolo"] .stats .listino { gap: 5px; }
+  html[data-look="tavolo"] .stats .listino .prow.prow { padding: 4px 7px; gap: 0 6px; border-radius: 10px; }
+  html[data-look="tavolo"] .stats .prow > .pname { font-size: .8125rem; }
+  html[data-look="tavolo"] .stats .listino .prow > .coins.coins { width: 30px; height: 30px; font-size: .75rem; box-shadow: 0 2px 0 #6f4b0e; }
+  html[data-look="tavolo"] .stats .sevens { font-size: .875rem; }
+  html[data-look="tavolo"] .stats .prow > :nth-child(4) { font-size: .75rem; }
+  html[data-look="tavolo"] .stats .tags { font-size: .75rem; }
+  html[data-look="tavolo"] .headline { grid-area: 1 / 3 / -1 / 4; align-self: start; max-height: calc(100% - 96px); overflow-y: auto; padding: 10px 12px; font-size: .8125rem; line-height: 1.3; border-radius: 10px; box-shadow: inset 0 0 0 3px var(--ivory), inset 0 0 0 4px #c69a35; }
+  html[data-look="tavolo"] .headline .kicker { font-size: .75rem; }
+  html[data-look="tavolo"] .headline h2 { font-size: 1.125rem; }
+  html[data-look="tavolo"] .market svg, html[data-look="tavolo"] .testing .market svg { height: 92px; max-height: none; width: auto; }
+  html[data-look="tavolo"] .market { align-self: end; }
+  html[data-look="tavolo"] .market-text { display: none; }
+  html[data-look="tavolo"] #seats { grid-area: 1 / 2 / 3 / 3; }
+  html[data-look="tavolo"] .actions .muted { font-size: .75rem; }
+  html[data-look="tavolo"] .actions .btn, html[data-look="tavolo"] .pending .btn, html[data-look="tavolo"] .card-detail .btn { min-height: 40px; padding-block: 5px; font-size: .9375rem; }
+  html[data-look="tavolo"] .actions .table-hint { justify-content: flex-end; }
+  html[data-look="tavolo"] .table-hint .muted { display: none; }
+  html[data-look="tavolo"] .hands { --h: clamp(104px, 34dvh, 170px); --top: 16px; --edge: 22px; --arc: 16deg; }
+  html[data-look="tavolo"] .card-detail, html[data-look="tavolo"] .pending .box { padding: 8px 12px; gap: 6px; font-size: .9375rem; }
+  html[data-look="tavolo"] .hand .cname { font-size: .6875rem; padding-inline: 3px; }
+  html[data-look="tavolo"] .hand .cfoot { font-size: .6875rem; padding-inline: 2px; }
+  html[data-look="tavolo"] .card-detail .title { font-size: 1.125rem; }
+  html[data-look="tavolo"] .card-detail .action-grid { grid-template-columns: repeat(3, 1fr); }
+  html[data-look="tavolo"] .card-detail .action-grid .btn.btn:last-child { grid-column: auto; }
+  html[data-look="tavolo"] .card-detail .action-grid .btn { font-size: .8125rem; padding-inline: 8px; }
+  html[data-look="tavolo"] .card-detail .title { padding-right: 130px; }
+  html[data-look="tavolo"] .subform { padding: 6px 10px; gap: 6px 10px; }
+  html[data-look="tavolo"] .testing .bench { display: none; }
+  html[data-look="tavolo"] .testing.open .bench { display: grid; grid-area: auto; position: absolute; z-index: 30; inset: 0 auto 0 0; width: min(340px, 50%); max-height: none; background: #06301e; }
+  html[data-look="tavolo"] .scene { inset: 0; gap: 6px; padding: 4px; }
+  html[data-look="tavolo"] .scene .card { width: 128px; min-height: 176px; }
+  html[data-look="tavolo"] .scene .card .cname { font-size: 1rem; }
+  html[data-look="tavolo"] .scene .card .ctext { font-size: .75rem; line-height: 1.25; }
+  html[data-look="tavolo"] .scene .card::before { font-size: 2rem; }
+  html[data-look="tavolo"] .play { --m: 190px; }
+  html[data-look="tavolo"] .big-die { width: 76px; height: 76px; padding: 11px; border-radius: 15px; }
+  html[data-look="tavolo"] .newspaper { padding: 16px; }
+  html[data-look="tavolo"] .newspaper h2 { font-size: 1.6rem; }
+}
+/* telefono in verticale: prima di giocare va girato */
+html[data-look="tavolo"] .rotate, html[data-look="tavolo"] .rotate-note { display: none; }
+@media (max-width: 899px) and (orientation: portrait) {
+  html[data-look="tavolo"] .rotate { position: absolute; inset: 0; z-index: 35; padding: 24px; display: grid; align-content: center; justify-items: center; gap: 16px; text-align: center; background: radial-gradient(circle at 50% 35%, #17724c, #08351f); }
+  html[data-look="tavolo"] .rotate svg { width: 150px; animation: gira 2.6s ease-in-out infinite; }
+  html[data-look="tavolo"] .rotate h2 { font-size: 2rem; color: var(--sun); }
+  html[data-look="tavolo"] .rotate p { max-width: 30ch; }
+  html[data-look="tavolo"] .rotate-note { display: block; color: var(--sun); font-weight: 600; }
+}
+@keyframes gira { 0%, 25% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }

@@ -1,0 +1,275 @@
+// Banco di prova delle carte, solo per gli amministratori: una partita finta che vive nel browser,
+// con le regole e il tavolo veri. Non scrive nulla nel database.
+// Si usa al posto di Session, quindi il tavolo non sa di essere in prova.
+import * as E from './engine.js';
+import { ACTION_CARDS, MARKET_CARDS, MARKET_BY_KEY } from './cards.js';
+
+const { tools } = E;
+const PLAYERS = ['T1', 'T2', 'T3'];
+const UNDO_MAX = 50;
+const NO_TIMEOUT = 24 * 3600_000; // in prova nessuno ha fretta
+
+// Cosa fare per vedere l'effetto, quando non basta giocare la carta.
+const HINTS = {
+  bustarella: 'Tira un dado (per esempio con Gioca in Borsa): appena esce compaiono i pulsanti +1 e −1.',
+  merce: 'Il Rivale 1 ha appena girato una Carta Mercato: gioca Merce che scotta dal riquadro delle reazioni.',
+  difesa: 'Il Rivale 1 ti ha fatto Querela e Denuncia: gioca la Difesa Legale contro una delle due.',
+  querela: 'Dopo averla giocata passa il turno e gioca come il Rivale scelto: non può comprare.',
+  denuncia: 'Dopo averla giocata passa il turno e gioca come il Rivale scelto: non può vendere.',
+  paradiso: 'Dopo averla giocata premi Prossimo giro: non paghi le tasse e la carta si scarta.',
+  crack: 'Dopo averla giocata premi Prossimo giro: il prezzo crolla a 1.',
+  capro: 'Dopo averla giocata porta le tue monete a 0 e premi Prossimo giro: non puoi pagare le tasse e la carta ti salva.',
+  capo: 'Si è giocata da sola appena pescata: hai incassato il Tesoro. Guarda la Cronaca.',
+  insider: 'Dopo averla giocata scegli se attivare la carta vista o metterla in fondo al mazzo.',
+  massetteria: 'È davanti a te. Premi Prossimo giro: versi 1 moneta sulla carta invece di pagare le tasse.',
+  moda: 'Il prezzo in alto è aumentato di 1.',
+  sopravvalutato: 'Il prezzo in alto è diminuito di 1.',
+  crisi: 'Prova a vendere un Setteh™: non si può.',
+  alternativo: 'Premi Prossimo giro: con le tasse si pagano 2 monete in più.',
+  etico: 'Scarta una carta dalla mano: guadagni 1 moneta in più.',
+  futuro: 'Prova a comprare dal Mercato: devi prima fare un\'offerta al Rivale 1. Poi gioca come lui per rispondere.',
+  opi: 'Vendi un Setteh™ al Mercato: ricevi 5 monete.',
+  culto: 'Il turno è appena iniziato, quindi il dado della fede è già stato tirato: guarda la Cronaca.',
+  austerity: 'Il turno è appena iniziato: scegli se pagare o perdere un\'azione.',
+  liberalizzazione: 'Il turno è appena iniziato: hai 3 azioni invece di 2.',
+  nuovetasse: 'Gioca Dividendi, già in mano: il guadagno supera 2 monete e ne paghi 1.',
+  essenziale: 'Chiedi un Setteh™ a un Rivale con Tratta: non può rifiutare e il prezzo lo decide il dado.',
+  sussidi: 'Vendi un Setteh™ a un Rivale con Tratta e accetta giocando come lui: ricevi 3 monete in più.',
+  congelamento: 'Hai un Setteh™+: è bloccato, non si vende e non conta per le tasse.',
+  speculativa: 'Compra dal Mercato: il prezzo sale di 1 a ogni acquisto.',
+  statale: 'Prova a comprare da un Rivale: non si può.',
+};
+const END_OF_TURN = ['monopolio', 'influencer', 'scoppia', 'scandalo', 'affidabile', 'liquidazione', 'arte', 'usucapione', 'esproprio'];
+for (const k of END_OF_TURN) HINTS[k] = 'Premi Passa il turno: l\'effetto arriva alla fine del turno.';
+const START_OF_TURN = ['culto', 'austerity', 'liberalizzazione'];
+
+export const isLaw = k => !!MARKET_BY_KEY[k];
+
+export class TestBench {
+  constructor(playerName, { now, onChange }) {
+    Object.assign(this, { playerName, now, onChange });
+    this.hostUid = PLAYERS[0];
+    this.hostOnline = true;
+    this.uid = PLAYERS[0];
+    this.die = 0; // 0 = a caso, altrimenti il risultato di ogni dado
+    this.hint = '';
+    this.ctx = { now, rand: n => (n === 6 && this.die ? this.die - 1 : Math.floor(Math.random() * n)) };
+    this.reset();
+  }
+
+  get pub() { return E.withCtx(this.ctx, () => E.projectPublic(this.s)); }
+  get priv() { return E.withCtx(this.ctx, () => E.projectPrivate(this.s, this.uid)); }
+
+  // Tutte le modifiche passano da qui: su una copia, così si possono annullare e un errore non lascia tracce.
+  change(fn, { undo = true } = {}) {
+    const s = structuredClone(this.s);
+    E.withCtx(this.ctx, () => fn(s));
+    if (s.pending?.deadline) s.pending.deadline = this.now() + NO_TIMEOUT;
+    s.lastActivity = this.now() + NO_TIMEOUT;
+    if (undo) this.history = [...this.history.slice(1 - UNDO_MAX), this.s];
+    this.s = s;
+  }
+
+  // Tavolo di partenza: tre Capitalisti senza carte in mano, nessuna legge, tocca al primo.
+  build() {
+    return E.withCtx(this.ctx, () => {
+      const s = E.createGame(PLAYERS[0], this.playerName, 'PROVA');
+      E.apply(s, 'T2', 'join', { name: 'Rivale 1' });
+      E.apply(s, 'T3', 'join', { name: 'Rivale 2' });
+      E.apply(s, PLAYERS[0], 'start');
+      [3, 4, 2].forEach((setteh, i) => {
+        const p = s.players[PLAYERS[i]];
+        s.actionDeck.unshift(...p.hand);
+        Object.assign(p, { coins: 14, setteh, plus: 0, hand: [], front: tools.emptyFront(), frontCards: {}, bankrupt: false, oot: false });
+        s.priv[PLAYERS[i]] = { log: [], reveal: null };
+      });
+      if (s.market.active) s.market.deck.unshift(s.market.active);
+      Object.assign(s.market, { active: null, basePrice: 3, specBonus: 0, tesoro: 0 });
+      Object.assign(s, { giro: 1, queue: [], pending: null, dice: null, log: [{ t: this.now(), text: 'Tavolo di prova pronto.' }] });
+      this.turnTo(s, PLAYERS[0]);
+      return s;
+    });
+  }
+
+  turnTo(s, uid) {
+    s.turnIndex = s.order.indexOf(uid);
+    s.turn = { uid, actionsLeft: 2, traded: false, futureDone: false, startedAt: this.now() };
+  }
+
+  reset() {
+    this.s = this.build();
+    this.s.lastActivity = this.now() + NO_TIMEOUT;
+    this.history = [];
+    this.uid = PLAYERS[0];
+    this.hint = '';
+  }
+
+  undo() {
+    if (this.history.length) this.s = this.history.pop();
+  }
+
+  // Toglie una copia della carta dai mazzi, o ne crea una se sono finite.
+  take(s, k) {
+    for (const pile of [s.actionDeck, s.actionDiscard, s.market.deck, s.market.discard]) {
+      const i = pile.findIndex(id => s.cards[id] === k);
+      if (i >= 0) return pile.splice(i, 1)[0];
+    }
+    const id = `T${Object.keys(s.cards).length + 1}`;
+    s.cards[id] = k;
+    return id;
+  }
+
+  give(s, uid, k) {
+    const id = this.take(s, k);
+    if (k === 'capo') {
+      s.actionDeck.push(id);
+      s.market.tesoro ||= 5;
+      tools.drawAction(s, uid, 1);
+    } else s.players[uid].hand.push(id);
+    return id;
+  }
+
+  // Aggiunge la carta al tavolo così com'è: in mano, oppure in vigore se è una legge.
+  add(k) {
+    this.change(s => {
+      if (s.pending || s.queue.length) throw new E.GameError('Prima chiudi l\'azione in sospeso.');
+      if (isLaw(k)) { tools.flipMarket(s, this.uid, this.take(s, k)); tools.run(s); } else this.give(s, this.uid, k);
+    });
+    this.hint = HINTS[k] || '';
+  }
+
+  // Rifà il tavolo e prepara la situazione in cui la carta ha effetto. Restituisce l'id della carta in mano.
+  prepare(k) {
+    const [me, rival] = PLAYERS;
+    let card = null;
+    this.reset();
+    this.change(s => {
+      const p = s.players[me];
+      if (k === 'influencer') p.setteh = 5;
+      if (k === 'congelamento') p.plus = 1;
+      if (k === 'difesa') {
+        for (const suit of ['querela', 'denuncia']) {
+          p.front[suit] = { by: rival };
+          p.frontCards[suit] = this.take(s, suit);
+        }
+      }
+      if (k === 'etico') this.give(s, me, 'rebranding');
+      if (k === 'nuovetasse') this.give(s, me, 'dividendi');
+      if (!isLaw(k)) card = this.give(s, me, k);
+      if (k === 'merce') {
+        this.turnTo(s, rival);
+        tools.flipMarket(s, rival, this.take(s, 'opi'));
+      }
+      if (isLaw(k)) tools.flipMarket(s, me, this.take(s, k));
+      if (START_OF_TURN.includes(k)) s.queue.push({ op: 'capTurnStart', uid: me });
+      tools.run(s);
+    }, { undo: false });
+    this.hint = HINTS[k] || 'Tocca la carta nella mano, poi Gioca la carta.';
+    return k === 'capo' || k === 'merce' ? null : card;
+  }
+
+  nextRound() {
+    this.change(s => {
+      if (s.pending) throw new E.GameError('Prima chiudi l\'azione in sospeso.');
+      s.queue = [{ op: 'giroStart' }];
+      tools.run(s);
+    });
+  }
+
+  giveTurn() {
+    this.change(s => {
+      if (s.pending) throw new E.GameError('Prima chiudi l\'azione in sospeso.');
+      s.queue = [];
+      this.turnTo(s, this.uid);
+    });
+  }
+
+  edit(field, value) {
+    const n = Math.floor(Number(value));
+    if (!Number.isFinite(n)) return;
+    const between = (min, max) => Math.min(max, Math.max(min, n));
+    if (field === 'die') { this.die = between(0, 6); return; }
+    this.change(s => {
+      const p = s.players[this.uid];
+      if (field === 'coins') p.coins = between(0, 999);
+      if (field === 'setteh') { p.setteh = between(0, 99); p.plus = Math.min(p.plus, p.setteh); }
+      if (field === 'plus') p.plus = Math.min(between(0, 99), p.setteh);
+      if (field === 'price') s.market.basePrice = between(1, 6);
+      if (field === 'giro') s.giro = between(1, 99);
+    });
+  }
+
+  // Chi deve fare qualcosa adesso.
+  waitingFor() {
+    const { pending: d, turn, status } = this.s;
+    if (status !== 'playing') return [];
+    if (!d) return [turn.uid];
+    if (d.type === 'window') return d.eligible.filter(u => !d.passed.includes(u));
+    if (d.type === 'auction') return d.eligible.filter(u => !(u in d.bids));
+    return [d.type === 'trade' ? d.to : d.uid];
+  }
+
+  // Come Session.
+  async send(type, params = {}) {
+    this.change(s => E.apply(s, this.uid, type, params, this.ctx));
+    this.onChange();
+  }
+
+  close() {}
+}
+
+// ------------------------------------------------------------------ comandi
+
+const option = c => `<option value="${c.key}">${c.name}</option>`;
+const byName = list => [...list].sort((a, b) => a.name.localeCompare(b.name)).map(option).join('');
+const number = (field, label, min, max) =>
+  `<label class="field"><span>${label}</span><input type="number" inputmode="numeric" min="${min}" max="${max}" data-bench="${field}"></label>`;
+const button = (cmd, text, cls = '') => `<button class="btn small ${cls}" data-act="bench" data-cmd="${cmd}">${text}</button>`;
+
+export const ANIMATIONS = {
+  dice: 'Dado', diceRival: 'Dado di un rivale', mine: 'Carta giocata da te', rival: 'Carta di un rivale', news: 'Nuova legge', turn: 'Tocca a te',
+  deal: 'Carte pescate', coinsUp: 'Monete +3', coinsDown: 'Monete −2', settehUp: 'Un 7 in più', settehDown: 'Un 7 in meno',
+  price: 'Prezzo che cambia', bankrupt: 'Bancarotta', win: 'Vittoria',
+  marketUp: 'Mercato felice', marketDown: 'Mercato triste', marketWorried: 'Mercato che suda',
+};
+const fxButton = ([id, text]) => `<button class="btn small ${id.startsWith('market') ? 'only-table' : ''}" data-act="bench" data-cmd="fx" data-fx="${id}">${text}</button>`;
+
+export function benchHTML() {
+  return `<div class="section-head"><h2>Banco di prova</h2>${button('exit', 'Esci dal test')}</div>
+    <p class="muted">Partita finta: nulla viene salvato e nessuno la vede.</p>
+    <div class="bench-row">
+      <label class="field grow"><span>Carta da provare</span><select data-bench="card">
+        <optgroup label="Carte Azione">${byName(ACTION_CARDS)}</optgroup>
+        <optgroup label="Carte Mercato">${byName(MARKET_CARDS)}</optgroup></select></label>
+      ${button('prepare', 'Prova questa carta', 'primary')}${button('add', 'Aggiungi al tavolo')}
+    </div>
+    <p class="bench-hint" data-slot="hint" role="status"></p>
+    <div class="bench-row"><span>Giochi come</span><div class="row" data-slot="players"></div></div>
+    <details><summary>Modifica il tavolo</summary>
+      <div class="bench-row">${number('coins', 'Monete', 0, 999)}${number('setteh', 'Setteh™', 0, 99)}${number('plus', 'di cui Setteh™+', 0, 99)}
+        ${number('price', 'Prezzo base', 1, 6)}${number('giro', 'Giro', 1, 99)}
+        <label class="field"><span>Dado</span><select data-bench="die"><option value="0">A caso</option>${[1, 2, 3, 4, 5, 6].map(n => `<option value="${n}">Sempre ${n}</option>`).join('')}</select></label></div>
+      <p class="muted">Monete e Setteh™ sono del giocatore scelto in “Giochi come”.</p>
+    </details>
+    <details><summary>Animazioni</summary>
+      <div class="row">${button('fxAll', 'Tutte in fila', 'primary')}${button('fxStop', 'Ferma')}${Object.entries(ANIMATIONS).map(fxButton).join('')}</div>
+      <p class="muted">Si vedono soltanto: il tavolo non cambia. Carta e legge sono quelle scelte in “Carta da provare”.</p>
+    </details>
+    <div class="row">${button('undo', 'Annulla')}${button('turn', 'Dammi il turno')}${button('round', 'Prossimo giro')}${button('reset', 'Ricomincia')}</div>`;
+}
+
+export function paintBench(el, bench, esc) {
+  const { s, uid } = bench;
+  const waiting = bench.waitingFor();
+  el.querySelector('[data-slot="hint"]').textContent = bench.hint;
+  const players = PLAYERS.map(u => `<button class="btn small" data-act="bench" data-cmd="as" data-uid="${u}" aria-pressed="${u === uid}">${esc(s.players[u].name)}${waiting.includes(u) ? ' <span class="todo">tocca qui</span>' : ''}</button>`).join('');
+  const slot = el.querySelector('[data-slot="players"]');
+  if (slot.dataset.html !== players) { slot.dataset.html = players; slot.innerHTML = players; }
+  const p = s.players[uid];
+  const values = { coins: p.coins, setteh: p.setteh, plus: p.plus, price: s.market.basePrice, giro: s.giro, die: bench.die };
+  for (const [field, value] of Object.entries(values)) {
+    const input = el.querySelector(`[data-bench="${field}"]`);
+    if (input !== document.activeElement) input.value = value;
+  }
+  el.querySelector('[data-cmd="undo"]').disabled = !bench.history.length;
+}

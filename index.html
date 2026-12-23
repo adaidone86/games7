@@ -9,8 +9,10 @@
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='18' fill='%23c8102e'/><text x='50' y='80' font-family='Georgia' font-weight='900' font-size='84' text-anchor='middle' fill='%23ffffff'>7</text></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..800&family=Bodoni+Moda:opsz,wght@6..96,500..900&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..800&family=Bodoni+Moda:ital,opsz,wght@0,6..96,500..900;1,6..96,500..900&family=Limelight&display=swap">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/tavolo.css">
+  <script>try { document.documentElement.dataset.look = localStorage.getItem('setteh.look') || 'giornale'; document.documentElement.dataset.holds = localStorage.getItem('setteh.holds') || 'destra'; } catch {}</script>
 </head>
 <body>
   <!-- ACCESSO -->
@@ -56,7 +58,7 @@
       <p>“Inutile, ma è FIGO e soprattutto profittevole.”</p>
     </header>
     <section class="sheet">
-      <h2 id="hello"></h2>
+      <div class="hello-row"><h2 id="hello"></h2><button class="btn small" data-act="signOut">Scollegati</button></div>
       <button id="createBtn" class="btn primary wide">Crea una partita</button>
       <p class="or">oppure entra con un codice</p>
       <div class="join-row">
@@ -64,8 +66,10 @@
         <button id="joinBtn" class="btn">Entra</button>
       </div>
       <button class="btn wide admin-btn" data-act="admin" hidden></button>
+      <button id="testBtn" class="btn wide" data-act="test" hidden>Test delle carte</button>
     </section>
-    <div class="row"><button class="link" data-act="rules">Come si gioca</button><button class="link" data-act="signOut">Esci dall'account</button></div>
+    <div class="look-pick" role="group" aria-label="Grafica"></div>
+    <div class="row"><button class="link" data-act="rules">Come si gioca</button></div>
   </main>
 
   <!-- AMMINISTRAZIONE -->
@@ -87,10 +91,12 @@
         <button id="copyLinkBtn" class="btn small">Copia link</button>
       </div>
       <h2>Capitalisti in sala <span id="lobbyCount" class="muted"></span></h2>
+      <div id="lobbySeats" class="seats" aria-hidden="true"></div>
       <ol id="lobbyPlayers" class="lobby-list"></ol>
       <label id="superPick" class="field" hidden><span>Con 7 giocatori uno diventa il S.U.P.e.R. Mercato</span>
         <select id="superSelect"></select></label>
       <p id="lobbyHint" class="muted"></p>
+      <p class="rotate-note">Per giocare, gira il telefono in orizzontale.</p>
       <button class="btn admin-btn" data-act="admin" hidden></button>
       <div class="row spread">
         <button id="leaveBtn" class="btn ghost">Esci</button>
@@ -109,26 +115,45 @@
         <div><dt>Tesoro</dt><dd id="statTesoro">–</dd></div>
         <div><dt>Dado</dt><dd><span id="statDice" class="die">·</span></dd></div>
       </dl>
+      <button class="btn small log-toggle" data-act="toggleLog">Cronaca</button>
     </header>
     <p id="hostBanner" class="host-banner" hidden></p>
 
     <div class="board">
+      <section id="benchPanel" class="bench" aria-label="Banco di prova" hidden></section>
       <div class="col-main">
         <article id="marketCard" class="headline"></article>
-        <section aria-label="Giocatori"><div id="players" class="listino"></div></section>
+        <div id="seats" class="seats" aria-hidden="true"></div>
+        <section class="stats" aria-label="Giocatori"><div id="players" class="listino"></div></section>
         <section id="pendingPanel" class="pending" aria-live="polite"></section>
         <section id="actionPanel" class="actions"></section>
         <section id="handWrap">
           <div class="section-head"><h3>La tua mano</h3><span id="ootBadge" class="muted"></span></div>
-          <div id="hand" class="hand"></div>
+          <div class="hands">
+            <div id="loot" class="loot"></div>
+            <i class="mano regge dietro" aria-hidden="true"></i>
+            <div id="hand" class="hand"></div>
+            <i class="mano regge davanti" aria-hidden="true"></i>
+            <i class="mano gioca dietro" aria-hidden="true"></i>
+            <i class="mano gioca davanti" aria-hidden="true"></i>
+          </div>
         </section>
         <section id="cardDetail" class="card-detail" hidden></section>
       </div>
       <aside class="col-log">
+        <section id="market" class="market" aria-label="Il Mercato"></section>
+        <div class="chronicle">
         <div class="section-head"><h3>Cronaca</h3><span id="statDecks" class="muted"></span></div>
         <div id="log" class="log"></div>
-        <div class="row"><button class="link" data-act="rules">Come si gioca</button><button class="btn small admin-btn" data-act="admin" hidden></button></div>
+        <div class="row"><button class="link" data-act="rules">Come si gioca</button><button class="link" data-act="nextLook">Cambia grafica</button><button class="link swap-hands" data-act="swapHands">Cambia mano</button><button id="quitBtn" class="link" data-act="askQuit">Lascia la partita</button><button class="btn small admin-btn" data-act="admin" hidden></button></div>
+        </div>
       </aside>
+    </div>
+    <div class="rotate" role="alert">
+      <svg viewBox="0 0 120 120" aria-hidden="true"><rect x="38" y="16" width="44" height="88" rx="9" fill="#fffaf0" stroke="#f0c14b" stroke-width="5"/><text x="60" y="72" text-anchor="middle" font-size="36" font-weight="800" fill="#b3202c">7</text></svg>
+      <h2>Gira il telefono</h2>
+      <p>Il tavolo si vede in orizzontale. Se lo schermo non ruota, togli il blocco della rotazione.</p>
+      <button class="btn" data-act="nextLook">Resta in verticale con il Giornale</button>
     </div>
     <div id="endBanner" class="overlay" hidden></div>
   </main>
@@ -138,7 +163,7 @@
     <span>Conceived by <b>Giuseppe Daidone</b></span> ·
     <span>Created in December 2026</span> ·
     <span>AI Technologies</span> ·
-    <span>Version <span id="version">0.0.1</span></span>
+    <span>Version <span id="version">0.0.2</span></span>
   </footer>
 
   <div id="modal" class="overlay" hidden>

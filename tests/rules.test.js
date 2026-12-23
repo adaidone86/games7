@@ -131,6 +131,9 @@ test('chi è approvato gioca, ma vede solo la propria mano', () => {
   no(canWrite(db, 'bruno', { [`${g}/inbox/x`]: cmd('bruno', 'Capo') }), 'mossa con il nome di un altro');
   yes(canWrite(db, 'bruno', { [`${g}/presence/bruno/c1`]: true }), 'segnare la presenza');
   yes(canWrite(db, 'bruno', { [`${g}/replies/bruno/m1`]: null }), 'cancellare la propria risposta');
+  yes(canWrite(db, 'anna', { [`${g}/host`]: 'bruno', [`${g}/state`]: 'n', [`${g}/pub`]: '{}' }), 'passare l\'arbitro a chi gioca');
+  no(canWrite(db, 'anna', { [`${g}/host`]: 'capo' }), 'passare l\'arbitro a chi non gioca');
+  no(canWrite(db, 'bruno', { [`${g}/host`]: 'bruno' }), 'prendersi l\'arbitro');
   yes(canWrite(db, 'anna', { [g]: null }), 'chiudere la propria partita');
   no(canWrite(db, 'bruno', { [g]: null }), 'chiudere la partita di un altro');
 });

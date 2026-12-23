@@ -7,7 +7,7 @@
 //   games/{codice}/inbox/{id}       mosse in arrivo (il nome è garantito dalle regole del database)
 //   games/{codice}/replies/{uid}    esito delle mosse
 import * as E from './engine.js';
-import { track } from './activity.js';
+import { track, tableEntry } from './activity.js';
 
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const COMMAND_TTL = 20_000;
@@ -53,10 +53,12 @@ export class Host {
     this.ctx = { now: net.now, rand: randomInt };
   }
 
-  async start() {
+  // `takeover`: subentra a chi ospitava prima.
+  async start(takeover) {
     const raw = await this.net.get(`${this.base}/state`);
     if (!raw) throw new Error('Partita inesistente.');
     this.s = JSON.parse(raw);
+    if (takeover) this.publish(tableEntry(this.net, this.code, this.s));
     this.stopInbox = this.net.onAdd(`${this.base}/inbox`, (id, cmd) => this.receive(id, cmd));
     this.timer = setInterval(() => this.tick(), 500);
   }
@@ -83,6 +85,22 @@ export class Host {
   // In sala d'attesa chi ospita può togliere un giocatore.
   remove(uid) {
     this.publish(this.apply(uid, 'leave', {}));
+  }
+
+  // Chi ospita lascia la partita: esce come gli altri e passa l'arbitro, meglio a chi è in linea.
+  async handOver(online = {}) {
+    const me = this.net.uid;
+    const before = this.s;
+    const others = before.seats.filter(u => u !== me && !before.players[u].left);
+    const heir = others.find(u => online[u]) ?? others[0];
+    const patch = this.apply(me, 'leave', { heir });
+    patch[`${this.base}/host`] = heir;
+    delete patch[`tables/${this.code}`]; // lo riscrive chi subentra
+    this.stop();
+    try { await this.net.update(patch); } catch (e) {
+      await this.start();
+      throw e;
+    }
   }
 
   // Mossa di chi ospita: non passa dal database.

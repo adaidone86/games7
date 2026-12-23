@@ -84,7 +84,7 @@ test('i comandi sconosciuti vengono rifiutati', () => {
 });
 
 for (const n of process.env.PLAYERS ? [Number(process.env.PLAYERS)] : [2, 3, 4, 5, 6, 7]) {
-  test(`simulazione casuale con ${n} giocatori`, () => {
+  for (const quits of [false, true]) test(`simulazione casuale con ${n} giocatori${quits ? ' che lasciano la partita' : ''}`, () => {
     const results = {};
     for (let seed = 1; seed <= 60; seed++) {
       const r = rng(seed * 100 + n);
@@ -110,6 +110,14 @@ for (const n of process.env.PLAYERS ? [Number(process.env.PLAYERS)] : [2, 3, 4, 
         }
         if (s.pending?.deadline && now > s.pending.deadline) apply(s, uid, 'tick', {}, ctx);
         if (r() < 0.01) { try { apply(s, uid, 'skipAfk', {}, ctx); } catch (e) { if (!(e instanceof GameError)) throw e; } }
+        if (quits && s.status === 'playing' && r() < 0.03) {
+          const stay = s.seats.filter(u => !s.players[u].left);
+          const out = stay[Math.floor(r() * stay.length)];
+          apply(s, out, 'leave', { heir: stay.find(u => u !== out) }, ctx);
+          assert.ok(s.pending?.uid !== out && !s.pending?.eligible?.some(u => u === out && !s.pending.passed?.includes(u)), 'si aspetta chi è uscito');
+          assert.ok(s.status !== 'playing' || s.turn.uid !== out || s.pending, 'turno di chi è uscito');
+          assert.ok(!s.players[s.hostUid].left, 'ospita chi è uscito');
+        }
         invariants(s);
         JSON.parse(JSON.stringify(s));
       }

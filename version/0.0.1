@@ -51,13 +51,20 @@ gioco live in HTML, CSS e JavaScript con Firebase.
       • Attività: registro di iscrizioni, accessi, partite e
         decisioni, anche di un solo utente
 
+   🧪 Test delle carte (solo amministratore)
+      • Partita finta per provare tutte le 49 carte: il tavolo si
+        prepara da solo e un suggerimento dice cosa fare
+      • Si gioca a turno come tutti e tre i Capitalisti
+      • Si possono cambiare monete, Setteh™, prezzo, giro e dado,
+        e annullare ogni mossa; nulla finisce nel database
+
    🛡️ Sicurezza
       • Regole del database: ognuno legge solo la propria mano e
         non può muovere a nome di altri
       • Solo l'amministratore vede iscritti, partite e registro;
         il ruolo si assegna solo dalla console Firebase
 
-   🧪 Test
+   ✅ Controlli automatici
       • 360 partite simulate, prove dell'arbitro e delle regole di
         accesso (npm test)
       • Controllo delle regole pubblicate sul database di TEST

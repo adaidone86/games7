@@ -1,0 +1,89 @@
+// Banco di prova: ogni carta si deve poter preparare, giocare e annullare.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { TestBench } from '../js/testbench.js';
+import { ACTION_CARDS, MARKET_CARDS } from '../js/cards.js';
+
+const bench = () => new TestBench('Anna', { now: () => Date.now(), onChange() {} });
+
+function noLostCards(b) {
+  const { s } = b;
+  const ids = [...s.actionDeck, ...s.actionDiscard, ...s.market.deck, ...s.market.discard];
+  for (const p of Object.values(s.players)) ids.push(...p.hand, ...Object.values(p.frontCards));
+  if (s.market.active) ids.push(s.market.active);
+  if (s.pending?.card) ids.push(s.pending.card);
+  if (Array.isArray(s.pending?.cards)) ids.push(...s.pending.cards);
+  assert.equal(new Set(ids).size, ids.length, 'carte doppie');
+  assert.equal(ids.length, Object.keys(s.cards).length, 'carte perse');
+}
+
+// Chiude tutto ciò che è in sospeso, giocando come chi deve rispondere.
+async function settle(b) {
+  for (let i = 0; i < 30 && b.s.status === 'playing' && b.s.pending; i++) {
+    const { pending: d } = b.s;
+    b.uid = b.waitingFor()[0];
+    if (d.type === 'window') await b.send('windowPass');
+    else if (d.type === 'trade') await b.send('respond', { accept: true });
+    else if (d.type === 'auction') await b.send('bid', { amount: 0 });
+    else if (d.kind === 'austerity') await b.send('choose', { option: 'pay' });
+    else return; // Insider Trading: la scelta si prova dal tavolo
+  }
+}
+
+for (const { key, name } of ACTION_CARDS) {
+  test(`Azione: ${name}`, async () => {
+    const b = bench();
+    b.prepare(key);
+    noLostCards(b);
+    if (key === 'capo') return assert.ok(b.s.players.T1.coins > 14, 'Tesoro non incassato');
+    if (key === 'bustarella') { b.die = 3; await b.send('borsa', { bet: 1 }); }
+    const card = b.priv.hand.find(c => c.key === key);
+    assert.ok(card, 'la carta è in mano');
+    const before = JSON.stringify(b.s);
+    await b.send('play', { card: card.id, target: key === 'inclusivo' ? 'T3' : 'T2', lawsuit: 'querela', delta: 1 });
+    assert.ok(!b.priv.hand.some(c => c.id === card.id), 'la carta è stata giocata');
+    if (key === 'bustarella') assert.equal(b.s.dice.value, 4);
+    noLostCards(b);
+    b.undo();
+    assert.equal(JSON.stringify(b.s), before, 'annullare riporta a prima');
+  });
+}
+
+for (const { key, name } of MARKET_CARDS) {
+  test(`Mercato: ${name}`, async () => {
+    const b = bench();
+    b.prepare(key);
+    if (key === 'massetteria') assert.ok(b.s.players.T1.front.massetteria);
+    else assert.equal(b.pub.market.active, key);
+    noLostCards(b);
+    await settle(b);
+    b.uid = 'T1';
+    if (key === 'futuro') {
+      await assert.rejects(b.send('buy'), /Futuro/);
+      await b.send('trade', { target: 'T2', dir: 'buy', qty: 1, price: 2 });
+      await settle(b);
+      b.uid = 'T1';
+    }
+    if (b.s.turn.uid === 'T1') await b.send('pass');
+    await settle(b);
+    noLostCards(b);
+  });
+}
+
+test('comandi: modifiche, turno, giro, dado fisso, niente uscita in caso di errore', async () => {
+  const b = bench();
+  b.uid = 'T2';
+  b.edit('coins', '50'); b.edit('setteh', 3); b.edit('plus', 9); b.edit('giro', 7); b.edit('coins', 'x');
+  assert.deepEqual([b.s.players.T2.coins, b.s.players.T2.setteh, b.s.players.T2.plus, b.s.giro], [50, 3, 3, 7]);
+  b.giveTurn();
+  assert.deepEqual(b.waitingFor(), ['T2']);
+  b.edit('die', 6);
+  b.nextRound();
+  assert.equal(b.s.market.basePrice, 6);
+  assert.equal(b.s.giro, 8);
+  const { s } = b;
+  await assert.rejects(b.send('play', { card: 'inesistente' }));
+  assert.equal(b.s, s);
+  b.add('rebranding');
+  assert.equal(b.priv.hand.at(-1).key, 'rebranding');
+});
