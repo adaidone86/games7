@@ -9,15 +9,25 @@ export const ROSTER = {
   bonus: { m: 'Zio Bonus', f: 'Zia Bonus', motto: 'Licenzia tutti, poi brinda' },
   plusvalenza: { m: 'Conte Plusvalenza', f: 'Contessa Plusvalenza', motto: 'Compra arte, vende amici' },
 };
+// Riservati agli amministratori: una versione sola, e non li usano i bot.
+export const RESERVED = {
+  vip1: { m: 'Magnate Sponge', motto: 'Avanti SEMPRE, indietro MAI' },
+  vip2: { m: 'Cavalier Krogyn', motto: 'Neeeeeeeeervooo!!' },
+};
+const EVERYONE = { ...ROSTER, ...RESERVED };
 const WHO = Object.keys(ROSTER);
 export const FIGURES = [...WHO.map(w => `${w}-m`), ...WHO.map(w => `${w}-f`)];
-export const nameOf = id => { const [who, sex] = id.split('-'); return ROSTER[who][sex]; };
+export const nameOf = id => { const [who, sex] = id.split('-'); return EVERYONE[who][sex]; };
+export const mottoOf = id => EVERYONE[id.split('-')[0]].motto;
+export const VIPS = Object.keys(RESERVED).map(w => `${w}-m`);
+export const KEEPERS = ['moneta', ...VIPS]; // chi può fare il Mercato
+export const known = id => FIGURES.includes(id) || VIPS.includes(id);
 
 // Quello chiesto, se è libero; altrimenti il primo libero, possibilmente dello stesso sesso.
 export function freeFigure(taken, wanted) {
-  if (!FIGURES.includes(wanted)) wanted = FIGURES[0];
+  if (!known(wanted)) wanted = FIGURES[0];
   const free = FIGURES.filter(id => !taken.includes(id));
-  return free.includes(wanted) ? wanted : free.find(id => id.at(-1) === wanted.at(-1)) ?? free[0];
+  return !taken.includes(wanted) ? wanted : free.find(id => id.at(-1) === wanted.at(-1)) ?? free[0];
 }
 
 // Le partite iniziate prima che ci fossero i personaggi ne danno uno a ogni posto.

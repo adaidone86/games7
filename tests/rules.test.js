@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 const { rules } = JSON.parse(readFileSync(new URL('../firebase/database.rules.json', import.meta.url), 'utf8'));
 const NOW = 1_800_000_000_000;
 String.prototype.matches = function (re) { return re.test(this); };
+String.prototype.contains = String.prototype.includes;
 
 const split = path => path.split('/').filter(Boolean);
 const at = (tree, parts) => parts.reduce((o, p) => (o && typeof o === 'object' ? o[p] ?? null : null), tree);
@@ -127,6 +128,10 @@ test('chi è approvato gioca, ma vede solo la propria mano', () => {
   yes(canWrite(db, 'anna', { [`${g}/state`]: 'n', [`${g}/pub`]: '{}', [`${g}/inbox/m1`]: null, [`${g}/replies/bruno/m2`]: { ok: true } }), 'chi ospita pubblica');
   no(canWrite(db, 'bruno', { [`${g}/pub`]: '{}' }), 'riscrivere la vista pubblica');
   yes(canWrite(db, 'bruno', { [`${g}/inbox/x`]: cmd('bruno', 'Bruno') }), 'mandare una mossa');
+  const wants = (uid, name, figure) => ({ [`${g}/inbox/x`]: { ...cmd(uid, name), params: JSON.stringify({ figure }) } });
+  yes(canWrite(db, 'bruno', wants('bruno', 'Bruno', 'bonus-m')), 'scegliere un personaggio normale');
+  no(canWrite(db, 'bruno', wants('bruno', 'Bruno', 'vip1-m')), 'personaggio riservato senza essere amministratore');
+  yes(canWrite(db, 'capo', wants('capo', 'Capo', 'vip1-m')), 'personaggio riservato per un amministratore');
   no(canWrite(db, 'bruno', { [`${g}/inbox/x`]: cmd('anna', 'Anna') }), 'mossa a nome di un altro');
   no(canWrite(db, 'bruno', { [`${g}/inbox/x`]: cmd('bruno', 'Capo') }), 'mossa con il nome di un altro');
   yes(canWrite(db, 'bruno', { [`${g}/presence/bruno/c1`]: true }), 'segnare la presenza');

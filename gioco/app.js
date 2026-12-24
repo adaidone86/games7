@@ -13,11 +13,11 @@ import { followPrice, marketHTML } from './tavolo/tycoon.js';
 import { lootHTML } from './tavolo/loot.js';
 import { seatsHTML, dieNumbers, numbersHTML } from './tavolo/seats.js';
 import { pilesHTML, backHTML } from './tavolo/piles.js';
-import { figure, liveFigure } from './personaggi/cast.js';
+import { figure, leaning, liveFigure } from './personaggi/cast.js';
 import * as moods from './personaggi/moods.js';
 import { FIGURES, figureOf, nameOf } from './personaggi/roster.js';
 import { characterOf } from './bot/characters.js';
-import { myFigure, setFigure, pickerHTML } from './personaggi/picker.js';
+import { myFigure, setFigure, pickerHTML, unlockReserved } from './personaggi/picker.js';
 import { ANIMATIONS, TestBench, benchHTML, paintBench } from './admin/testbench.js';
 
 // ------------------------------------------------------------------ stato
@@ -115,7 +115,7 @@ function leaveLocal(msg) {
   resetCheques();
   if (session instanceof TestBench) adminOpen = true; // il test si apre da lì
   session?.close();
-  session = pub = priv = null;
+  session = pub = priv = stage = marketShow = null;
   uid = net.uid; // nel banco di prova si gioca come altri
   effects.reset();
   $('game').classList.remove('open', 'bench-open');
@@ -213,7 +213,16 @@ function renderSeats(el) {
   const sig = JSON.stringify([uid, view.status, view.turn.uid, view.superUid, view.seats.map(u => { const p = view.players[u]; return [u, p.name, p.figure, p.handCount, p.left, p.bankrupt, moods.moodKey(u)]; })]);
   patch(el, sig, () => seatsHTML(view, uid));
 }
-moods.onMood(() => { if (session && pub?.status === 'playing') renderSeats($('seats')); });
+let marketShow = null; // nel test, la situazione del Mercato che si sta provando
+function renderMarket() {
+  patch($('market'), JSON.stringify([marketShow, pub.code, pub.giro, pub.market, pub.superUid, pub.turn.uid === (pub.superUid || moods.MARKET), moods.moodKey(moods.MARKET)]), () => marketHTML(pub, marketShow?.mood));
+}
+moods.onMood(() => {
+  if (!session || !['playing', 'finished'].includes(pub?.status)) return;
+  renderSeats($('seats'));
+  renderMarket();
+  renderEnd();
+});
 
 // Il volto di un giocatore, accanto al nome.
 const face = u => `<i class="face" style="background-image:url(${figure(figureOf(pub, u))})" aria-hidden="true"></i>`;
@@ -272,9 +281,14 @@ async function playFx(name, key) {
   if (name.startsWith('market')) {
     const el = $('market');
     const mood = name.slice(6).toLowerCase();
+    const feels = { up: 'joy', down: 'anger', bankrupt: 'crack' }[mood];
+    const mine = marketShow = { mood, at: Date.now() };
+    if (feels) moods.play(moods.MARKET, feels);
     el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-    patch(el, `anteprima:${mood}:${Date.now()}`, () => marketHTML(pub, mood));
-    await wait(2200);
+    renderMarket();
+    await wait(moods.MOODS[feels] ?? 5000);
+    if (marketShow !== mine) return; // nel frattempo ne è partita un'altra
+    marketShow = null;
     if (session) render();
     return;
   }
@@ -296,7 +310,7 @@ async function demoMood(mood) {
   const rivals = pub.seats.filter(u => u !== uid).slice(0, 2);
   const players = { ...pub.players };
   const who = $('benchPanel').querySelector('[data-bench="cast"]').value;
-  rivals.forEach((u, i) => { players[u] = { ...players[u], figure: `${who}-${'mf'[i]}`, handCount: 3, bankrupt: mood === 'ruin', left: false }; });
+  rivals.forEach((u, i) => { players[u] = { ...players[u], figure: who === 'vip' ? `vip${i + 1}-m` : `${who}-${'mf'[i]}`, handCount: 3, bankrupt: mood === 'ruin', left: false }; });
   const mine = stage = { ...pub, players, turn: { ...pub.turn, uid: mood === 'turn' ? rivals[0] : null } };
   $('seats').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   if (moods.MOODS[mood]) rivals.forEach(u => moods.play(u, mood));
@@ -322,14 +336,14 @@ function benchCommand(cmd, el) {
   if (cmd === 'exit') return leaveLocal();
   if (cmd !== 'fxAll') fxRun++;
   if (cmd.startsWith('fx')) { // non si aspettano: durante le animazioni i pulsanti restano attivi
-    if (cmd === 'fxStop') { stage = null; effects.reset(); return showBench(); }
+    if (cmd === 'fxStop') { stage = marketShow = null; effects.reset(); return showBench(); }
     $('game').classList.remove('bench-open'); // sul telefono coprirebbe l'animazione
     const show = cmd === 'fx' ? playFx(el.dataset.fx, card) : playAllFx(card);
     show.catch(e => toast(e.message));
     return;
   }
   const fresh = ['prepare', 'reset', 'undo', 'as'].includes(cmd); // il tavolo cambia di colpo: niente animazioni
-  if (fresh) { stage = null; effects.reset(); resetCheques(); }
+  if (fresh) { stage = marketShow = null; effects.reset(); resetCheques(); }
   if (fresh || cmd === 'turn') Object.assign(ui, { form: null, grab: null, selected: null, manipPick: null, shownReveal: null, endClosed: false });
   if (cmd === 'prepare') ui.selected = session.prepare(card);
   if (cmd === 'add') session.add(card);
@@ -485,6 +499,7 @@ async function noteAccess(isNew) {
 async function openAccount() {
   uid = net.uid;
   isAdmin = (await net.get(`roles/${uid}`)) === 'admin';
+  unlockReserved(isAdmin);
   let profile = await net.get(`users/${uid}`);
   const isNew = !profile;
   if (!profile) {
@@ -530,7 +545,7 @@ function renderGame() {
   patch($('piles'), JSON.stringify([pub.code, pub.actionDeckCount, pub.actionDiscard, pub.market.deckCount, pub.market.discard, pub.ground]),
     () => pilesHTML(pub, (kind, k) => (kind === 'action' ? familyOf(k) : 'legge'), groundCard));
   followPrice(pub);
-  patch($('market'), JSON.stringify([pub.code, pub.giro, pub.market, pub.superUid]), () => marketHTML(pub));
+  renderMarket();
   const hostGone = pub.status === 'playing' && !session.hostOnline;
   $('hostBanner').hidden = !hostGone;
   $('hostBanner').textContent = hostGone ? `${pname(session.hostUid)} ospita la partita ma non è in linea: si riprende al suo rientro.` : '';
@@ -906,7 +921,9 @@ const winnerHTML = id => `<div class="winner live mood-win">${liveFigure(id)}</d
 
 function renderEnd() {
   const el = $('endBanner');
-  el.hidden = pub.status !== 'finished' || ui.endClosed;
+  // prima si vedono Sponge e Krogyn deridere chi ha perso
+  const shouting = ['vip1-m', 'vip2-m'].includes(pub.market.keeper) && moods.moodOf(moods.MARKET) === 'crack';
+  el.hidden = pub.status !== 'finished' || ui.endClosed || shouting;
   if (el.hidden) return;
   const w = pub.winner;
   patch(el, `${w}:${pub.result}`, () => `<div class="modal-box end"><p class="kicker">Fine della partita</p>
@@ -1129,6 +1146,10 @@ document.addEventListener('click', keepAwake);
 // Personaggi che servono allo stile: uno per famiglia di carte, e la compagnia nella prima pagina.
 document.querySelectorAll('.troupe').forEach(el => {
   el.innerHTML = ['startup-m', 'plusvalenza-f', 'barone-m', 'rendita-f'].map(id => `<img src="${figure(id)}" alt="">`).join('');
+});
+// I due riservati si appoggiano di spalle al riquadro dell'accesso.
+document.querySelectorAll('.boss').forEach(el => {
+  el.innerHTML = `<img src="${leaning(el.classList.contains('left') ? 'vip1-m' : 'vip2-m')}" alt="">`;
 });
 paintHolds();
 paintDeck();

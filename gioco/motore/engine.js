@@ -4,7 +4,7 @@
 // una coda di task (`s.queue`) che si ferma quando serve un input (`s.pending`).
 
 import { ACTION_CARDS, MARKET_CARDS, ACTION_BY_KEY, MARKET_BY_KEY } from './cards.js';
-import { FIGURES, freeFigure, nameOf } from '../personaggi/roster.js';
+import { FIGURES, freeFigure, known, nameOf, KEEPERS } from '../personaggi/roster.js';
 
 const MAX_PLAYERS = 7;
 const START_COINS = 14;
@@ -803,7 +803,7 @@ function addBot(s, uid, wanted) {
 // In sala d'attesa si può cambiare personaggio; ognuno è di un solo giocatore.
 function chooseFigure(s, uid, figure) {
   check(s.status === 'lobby' && s.players[uid], 'Il personaggio si sceglie prima di iniziare.');
-  check(FIGURES.includes(figure), 'Personaggio sconosciuto.');
+  check(known(figure), 'Personaggio sconosciuto.');
   check(!figuresTaken(s, uid).includes(figure), 'Questo personaggio è già preso.');
   s.players[uid].figure = figure;
 }
@@ -890,6 +890,10 @@ function start(s, uid, opts = {}) {
   while (guard-- > 0 && key(s, s.market.deck.at(-1)) === 'massetteria') s.market.deck.unshift(s.market.deck.pop());
   activateMarket(s, s.market.deck.pop(), null);
   log(s, `La partita inizia con ${caps.length} Capitalisti${s.superUid ? ` e ${name(s, s.superUid)} come S.U.P.e.R. Mercato` : ''}.`);
+  // Chi interpreta il Mercato: la moneta o uno dei due riservati, se nessuno al tavolo lo sta usando.
+  const free = KEEPERS.filter(k => !figuresTaken(s).includes(k));
+  s.market.keeper = free[CTX.rand(free.length)];
+  if (s.market.keeper !== KEEPERS[0]) log(s, `Il Mercato è nelle mani di ${nameOf(s.market.keeper)}.`);
   s.queue.push({ op: 'giroStart' });
   run(s);
 }
@@ -1416,7 +1420,7 @@ function projectPublic(s) {
     players,
     market: {
       price: s.status === 'playing' || s.status === 'finished' ? price(s) : null,
-      basePrice: s.market.basePrice, active: activeMarket(s), tesoro: s.market.tesoro,
+      keeper: s.market.keeper ?? KEEPERS[0], basePrice: s.market.basePrice, active: activeMarket(s), tesoro: s.market.tesoro,
       deckCount: s.market.deck.length, discard: pileOf(s, s.market.discard), crackNext: s.market.crackNext,
     },
     actionDeckCount: s.actionDeck.length, actionDiscard: pileOf(s, freeDiscard(s)),

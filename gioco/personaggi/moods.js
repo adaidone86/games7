@@ -1,7 +1,10 @@
 // Gli umori dei personaggi al tavolo: chi guadagna esulta, chi perde si arrabbia, chi fallisce si dispera.
 // Qui si decide quando; i movimenti sono in personaggi.css. Solo grafica: la partita non cambia.
 
-export const MOODS = { joy: 2000, anger: 2100, ruin: 2800, win: 6000 }; // quanto durano, in ms
+export const MOODS = { joy: 2000, anger: 2100, ruin: 2800, win: 6000, crack: 4800, busy: 5200 }; // quanto durano, in ms
+export const MARKET = 'market'; // anche il Mercato ha i suoi umori: prezzo che sale o scende, `crack` quando
+// qualcuno fallisce, `busy` a ogni giro nuovo: il suo turno dura un istante e altrimenti non si vedrebbe
+const BUSY_MIN = 2400; // il turno del Mercato si vede almeno per questo tempo, poi reagisce al prezzo
 const HELD = 12_000; // chi fallisce resta seduto finché dado e carte non hanno finito, ma non oltre
 
 let last = null;
@@ -38,9 +41,20 @@ export function play(uid, mood) { show(uid, mood, MOODS[mood]); redraw(); }
 // Da chiamare prima di ridisegnare il tavolo: confronta con la situazione precedente.
 export function follow(pub) {
   const before = last;
-  last = { code: pub.code, status: pub.status, price: pub.market.price, players: pub.players };
-  if (before?.code !== pub.code || pub.status !== 'playing') { waiting = []; shown.clear(); return; }
-  if (before.status !== 'playing' || document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  last = { code: pub.code, status: pub.status, price: pub.market.price, giro: pub.giro, players: pub.players };
+  const same = before?.code === pub.code;
+  const still = before?.status !== 'playing' || document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const failed = same && pub.seats.some(u => before.players[u] && !before.players[u].bankrupt && pub.players[u].bankrupt && !pub.players[u].left);
+  if (!same || pub.status !== 'playing') {
+    const ending = same && before.status === 'playing';
+    if (!same || ending) { waiting = []; shown.clear(); }
+    if (ending && failed && !still) show(MARKET, 'crack', MOODS.crack); // l'ultima bancarotta chiude la partita
+    return;
+  }
+  if (pub.giro > (before.giro ?? 0) && !document.hidden && !matchMedia('(prefers-reduced-motion: reduce)').matches) show(MARKET, 'busy', MOODS.busy);
+  if (still) return;
+  const market = failed ? 'crack' : pub.market.price > before.price ? 'joy' : pub.market.price < before.price ? 'anger' : null;
+  if (market) waiting = [...waiting.filter(w => w.u !== MARKET || w.mood === 'crack'), { u: MARKET, mood: market }].filter((w, i, all) => w.u !== MARKET || all.findIndex(o => o.u === MARKET) === i);
   for (const u of pub.seats) {
     if (!before.players[u]) continue;
     const mood = reaction(before.players[u], pub.players[u], before.price);
@@ -52,7 +66,12 @@ export function follow(pub) {
 
 export function release() {
   if (!waiting.length) return;
-  for (const { u, mood } of waiting) show(u, mood, MOODS[mood]);
+  for (const { u, mood } of waiting) {
+    const turn = u === MARKET && shown.get(u)?.mood === 'busy' ? shown.get(u) : null;
+    const early = turn ? BUSY_MIN - (performance.now() - turn.at) : 0;
+    if (early <= 0) { show(u, mood, MOODS[mood]); continue; }
+    setTimeout(() => { if (shown.get(u) === turn) { show(u, mood, MOODS[mood]); redraw(); } }, early);
+  }
   waiting = [];
   redraw();
 }

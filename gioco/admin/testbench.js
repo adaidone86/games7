@@ -3,7 +3,7 @@
 // Si usa al posto di Session, quindi il tavolo non sa di essere in prova.
 import * as E from '../motore/engine.js';
 import { ACTION_CARDS, MARKET_CARDS, MARKET_BY_KEY } from '../motore/cards.js';
-import { ROSTER } from '../personaggi/roster.js';
+import { KEEPERS, nameOf, ROSTER } from '../personaggi/roster.js';
 
 const { tools } = E;
 const PLAYERS = ['T1', 'T2', 'T3'];
@@ -190,6 +190,7 @@ export class TestBench {
   }
 
   edit(field, value) {
+    if (field === 'keeper') return this.change(s => { s.market.keeper = value; });
     const n = Math.floor(Number(value));
     if (!Number.isFinite(n)) return;
     const between = (min, max) => Math.min(max, Math.max(min, n));
@@ -234,23 +235,26 @@ export const ANIMATIONS = {
   dice: 'Dado', diceRival: 'Dado di un rivale', mine: 'Carta giocata da te', rival: 'Carta di un rivale', news: 'Nuova legge', turn: 'Tocca a te', cheque: 'Azione usata', chequesLost: 'Azioni perse',
   deal: 'Carte pescate', drawn: 'Un rivale pesca', discard: 'Carta scartata', shuffle: 'Mazzo rimescolato', coinsUp: 'Monete +3', coinsDown: 'Monete −2', settehUp: 'Un 7 in più', settehDown: 'Un 7 in meno',
   price: 'Prezzo che cambia', bankrupt: 'Bancarotta', win: 'Vittoria',
-  marketUp: 'Mercato felice', marketDown: 'Mercato triste', marketWorried: 'Mercato che suda',
+  marketUp: 'Mercato felice', marketDown: 'Mercato triste', marketWorried: 'Mercato che trema', marketTurn: 'Turno del Mercato', marketBankrupt: 'Bancarotta di un capitalista',
   castIdle: 'In attesa', castTurn: 'Di turno', castJoy: 'Esulta', castAnger: 'Si arrabbia', castRuin: 'Fallisce', castWin: 'Festeggia',
 };
 const fxButton = ([id, text]) => `<button class="btn small" data-act="bench" data-cmd="fx" data-fx="${id}">${text}</button>`;
-const fxButtons = cast => Object.entries(ANIMATIONS).filter(([id]) => id.startsWith('cast') === cast).map(fxButton).join('');
+const groupOf = id => (id.startsWith('cast') ? 'cast' : id.startsWith('market') || ['price', 'news'].includes(id) ? 'market' : 'player');
+const fxButtons = group => `<div class="row">${Object.entries(ANIMATIONS).filter(([id]) => groupOf(id) === group).map(fxButton).join('')}</div>`;
 
 export function benchHTML() {
   return `<div class="section-head"><h2>Banco di prova</h2>${button('exit', 'Esci dal test')}</div>
     <p class="muted">Partita finta: nulla viene salvato e nessuno la vede.</p>
+    <details open><summary>Carta e giocatore</summary>
     <div class="bench-row">
       <label class="field grow"><span>Carta da provare</span><select data-bench="card">
         <optgroup label="Carte Azione">${byName(ACTION_CARDS)}</optgroup>
         <optgroup label="Carte Mercato">${byName(MARKET_CARDS)}</optgroup></select></label>
       ${button('prepare', 'Prova questa carta', 'primary')}${button('add', 'Aggiungi al tavolo')}
     </div>
-    <p class="bench-hint" data-slot="hint" role="status"></p>
     <div class="bench-row"><span>Giochi come</span><div class="row" data-slot="players"></div></div>
+    </details>
+    <p class="bench-hint" data-slot="hint" role="status"></p>
     <details><summary>Modifica il tavolo</summary>
       <div class="bench-row">${number('coins', 'Monete', 0, 999)}${number('setteh', 'Setteh™', 0, 99)}${number('plus', 'di cui Setteh™+', 0, 99)}
         ${number('price', 'Prezzo base', 1, 7)}${number('giro', 'Giro', 1, 99)}
@@ -258,10 +262,16 @@ export function benchHTML() {
       <p class="muted">Monete e Setteh™ sono del giocatore scelto in “Giochi come”.</p>
     </details>
     <details><summary>Animazioni</summary>
-      <div class="row">${button('fxAll', 'Tutte in fila', 'primary')}${button('fxStop', 'Ferma')}${fxButtons(false)}</div>
-      <label class="field"><span>Personaggio</span><select data-bench="cast">${Object.entries(ROSTER).map(([id, c]) => `<option value="${id}">${c.m} e ${c.f}</option>`).join('')}</select></label>
-      <div class="row">${fxButtons(true)}</div>
+      <div class="row">${button('fxAll', 'Tutte in fila', 'primary')}${button('fxStop', 'Ferma')}</div>
       <p class="muted">Si vedono soltanto: il tavolo non cambia. Carta e legge sono quelle scelte in “Carta da provare”.</p>
+      <details class="group"><summary>Mercato</summary>
+      <label class="field"><span>Chi fa il Mercato</span><select data-bench="keeper">${KEEPERS.map(k => `<option value="${k}">${k === KEEPERS[0] ? 'La moneta' : nameOf(k)}</option>`).join('')}</select></label>
+      ${fxButtons('market')}</details>
+      <details class="group"><summary>Personaggi</summary>
+      <label class="field"><span>Personaggio</span><select data-bench="cast">${Object.entries(ROSTER).map(([id, c]) => `<option value="${id}">${c.m} e ${c.f}</option>`).join('')}<option value="vip">Magnate Sponge e Cavalier Krogyn</option></select></label>
+      ${fxButtons('cast')}</details>
+      <details class="group"><summary>Giocatore</summary>
+      ${fxButtons('player')}</details>
     </details>
     <div class="row">${button('undo', 'Annulla')}${button('turn', 'Dammi il turno')}${button('round', 'Prossimo giro')}${button('reset', 'Ricomincia')}</div>`;
 }
@@ -274,7 +284,7 @@ export function paintBench(el, bench, esc) {
   const slot = el.querySelector('[data-slot="players"]');
   if (slot.dataset.html !== players) { slot.dataset.html = players; slot.innerHTML = players; }
   const p = s.players[uid];
-  const values = { coins: p.coins, setteh: p.setteh, plus: p.plus, price: s.market.basePrice, giro: s.giro, die: bench.die };
+  const values = { coins: p.coins, setteh: p.setteh, plus: p.plus, price: s.market.basePrice, giro: s.giro, die: bench.die, keeper: s.market.keeper };
   for (const [field, value] of Object.entries(values)) {
     const input = el.querySelector(`[data-bench="${field}"]`);
     if (input !== document.activeElement) input.value = value;

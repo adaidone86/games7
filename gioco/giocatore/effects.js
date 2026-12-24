@@ -420,7 +420,7 @@ export function update(pub, uid, hand, draw) {
   if (now.market && now.market !== before.market) news(draw.news());
   if (now.price !== before.price) pop($('statPrice'));
   // Dopo dado e carte, altrimenti il risultato si vedrebbe in anticipo.
-  if (JSON.stringify(before.players) !== JSON.stringify(now.players)) {
+  if (now.price !== before.price || JSON.stringify(before.players) !== JSON.stringify(now.players)) {
     enqueue({ html: '', run: () => { rowChanges(before.players, now.players); moods.release(); } });
   }
   pileChanges(piles(before), piles(now), uid, draw.back);

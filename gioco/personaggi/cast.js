@@ -314,8 +314,112 @@ const DRAW = {
   if(n)p.fan(70,202,-6,n);else{p.note(40,172,-1.95,1.2);p.note(52,162,-1.72,1.2);p.note(66,158,-1.5,1.2);p.note(80,161,-1.25,1.2);}
   H(p,[70,196,1,0],'fist',{fill:K,line:W,w:1.3});});
  },
+ // I due riservati agli amministratori: hanno una versione sola.
+ vip1(p,f,n,lean){
+  if(lean)leanBody(p,'vip1');else p.part('body',()=>{
+  const T=p.blob([[62,290],[66,226],[82,178],[114,158],[142,154],[170,158],[200,178],[216,226],[220,290]],{fill:K});p.cloth(T,[66,176,130,290]);p.cloth(T,[158,184,216,290],{skip:.4});
+  p.blob([[126,130],[158,130],[162,162],[142,172],[122,162]]);
+  const S=p.blob([[118,156],[142,164],[166,156],[162,200],[142,262],[122,200]],{w:2});p.hatch(S,[144,200,170,262],.5,6);
+  p.ink([[116,156],[106,186],[122,200],[132,246]],2.4,W);p.ink([[168,156],[178,186],[162,200],[152,246]],2.4,W);[196,216,236].forEach(y=>p.dot(142,y,2.5));
+  p.blob([[142,166],[122,154],[120,178]],{fill:G,w:2.2});p.blob([[142,166],[162,154],[164,178]],{fill:G,w:2.2});p.blob(circ(142,166,5),{fill:G,w:2});
+  });
+  p.part('head',()=>{
+  p.blob([[105,66],[95,62],[92,78],[98,92],[107,92]]);p.blob([[179,66],[189,62],[192,78],[186,92],[177,92]]);p.ink([[99,70],[97,82]],1.5);p.ink([[185,70],[187,82]],1.5);
+  // viso lungo, fronte alta
+  const F=p.blob([[104,58],[107,36],[122,24],[142,21],[162,24],[177,36],[180,58],[181,84],[177,108],[165,131],[151,140],[133,140],[119,131],[107,108],[103,84]]);p.hatch(F,[166,34,182,86],1.2,4.8);
+  // barba corta: rada sulle guance, fitta su baffi e mento
+  const b=p.blob([[106,84],[112,94],[118,104],[121,116],[131,124],[142,125],[153,124],[163,116],[166,104],[172,94],[179,84],[175,107],[163,130],[150,138],[134,138],[121,130],[109,107]],{w:0});
+  p.hatch(b,[102,82,182,142],1.5,2.5,{len:5,w:1.5,skip:0});p.hatch(b,[106,98,178,142],1.15,2.5,{len:6,w:1.6,skip:0});
+  const m=p.blob([[142,102],[156,101],[166,107],[167,113],[156,108],[142,109],[128,108],[117,113],[118,107],[128,101]],{w:0});p.hatch(m,[112,98,172,116],1.4,1.8,{len:7,w:2.3,skip:0});
+  // capelli cortissimi: calotta sottile e tempie rasate
+  const l=p.blob([[100,72],[100,44],[109,38],[110,54],[107,74]],{w:0}),r=p.blob([[184,72],[184,44],[175,38],[174,54],[177,74]],{w:0});p.hatch(l,[98,36,112,76],1.4,2.2,{len:6,w:1.6,skip:0});p.hatch(r,[172,36,186,76],1.4,2.2,{len:6,w:1.6,skip:0});
+  const h=p.blob([[101,56],[101,38],[108,22],[122,11],[142,7],[162,11],[176,22],[183,38],[183,56],[178,48],[175,37],[166,31],[156,30],[147,26],[132,27],[119,30],[110,37],[106,47]],{fill:K,w:2});p.hatch(h,[100,6,184,38],-1.25,4.6,{c:W,w:1,len:7,skip:.15});
+  [[112,20],[126,11],[142,8],[158,11],[172,20]].forEach(([x,y],i)=>p.ink([[x,y+3],[x+(i-2)*1.2,y-2]],2));
+  p.part('brow-l',()=>p.ink([[107,57],[120,52.5],[137,56.5]],5.2));p.part('brow-r',()=>p.ink([[177,57],[164,52.5],[147,56.5]],5.2));
+  // occhiali grandi, tartarugati, tondi in basso e quasi dritti in alto
+  p.raw([1,-1].map(s=>`<g transform="translate(142 0) scale(${s} 1)"><path d="M4.5 70C5 61 12 57.5 21 57.5C31 57.5 38 61 38.5 70C38.5 81 31 90 21.5 90C12 90 4.5 81 4.5 70Z" fill="${W}" stroke="${K}" stroke-width="4"/><path d="M4.5 70C5 61 12 57.5 21 57.5C31 57.5 38 61 38.5 70C38.5 81 31 90 21.5 90C12 90 4.5 81 4.5 70Z" fill="none" stroke="#8a6a48" stroke-width="1.7" stroke-dasharray="6 10 4 13"/><path d="M38 64L46 66" stroke="${K}" stroke-width="5" stroke-linecap="round"/></g>`).join('')+`<path d="M137.5 68Q142 63.5 146.5 68" fill="none" stroke="${K}" stroke-width="4.6"/>`);
+  p.ink([[112,72],[121,66.5],[132,71]],2.8);p.ink([[172,72],[163,66.5],[152,71]],2.8);p.ink([[114,77],[122,79.5],[130,77]],1.3);p.ink([[170,77],[162,79.5],[154,77]],1.3);p.ink([[115,83],[122,84.5],[129,83]],1);p.ink([[169,83],[162,84.5],[155,83]],1);
+  p.part('eyes',()=>{eyes(p,[122,73],[162,73],{q:3.7});p.dot(123.4,71.6,1.2,W);p.dot(163.4,71.6,1.2,W);});
+  // naso largo in punta
+  p.ink([[138,74],[136,84],[131,90]],1.8);p.blob([[137,84],[147,84],[153,89],[156,95],[151,101],[142,102],[133,101],[128,95],[131,89]],{w:2.4});p.raw(`<path d="M137 78H147V89H137Z" fill="${W}"/>`);p.ink([[134,99],[138,97.5]],1.8);p.ink([[150,99],[146,97.5]],1.8);
+  // sorriso: si vedono solo i denti di sopra
+  p.part('mouth',()=>{p.blob([[121,109],[131,111],[142,112],[153,111],[163,109],[157,117],[142,121.5],[127,117]],{fill:K,w:1.8});p.raw(`<path d="M123.5 110.3Q142 114.5 160.5 110.3Q157 116.5 142 119.2Q127 116.5 123.5 110.3Z" fill="${W}"/>`);[130,136,142,148,154].forEach(x=>p.ink([[x,112.5],[x,117.6]],.9));p.ink([[129,122.5],[142,127],[155,122.5]],2);});grin(p,142,106,.88);grim(p,142,105,.9);
+  p.ink([[125,98],[117,103],[114,112]],2);p.ink([[159,98],[167,103],[170,112]],2);
+  steam(p,80,204,56);tears(p,112,172,98);
+  });
+  // lancia in aria la moneta del 7
+  if(lean)return p.raw('</g>');
+  p.part('arm-l',()=>{sleeve(p,[[86,200],[42,226],[50,176]],27);cuff(p,[50,176],[50,167],17);
+  p.part('cash',()=>{p.blob(circ(48,112,18),{fill:G,w:3});p.raw(`<circle cx="48" cy="112" r="12.5" fill="none" stroke="${K}" stroke-width="1.6"/><text x="48" y="119" text-anchor="middle" font-size="20" font-weight="900" font-family="Arial,sans-serif" fill="${K}">7</text>`);});
+  H(p,[50,151,1.05,-4],'pinch');});
+  p.part('arm-r',()=>{sleeve(p,[[198,200],[234,244],[204,250]],28);cuff(p,[202,250],[194,250],18);if(n){p.fan(184,250,8,n);H(p,[184,250,1.05,-8,-1],'fist');}else H(p,[180,252,1.05,-80,-1],'open');});
+ },
+ vip2(p,f,n,lean){
+  if(lean)leanBody(p,'vip2');else p.part('body',()=>{
+  const T=p.blob([[38,290],[42,220],[58,176],[100,152],[142,146],[184,152],[226,176],[242,220],[246,290]],{fill:K});p.cloth(T,[42,170,116,290]);p.cloth(T,[170,176,244,290],{skip:.4});
+  // dolcevita e giacca
+  const S=p.blob([[112,150],[142,146],[172,150],[166,206],[142,276],[118,206]],{w:2.2});for(let x=118;x<170;x+=8)p.ink([[x,156],[142+(x-142)*.7,206],[142+(x-142)*.2,262]],1.2);
+  const N=p.blob([[114,128],[170,128],[174,152],[142,162],[110,152]],{w:2.6});for(let x=118;x<170;x+=6)p.ink([[x,134],[x+(x-142)*.05,155]],1.4);
+  p.ink([[112,152],[96,186],[112,198],[134,262]],2.6,W);p.ink([[172,152],[188,186],[172,198],[150,262]],2.6,W);
+  });
+  p.part('head',()=>{
+  p.blob([[102,66],[91,60],[87,78],[92,94],[101,96]]);p.blob([[182,66],[193,60],[197,78],[192,94],[183,96]]);p.ink([[95,69],[93,84]],1.6);p.ink([[189,69],[191,84]],1.6);
+  // testa rasata, guance e mascella piene
+  const F=p.blob([[101,60],[103,33],[117,12],[142,3],[167,12],[181,33],[183,60],[188,86],[187,108],[176,130],[156,144],[142,146],[128,144],[108,130],[97,108],[96,86]]);p.hatch(F,[172,22,192,118],1.2,4.8);p.hatch(F,[112,134,172,148],.12,4,{len:10});
+  p.ink([[112,38],[117,24],[127,15]],3);
+  p.part('brow-l',()=>p.ink([[107,48],[120,45],[135,48.5]],3));p.part('brow-r',()=>p.ink([[177,48],[164,45],[149,48.5]],3));
+  // occhiali rettangolari, larghi quanto il viso
+  p.raw([1,-1].map(s=>`<g transform="translate(142 0) scale(${s} 1)"><path d="M5 55Q22 50 43 52Q43 70 38 78Q34 84 22 84Q11 84 8 78Q4 68 5 55Z" fill="${W}" stroke="${K}" stroke-width="4.4" stroke-linejoin="round"/><path d="M0 57Q5 54 22 52.5L44 52" fill="none" stroke="${K}" stroke-width="6" stroke-linecap="round"/><path d="M43 54L51 60" stroke="${K}" stroke-width="4.6" stroke-linecap="round"/></g>`).join(''));
+  p.ink([[111,67],[121,62.5],[132,66.5]],2.4);p.ink([[173,67],[163,62.5],[152,66.5]],2.4);p.ink([[113,71.5],[122,73.5],[131,71]],1.4);p.ink([[171,71.5],[162,73.5],[153,71]],1.4);
+  p.part('eyes',()=>{eyes(p,[122,68],[162,68],{q:3});p.dot(123.2,66.8,1,W);p.dot(163.2,66.8,1,W);});
+  // naso largo
+  p.ink([[137,72],[134,82],[128,89]],1.8);p.blob([[136,82],[148,82],[156,88],[159,95],[153,101],[142,103],[131,101],[125,95],[128,88]],{w:2.4});p.raw(`<path d="M136 76H148V88H136Z" fill="${W}"/>`);p.ink([[131,99],[136,97]],1.8);p.ink([[153,99],[148,97]],1.8);
+  // sorriso a labbra chiuse
+  p.part('mouth',()=>{p.blob([[119,112.5],[131,114.5],[142,115],[153,114.5],[165,112.5],[156,121],[142,124.5],[128,121]],{w:1.8});p.ink([[118,112],[130,117],[142,118],[154,117],[166,112]],2.6,K,.3);});grin(p,142,110,.85);grim(p,142,109,.88);
+  // baffi divisi al centro, con le punte in giu', e pizzetto rado
+  for(const s of [1,-1]){const q=p.blob([[3,101.5],[12,100.5],[22,102.5],[30,108],[33,115],[28,116],[19,111.5],[9,110],[3,108.5]].map(([x,y])=>[142+s*x,y]),{fill:K,w:1.4});p.hatch(q,[100,98,184,120],s*-1.15,2.9,{c:W,w:1,len:7});}
+  const g=p.blob([[129,128],[142,126.5],[155,128],[151,136],[142,142.5],[133,136]],{fill:K,w:1});p.hatch(g,[128,125,156,144],1.45,2.8,{c:W,w:1,len:7});
+  p.ink([[122,99],[112,104],[106,114]],1.7);p.ink([[162,99],[172,104],[178,114]],1.7);
+  steam(p,76,208,50);tears(p,110,174,96);
+  });
+  // si arriccia un baffo; l'altra mano tiene il bastone con il pomo del 7
+  if(lean)return p.raw('</g>');
+  p.part('arm-l',()=>{sleeve(p,[[62,200],[36,250],[76,186]],34);cuff(p,[77,184],[81,173],20);H(p,[88,152,1.15,14],'pinch');});
+  p.part('arm-r',()=>{sleeve(p,[[222,200],[258,238],[236,252]],34);cuff(p,[234,250],[225,247],20);if(n)p.fan(206,246,10,n);else p.part('cane',()=>{p.limbs([[[[200,292],[200,196]],7]],{fill:'#6b5a48',w:3});p.blob(circ(200,186,17),{fill:G,w:3.2});p.raw(`<text x="200" y="193" text-anchor="middle" font-size="20" font-weight="900" font-family="Arial,sans-serif" fill="${K}">7</text>`);});H(p,[n?206:201,242,1.15,-8,-1],'fist');});
+ },
 };
-const SEEDS = {barone: 3, rendita: 11, dividendo: 21, startup: 31, cambiale: 41, bonus: 51, plusvalenza: 61};
+// Appoggiati di spalle a una parete, a braccia conserte, col viso verso chi guarda (prima pagina).
+// Disegnato con la parete a destra, x=230; per vip2 il corpo si specchia, il volto no.
+function leanBody(p,who){
+  const right=who==='vip1',k=right?1:1.1; // il secondo è più robusto
+  p.raw(right?'<g>':`<g transform="translate(${(32+230*k).toFixed(1)} 0) scale(${-k} 1)">`);
+  p.ink([[44,420],[110,419],[180,421],[230,420]],4.4,K,.4);
+  const leg=pts=>p.limbs([[pts,42]],{fill:K,line:W,w:1.3});
+  // gamba d'appoggio, poi quella piegata col piede sulla parete
+  p.blob([[118,394],[121,417],[92,419],[62,418],[60,409],[74,402],[90,392]],{fill:K,line:W,w:1.4});p.ink([[64,414],[92,415],[118,414]],1.4,W);
+  leg([[142,292],[126,346],[106,392]]);
+  p.blob([[202,350],[212,338],[225,334],[230,342],[230,386],[220,390],[206,382]],{fill:K,line:W,w:1.4});p.ink([[225,340],[225,384]],1.4,W);
+  leg([[182,288],[146,338],[196,364]]);
+  const T=p.blob([[142,152],[120,162],[104,186],[101,236],[112,304],[160,312],[202,300],[217,250],[230,206],[228,176],[208,158],[174,148]],{fill:K,line:W,w:1.3});p.cloth(T,[100,160,136,306]);p.cloth(T,[180,170,230,304],{skip:.35});
+  if(right){
+    p.blob([[150,128],[186,128],[190,158],[166,170],[146,156]]);
+    const c=p.blob([[142,154],[164,164],[186,154],[174,206],[150,292],[138,206]],{w:2});p.hatch(c,[158,190,190,292],.5,6);[262,280].forEach(y=>p.dot(153,y,2.4));
+    p.ink([[140,154],[124,186],[138,202],[146,292]],2.4,W);p.ink([[188,154],[196,188],[180,202],[158,292]],2.4,W);
+    p.blob([[163,166],[143,154],[141,178]],{fill:G,w:2.2});p.blob([[163,166],[183,154],[185,178]],{fill:G,w:2.2});p.blob(circ(163,166,5),{fill:G,w:2});
+  }else{
+    const c=p.blob([[136,150],[164,146],[194,150],[182,206],[152,296],[136,206]],{w:2.2});for(let x=140;x<192;x+=8)p.ink([[x,156],[158+(x-164)*.6,216],[152+(x-164)*.2,284]],1.2);
+    const N=p.blob([[136,128],[192,128],[196,152],[164,164],[132,152]],{w:2.6});for(let x=140;x<192;x+=6)p.ink([[x,134],[x+(x-164)*.05,156]],1.4);
+    p.ink([[134,152],[118,186],[132,200],[148,292]],2.6,W);p.ink([[194,152],[202,186],[186,200],[158,292]],2.6,W);
+  }
+  // braccia conserte: una passa sotto, l'altra posa la mano sul braccio
+  sleeve(p,[[120,186],[98,240],[132,252],[192,240]],34);
+  sleeve(p,[[214,192],[218,244],[190,252],[142,232]],34);
+  p.limbs([[[[198,203],[211,207]],9],[[[197,212],[212,216]],9],[[[198,221],[211,225]],8.5]]);
+  cuff(p,[140,231],[130,226],20);H(p,[116,220,1.05,-68],'fist');
+  p.raw('</g>');
+  p.raw(`<g transform="translate(${right?24:-46} 0) rotate(${right?-3:3} 142 140)">`);
+}
+const SEEDS = {barone: 3, rendita: 11, dividendo: 21, startup: 31, cambiale: 41, bonus: 51, plusvalenza: 61, vip1: 77, vip2: 87};
 function circ(x,y,r){return Array.from({length:8},(_,i)=>[x+r*Math.cos(i*Math.PI/4),y+r*Math.sin(i*Math.PI/4)])}
 
 const made = new Map();
@@ -333,6 +437,12 @@ export function liveFigure(id, cards = 0) {
   if (!drawn.has(key)) drawn.set(key, figureSVG(id, cards).replace('<svg ', `<svg class="c-${id.split('-')[0]}" `));
   return drawn.get(key);
 }
+// Solo per i due riservati: appoggiati a ciò che hanno accanto (Sponge a destra, Krogyn a sinistra).
+export const leaning = id => url(`lean:${id}`, () => {
+  const p = pen(`l${id}`, SEEDS[id.split('-')[0]]);
+  DRAW[id.split('-')[0]](p, false, 0, true);
+  return p.svg('30 -6 202 430');
+});
 export function figure(id, cards = 0) {
   const key = `${id}:${Math.min(cards, MAX_FAN)}`;
   return url(key, () => figureSVG(id, cards));
@@ -351,8 +461,8 @@ const PROPS = {
   },
 };
 
-// Il Mercato in persona: una moneta con la faccia, in frac davanti alla sua banca.
-function market(mood, worried, crowned) {
+// La banca, sfondo di chi fa il Mercato.
+function bank() {
   const p = pen('m', 71);
   const roof = p.blob([[4, 72], [82, 38], [160, 6], [238, 38], [316, 72], [160, 74]], { w: 3 });
   p.hatch(roof, [160, 10, 312, 72], .4, 6, { len: 16 });
@@ -363,32 +473,82 @@ function market(mood, worried, crowned) {
     p.ink([[x + 7, 98], [x + 7, 226]], 1.4);
     p.raw(`<rect x="${x - 5}" y="84" width="34" height="9" fill="${W}" stroke="${K}" stroke-width="2.4"/>`);
   }
-  const body = p.blob([[62, 240], [68, 200], [92, 178], [130, 168], [190, 168], [228, 178], [252, 200], [258, 240]], { fill: K, line: W, w: 2 });
-  p.cloth(body, [66, 172, 128, 240]); p.cloth(body, [192, 172, 256, 240], { skip: .35 });
-  p.blob([[138, 166], [182, 166], [178, 206], [160, 240], [142, 206]], { w: 2 });
-  p.blob([[160, 178], [140, 168], [140, 190]], { fill: K, w: 1 }); p.blob([[160, 178], [180, 168], [180, 190]], { fill: K, w: 1 });
-  [204, 220].forEach(y => p.dot(160, y, 2.8));
-  const ring = (r, o) => p.blob(Array.from({ length: 16 }, (_, i) => [160 + r * Math.cos(i * Math.PI / 8), 122 + r * .98 * Math.sin(i * Math.PI / 8)]), o);
-  ring(52, { fill: G, w: 3.4 });
-  for (let i = 0; i < 40; i++) { const t = i * Math.PI / 20; p.ink([[160 + 47 * Math.cos(t), 122 + 46 * Math.sin(t)], [160 + 51 * Math.cos(t), 122 + 50 * Math.sin(t)]], 1.8); }
-  const face = ring(43, { fill: '#a9c98f', w: 2.4 });
-  p.hatch(face, [172, 90, 206, 166], 1.1, 5);
-  if (worried) { p.ink([[132, 106], [142, 99], [152, 98]], 4); p.ink([[188, 106], [178, 99], [168, 98]], 4); }
-  else { p.ink([[130, 98], [142, 97], [153, 105]], 4.6); p.ink([[190, 98], [178, 97], [167, 105]], 4.6); }
-  for (const x of [143, 177]) { p.blob([[x - 8, 114], [x, 107], [x + 8, 114], [x, 120]], { w: 1.8 }); p.dot(x + (worried ? 0 : 1), 114, 3); }
-  p.raw(`<circle cx="177" cy="114" r="13" fill="none" stroke="${K}" stroke-width="2.8"/>`); p.ink([[188, 121], [200, 146], [196, 178]], 1.6);
-  p.blob([[153, 116], [167, 116], [172, 129], [160, 134], [148, 129]], { fill: '#a9c98f', w: 2.2 });
-  if (mood === 'up') { p.blob([[134, 138], [160, 143], [186, 138], [178, 155], [160, 160], [142, 155]], { w: 2.4 }); p.ink([[139, 145], [160, 150], [181, 145]], 1.4); [148, 160, 172].forEach(x => p.ink([[x, 141], [x, 157]], 1.2)); }
-  else if (mood === 'down') { p.ink([[138, 156], [160, 142], [182, 156]], 4); }
-  else { p.ink([[140, 148], [160, 150], [182, 144]], 3.4); }
-  if (worried) [[104, 96], [98, 118], [218, 92]].forEach(([x, y]) => p.blob([[x, y - 9], [x + 5, y + 1], [x, y + 6], [x - 5, y + 1]], { w: 1.8 }));
-  if (crowned) p.blob([[126, 82], [118, 48], [140, 64], [160, 38], [180, 64], [202, 48], [194, 82], [160, 76]], { w: 3 });
-  else {
-    const hat = p.blob([[130, 72], [124, 22], [128, 17], [160, 13], [192, 17], [196, 22], [190, 72], [160, 78]], { fill: K, line: W, w: 1.6 });
-    p.cloth(hat, [126, 14, 162, 62]); p.ink([[129, 62], [160, 67], [191, 62]], 8, W, .9);
-    p.blob([[106, 74], [114, 66], [160, 76], [206, 66], [214, 74], [198, 84], [160, 89], [122, 84]], { fill: K, line: W, w: 1.6 });
-  }
   return p.svg('0 0 320 312');
+}
+
+// Il Mercato in persona: una moneta con la faccia, in frac. Diviso in parti come i Capitalisti.
+function coin(crowned) {
+  const p = pen('mk', 71);
+  const ring = (r, o) => p.blob(Array.from({ length: 16 }, (_, i) => [160 + r * Math.cos(i * Math.PI / 8), 122 + r * .98 * Math.sin(i * Math.PI / 8)]), o);
+  p.part('body', () => {
+    const body = p.blob([[62, 240], [68, 200], [92, 178], [130, 168], [190, 168], [228, 178], [252, 200], [258, 240]], { fill: K, line: W, w: 2 });
+    p.cloth(body, [66, 172, 128, 240]); p.cloth(body, [192, 172, 256, 240], { skip: .35 });
+    p.blob([[138, 166], [182, 166], [178, 206], [160, 240], [142, 206]], { w: 2 });
+    p.blob([[160, 178], [140, 168], [140, 190]], { fill: K, w: 1 }); p.blob([[160, 178], [180, 168], [180, 190]], { fill: K, w: 1 });
+    [204, 220].forEach(y => p.dot(160, y, 2.8));
+  });
+  p.part('head', () => {
+    ring(52, { fill: G, w: 3.4 });
+    for (let i = 0; i < 40; i++) { const t = i * Math.PI / 20; p.ink([[160 + 47 * Math.cos(t), 122 + 46 * Math.sin(t)], [160 + 51 * Math.cos(t), 122 + 50 * Math.sin(t)]], 1.8); }
+    const face = ring(43, { fill: '#a9c98f', w: 2.4 });
+    p.hatch(face, [172, 90, 206, 166], 1.1, 5);
+    p.part('brow-l', () => p.ink([[130, 99], [142, 97], [153, 103]], 4.6)); p.part('brow-r', () => p.ink([[190, 99], [178, 97], [167, 103]], 4.6));
+    p.part('eyes', () => { for (const x of [143, 177]) { p.blob([[x - 8, 114], [x, 107], [x + 8, 114], [x, 120]], { w: 1.8 }); p.dot(x + 1, 114, 3); } });
+    p.raw(`<circle cx="177" cy="114" r="13" fill="none" stroke="${K}" stroke-width="2.8"/>`); p.ink([[188, 121], [200, 146], [196, 178]], 1.6);
+    p.blob([[153, 116], [167, 116], [172, 129], [160, 134], [148, 129]], { fill: '#a9c98f', w: 2.2 });
+    p.part('mouth', () => p.ink([[140, 148], [160, 150], [182, 144]], 3.4));
+    grin(p, 160, 138, .92); grim(p, 160, 140, .85);
+    steam(p, 98, 222, 92); tears(p, 118, 202, 104);
+    p.part('hat', () => {
+      if (crowned) { p.blob([[126, 82], [118, 48], [140, 64], [160, 38], [180, 64], [202, 48], [194, 82], [160, 76]], { w: 3 }); return; }
+      const hat = p.blob([[130, 72], [124, 22], [128, 17], [160, 13], [192, 17], [196, 22], [190, 72], [160, 78]], { fill: K, line: W, w: 1.6 });
+      p.cloth(hat, [126, 14, 162, 62]); p.ink([[129, 62], [160, 67], [191, 62]], 8, W, .9);
+      p.blob([[106, 74], [114, 66], [160, 76], [206, 66], [214, 74], [198, 84], [160, 89], [122, 84]], { fill: K, line: W, w: 1.6 });
+    });
+  });
+  for (const s of [-1, 1]) p.part(s < 0 ? 'arm-l' : 'arm-r', () => {
+    const X = x => 160 + s * x;
+    sleeve(p, [[X(78), 198], [X(100), 230], [X(58), 222]], 24); cuff(p, [X(58), 221], [X(52), 219], 16); H(p, [X(42), 215, .95, -s * 12, s], 'fist');
+  });
+  return p.svg('0 0 320 312');
+}
+
+// Chi fa il Mercato, vivo, nello stesso riquadro della banca (320 x 312).
+const CROWN = `<path transform="translate(46 -76) scale(1.6)" d="M40 56L37 28L50 41L60 22L70 41L83 28L80 56Z" fill="${W}" stroke="${K}" stroke-width="2.4" stroke-linejoin="round"/>`;
+// Sponge alla bancarotta: un dito verso il tavolo, l'altra mano davanti alla bocca.
+function mockery(p) {
+  p.part('point', () => { sleeve(p, [[86, 200], [40, 214], [2, 182]], 27); cuff(p, [3, 183], [-7, 177], 18); H(p, [-24, 168, 1.25, -82], 'point'); }, true);
+  p.part('hush', () => { sleeve(p, [[198, 200], [240, 206], [190, 146]], 27); cuff(p, [190, 147], [181, 137], 18); H(p, [161, 122, 1.2, -72], 'open'); }, true);
+}
+export function keeperFigure(id, crowned) {
+  const key = `keeper:${id}:${crowned}`;
+  if (!drawn.has(key)) {
+    const who = id.split('-')[0];
+    let svg;
+    if (DRAW[who]) {
+      const p = pen(`k${who}`, SEEDS[who]);
+      DRAW[who](p, false, 0);
+      if (who === 'vip1') mockery(p);
+      svg = p.svg('-58 -16 400 390');
+      if (crowned) svg = svg.replace('<g class="p-brow-l">', `${CROWN}<g class="p-brow-l">`);
+    } else svg = coin(crowned);
+    drawn.set(key, svg.replace('<svg ', `<svg class="c-${DRAW[who] ? who : 'moneta'}" `));
+  }
+  return drawn.get(key);
+}
+// Il cartello di Krogyn quando qualcuno fallisce: il testo si adatta alla tavola.
+export const SHOUT = 'Neeeeeeeeeeeeeeeervooooo!!';
+export function signSVG() {
+  if (!drawn.has('sign')) {
+    const p = pen('sg', 19);
+    p.limbs([[[[207, 380], [207, 50]], 6]], { fill: '#6b5a48', w: 2.6 });
+    const b = p.blob([[4, 6], [80, 3], [160, 5], [240, 2], [316, 5], [318, 30], [315, 55], [240, 57], [160, 55], [80, 58], [5, 55], [2, 30]], { w: 4 });
+    p.hatch(b, [6, 46, 314, 57], .05, 3.4, { len: 22, w: 1 });
+    [[12, 13], [308, 12]].forEach(([x, y]) => p.dot(x, y, 2.2));
+    p.raw(`<text class="shout" x="160" y="42" text-anchor="middle" textLength="284" lengthAdjust="spacingAndGlyphs">${SHOUT}</text>`);
+    drawn.set('sign', p.svg('0 0 320 312').replace('<svg ', '<svg class="sign" '));
+  }
+  return drawn.get('sign');
 }
 
 const url = (key, draw) => {
@@ -396,4 +556,4 @@ const url = (key, draw) => {
   return made.get(key);
 };
 export const prop = name => url(`prop:${name}`, PROPS[name]);
-export const marketFace = (mood, worried, crowned) => url(`market:${mood}:${worried}:${crowned}`, () => market(mood, worried, crowned));
+export const bankImage = () => url('bank', bank);

@@ -6,7 +6,7 @@
 .cast-name { font: 800 1.25rem/1.1 var(--display); margin-bottom: 4px; }
 .sexes { display: flex; gap: 8px; margin-top: 10px; }
 .sexes .btn[aria-pressed="true"] { background: var(--ink); color: var(--sheet); }
-.cast-row { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+.cast-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 5px; }
 .cast-one { padding: 0; min-height: 44px; background: none; border: 2px solid transparent; border-radius: 6px; overflow: hidden; cursor: pointer; }
 .cast-one[aria-pressed="true"] { border-color: var(--down); }
 .cast-one:disabled { opacity: .35; cursor: not-allowed; }
@@ -104,7 +104,7 @@
 @keyframes alza-l { from { transform: rotate(-26deg) scaleY(-1); } to { transform: rotate(-50deg) scaleY(-1); } }
 @keyframes alza-r { from { transform: rotate(26deg) scaleY(-1); } to { transform: rotate(50deg) scaleY(-1); } }
 .mood-win :is(.c-rendita, .c-dividendo, .c-bonus) .p-arm-l { animation-name: alza-l; }
-.mood-win :is(.c-dividendo, .c-cambiale) .p-arm-r { animation-name: alza-r; }
+.mood-win :is(.c-dividendo, .c-cambiale, .c-vip1) .p-arm-r { animation-name: alza-r; }
 
 /* Rendita: squadra tutti con l'occhialino, si sventola indignata e alla fine sviene */
 @keyframes squadra { 0%, 45%, 100% { transform: none; } 55%, 90% { transform: rotate(-9deg) translateY(-5px); } }
@@ -204,5 +204,107 @@
 .mood-win .c-plusvalenza .p-arm-l { animation: ventaglio .2s ease-in-out infinite alternate; }
 .mood-win .c-plusvalenza .p-arm-r { animation: scuote .3s ease-in-out infinite alternate; }
 
-@media (prefers-reduced-motion: reduce) { .live * { animation: none !important; } }
+/* i due riservati: uno lancia la moneta, l'altro si arriccia il baffo e batte il bastone */
+.live .c-vip1 { --testa: 142px 138px; --sx: 86px 200px; --dx: 198px 200px; }
+.live .c-vip2 { --testa: 142px 142px; --sx: 62px 200px; --dx: 222px 200px; }
+@keyframes testa-o-croce { 0%, 30%, 100% { transform: none; } 62% { transform: translateY(-58px) rotateX(540deg); } 92% { transform: rotateX(1080deg); } }
+@keyframes arriccia { from { transform: none; } to { transform: translate(-3px, -4px) rotate(-4deg); } }
+@keyframes bastone { 0%, 40%, 100% { transform: none; } 70% { transform: translateY(-24px); } }
+.turn .c-vip1 .p-cash { animation: testa-o-croce 1.8s ease-in-out var(--clock, 0s) infinite; }
+.mood-joy .c-vip1 .p-cash { animation: testa-o-croce 1s ease-in-out var(--since, 0s) 2 both; }
+:is(.mood-joy, .mood-anger) .c-vip1 .p-arm-l { animation: arriccia .2s ease-in-out var(--since, 0s) 10 alternate both; }
+.mood-ruin .c-vip1 .p-cash { animation: cade 2.1s ease-in var(--since, 0s) both; }
+.mood-win .c-vip1 .p-cash { animation: testa-o-croce 1.12s ease-in-out infinite; }
+.mood-win .c-vip1 .p-arm-l { animation: pistone .28s ease-in-out infinite alternate; }
+.turn .c-vip2 .p-arm-l { animation: arriccia .45s ease-in-out var(--clock, 0s) infinite alternate; }
+.turn .c-vip2 .p-arm-r { animation: none; }
+.mood-joy .live .c-vip2 { animation: ridacchia .14s ease-in-out var(--since, 0s) 14 alternate both; }
+.mood-joy .c-vip2 .p-head { animation: annuisce .5s ease-in-out var(--since, 0s) 4 alternate both; }
+:is(.mood-joy, .mood-anger) .c-vip2 .p-arm-l { animation: arriccia .16s ease-in-out var(--since, 0s) 12 alternate both; }
+.mood-joy .c-vip2 .p-arm-r { animation: bastone 1s ease-in var(--since, 0s) 2 both; }
+.mood-anger .c-vip2 .p-arm-r { animation: bastone .35s ease-in var(--since, 0s) 6 both; }
+.mood-ruin .live .c-vip2 { animation-name: sviene; }
+.mood-win .c-vip2 .p-arm-l { animation: arriccia .28s ease-in-out infinite alternate; }
+.mood-win .c-vip2 .p-arm-r { animation: bastone .56s ease-in infinite; }
+
+/* ---- chi fa il Mercato, dietro il banco. La faccia segue il prezzo, il resto le reazioni ---- */
+.live .c-moneta { --testa: 160px 172px; --sx: 82px 200px; --dx: 238px 200px; }
+.live .c-moneta .p-body { transform-origin: 160px 240px; }
+.live .c-moneta .p-hat { transform-origin: 160px 76px; }
+.stall .live svg { transform-origin: 50% 75%; }
+:is(.trend-up, .mood-joy, .mood-sign, .mood-mock) .keeper .p-grin, :is(.trend-down, .worried, .mood-anger) .keeper .p-grim { display: inline; }
+:is(.trend-up, .trend-down, .worried, .mood-joy, .mood-anger, .mood-sign, .mood-mock) .keeper .p-mouth { display: none; }
+.mood-anger .keeper .p-grin, :is(.mood-joy, .mood-sign, .mood-mock) .keeper .p-grim { display: none; }
+/* paura: trema, si guarda intorno e suda a goccioloni */
+.worried:not([class*="mood-"]) .live svg { animation: trema .16s linear infinite; }
+.worried:not([class*="mood-"]) .keeper .p-head.p-head { animation: spavento 1.6s ease-in-out var(--clock, 0s) infinite; }
+.worried:not([class*="mood-"]) .keeper .p-hat.p-hat { animation: none; }
+.worried .drop { animation: goccia 1s ease-in calc(var(--clock, 0s) + var(--wait)) infinite backwards; }
+@keyframes spavento { 0%, 40%, 100% { transform: translate(-7px, 4px) rotate(-6deg); } 50%, 90% { transform: translate(7px, 4px) rotate(6deg); } }
+@keyframes goccia { 0% { transform: scale(.2); opacity: 0; } 20% { transform: none; opacity: 1; } 75% { opacity: 1; } 100% { transform: translate(26px, 74px); opacity: 0; } }
+.worried .keeper .p-brow-l { transform: translateY(-4px) rotate(-26deg); }
+.worried .keeper .p-brow-r { transform: translateY(-4px) rotate(26deg); }
+.stall.mood-joy .live svg { animation-name: saltino; }
+@keyframes saltino { 0%, 52%, 100% { transform: none; } 28% { transform: translateY(-6%); } 76% { transform: translateY(-4%); } }
+/* da fermo: la moneta gira su se stessa e saluta col cilindro, Sponge fa testa o croce, Krogyn si cura il baffo */
+@keyframes piroetta { 0%, 30%, 100% { transform: none; } 34%, 40% { transform: rotate(-7deg); } 46%, 52% { transform: rotate(7deg); } 58%, 80% { transform: none; } 90% { transform: rotateY(360deg); } 90.01% { transform: none; } }
+@keyframes scappellata { 0%, 8%, 24%, 100% { transform: none; } 12%, 19% { transform: translate(10px, -20px) rotate(16deg); } }
+@keyframes tamburo { 0%, 60%, 72%, 84%, 100% { transform: none; } 66%, 78% { transform: rotate(9deg); } }
+@keyframes lancio { 0%, 55%, 100% { transform: none; } 72% { transform: translateY(-64px) rotateX(720deg); } 86% { transform: rotateX(1440deg); } 86.01% { transform: none; } }
+@keyframes baffo { 0%, 50%, 100% { transform: none; } 56%, 68%, 80% { transform: translate(-3px, -5px) rotate(-5deg); } 62%, 74%, 86% { transform: none; } }
+@keyframes tocchi { 0%, 12%, 24%, 100% { transform: none; } 8%, 20% { transform: translateY(-16px); } }
+:where(.keeper) .c-moneta .p-head { transform-origin: 160px 122px; animation: piroetta 13s ease-in-out var(--clock, 0s) infinite; }
+:where(.keeper) .c-moneta .p-hat { animation: scappellata 13s ease-in-out var(--clock, 0s) infinite; }
+:where(.keeper) .c-moneta .p-arm-r { animation: tamburo 6s ease-in-out var(--clock, 0s) infinite; }
+:where(.keeper) .c-vip1 .p-cash { animation: lancio 6s ease-in-out var(--clock, 0s) infinite; }
+:where(.keeper) .c-vip2 .p-arm-l { animation: baffo 7s ease-in-out var(--clock, 0s) infinite; }
+:where(.keeper) .c-vip2 .p-arm-r { animation: tocchi 7s ease-in-out var(--clock, 0s) infinite; }
+/* il suo turno */
+.stall.turn:not([class*="mood-"]) .live svg { animation: affari .7s ease-in-out var(--clock, 0s) infinite alternate; }
+@keyframes affari { from { transform: scale(1.04); } to { transform: translateY(-4%) scale(1.13); } }
+.stall.turn:not([class*="mood-"], .worried) .keeper .p-head { animation: avido 1.4s ease-in-out var(--clock, 0s) infinite alternate; }
+@keyframes avido { from { transform: translateX(-7px) rotate(-9deg); } to { transform: translateX(7px) rotate(9deg); } }
+.turn .c-moneta .p-arm-l { animation: strofina-l .28s ease-in-out var(--clock, 0s) infinite alternate; }
+.turn .c-moneta .p-arm-r { animation: strofina-r .28s ease-in-out var(--clock, 0s) infinite alternate; }
+@keyframes strofina-l { from { transform: translate(4px, -8px); } to { transform: translate(24px, -20px); } }
+@keyframes strofina-r { from { transform: translate(-24px, -8px); } to { transform: translate(-4px, -20px); } }
+.stall.turn .c-vip1 .p-arm-r { animation: pugno-r .7s ease-in-out var(--clock, 0s) infinite; }
+.tax { transform-box: fill-box; transform-origin: center; animation: incassa 1.2s ease-in calc(var(--clock, 0s) + var(--wait)) infinite backwards; }
+@keyframes incassa { 0% { transform: translate(-300px, -40px); opacity: 0; } 12% { opacity: 1; } 50% { transform: translate(-130px, -150px) rotate(-180deg); } 92% { opacity: 1; } 100% { transform: none; opacity: 0; } }
+.income { overflow: visible; }
+.stall.turn .c-vip2 .p-arm-r { animation: bastone .7s ease-in var(--clock, 0s) infinite; }
+/* prezzo su: festa; prezzo giù: pugni sul banco */
+.mood-joy .c-moneta .p-head { animation: ride .32s ease-in-out var(--since, 0s) 6 alternate both; }
+.mood-joy .c-moneta .p-hat { animation: cappello 2s ease-out var(--since, 0s) both; }
+.mood-joy .c-moneta .p-arm-l { animation: pugno-l .5s ease-in-out var(--since, 0s) 4 both; }
+.mood-joy .c-moneta .p-arm-r { animation: pugno-r .5s ease-in-out var(--since, 0s) 4 both; }
+.mood-anger .c-moneta .p-head { animation: none; transform: translateY(4px) scale(1.05); }
+.mood-anger .c-moneta .p-hat { animation: none; }
+.mood-anger .c-moneta .p-arm-l { animation: batte-l .7s ease-in var(--since, 0s) 3 both; }
+.mood-anger .c-moneta .p-arm-r { animation: batte-r .7s ease-in var(--since, 0s) 3 both; }
+.mood-joy .c-moneta .p-steam, .mood-anger .c-moneta .p-steam { transform-origin: 160px 92px; }
+/* bancarotta: la derisione. Krogyn sghignazza sotto il cartello, Sponge indica chi ha perso e ride dietro la mano */
+.mood-sign .sign { animation: cartello 4.8s ease-out var(--since, 0s) both; transform-origin: 62% 100%; }
+@keyframes cartello { 0%, 100% { transform: translateY(100%); } 9% { transform: translateY(-27%) rotate(-2deg); } 13%, 90% { transform: translateY(-21%); } 20%, 36%, 52%, 68%, 84% { transform: translateY(-21%) rotate(-1.4deg); } 28%, 44%, 60%, 76% { transform: translateY(-21%) rotate(1.4deg); } }
+.mood-mock .live svg { animation: sghignazza .22s ease-in-out var(--since, 0s) 22 alternate both; }
+.mood-sign .live svg { animation: saltino .14s ease-in-out var(--since, 0s) 34 alternate both; }
+@keyframes sghignazza { from { transform: none; } to { transform: translateY(2.2%) scale(1.01, .985); } }
+.mood-mock .keeper .p-eyes, .mood-joy .keeper .c-vip2 .p-eyes { animation: none; transform: scaleY(.35); }
+:is(.mood-sign, .mood-mock) :is(.p-brow-l, .p-brow-r) { transform: translateY(-6px); }
+.mood-sign .keeper .p-head { animation: annuisce .5s ease-in-out var(--since, 0s) 10 alternate both; }
+.mood-sign .keeper .p-arm-l { animation: arriccia .16s ease-in-out var(--since, 0s) 30 alternate both; }
+/* Krogyn felice: la risata a testa indietro, col bastone e senza cartello */
+.stall.mood-joy .live .c-vip2 { animation: sghignazza .2s ease-in-out var(--since, 0s) 10 alternate both; }
+.mood-joy .keeper .c-vip2 .p-head { animation: ghigno .4s ease-in-out var(--since, 0s) 5 alternate both; }
+.mood-joy .keeper .c-vip2 .p-arm-l { animation: none; }
+@keyframes ghigno { from { transform: translateY(2px) rotate(-7deg); } to { transform: translateY(-3px) rotate(6deg); } }
+.mood-sign .keeper .p-arm-r { animation: none; }
+.mood-sign .p-cane { display: none; }
+.mood-mock .keeper .p-head { animation: none; transform: rotate(-4deg); }
+.mood-mock .keeper :is(.p-arm-l, .p-arm-r) { display: none; }
+.mood-mock .p-point { display: inline; transform-origin: 86px 200px; animation: indica .5s ease-in-out var(--since, 0s) 10 alternate both; }
+.mood-mock .p-hush { display: inline; }
+@keyframes indica { from { transform: translateX(6px) rotate(-1deg); } to { transform: translateX(-7px) rotate(4deg); } }
+
+@media (prefers-reduced-motion: reduce) { .income { display: none !important; } .worried .drop { animation: none; } .live * { animation: none !important; } }
 }

@@ -217,8 +217,57 @@ test('ogni personaggio ha le parti che servono alle animazioni', async () => {
   }
 });
 
+test('i personaggi riservati: si scelgono, non capitano mai per caso', async () => {
+  const { FIGURES, VIPS, freeFigure, nameOf, mottoOf } = await import('../gioco/personaggi/roster.js');
+  const { liveFigure } = await import('../gioco/personaggi/cast.js');
+  assert.equal(VIPS.length, 2);
+  for (const id of VIPS) {
+    assert.ok(nameOf(id) && mottoOf(id) && !FIGURES.includes(id));
+    assert.equal(freeFigure([], id), id);
+    assert.ok(FIGURES.includes(freeFigure([id], id)), 'se è preso ne tocca uno normale');
+    for (const n of [0, 3]) {
+      const svg = liveFigure(id, n);
+      assert.ok(!/NaN|undefined/.test(svg));
+      for (const part of ['body', 'head', 'arm-l', 'arm-r', 'brow-l', 'brow-r', 'steam', 'tears', 'grin', 'grim', 'mouth']) assert.ok(svg.includes(`class="p-${part}"`), `${id}: manca ${part}`);
+      assert.equal(svg.split('<g').length, svg.split('</g>').length);
+    }
+  }
+});
+
 test('ogni carta ha il suo disegno', async () => {
   const { existsSync } = await import('node:fs');
   const { ACTION_CARDS, MARKET_CARDS } = await import('../gioco/motore/cards.js');
   for (const { key } of [...ACTION_CARDS, ...MARKET_CARDS]) for (const f of [`gioco/carte/${key}.webp`, `gioco/carte/originali/${key}.webp`]) assert.ok(existsSync(new URL(`../${f}`, import.meta.url)), `manca ${f}`);
+});
+
+test('il Mercato: lo fa uno dei tre, mai chi è già al tavolo', async () => {
+  const E = await import('../gioco/motore/engine.js');
+  const { KEEPERS } = await import('../gioco/personaggi/roster.js');
+  const { SHOUT } = await import('../gioco/personaggi/cast.js');
+  const { marketHTML, followPrice } = await import('../gioco/tavolo/tycoon.js');
+  const seen = figure => {
+    const out = new Set();
+    for (let i = 0; i < 120; i++) {
+      const s = E.createGame('a', 'Anna', 'ABCDE', figure);
+      E.apply(s, 'b', 'join', { name: 'Bruno', figure: 'bonus-m' });
+      E.apply(s, 'a', 'start');
+      out.add(E.projectPublic(s).market.keeper);
+    }
+    return [...out].sort();
+  };
+  assert.deepEqual(seen('barone-m'), [...KEEPERS].sort());
+  assert.deepEqual(seen('vip2-m'), ['moneta', 'vip1-m']);
+  assert.deepEqual(seen('vip1-m'), ['moneta', 'vip2-m']);
+
+  const s = E.createGame('a', 'Anna', 'ABCDE', 'barone-m');
+  E.apply(s, 'b', 'join', { name: 'Bruno', figure: 'bonus-m' });
+  E.apply(s, 'a', 'start');
+  const pub = E.projectPublic(s);
+  followPrice(pub);
+  for (const keeper of [...KEEPERS, undefined]) for (const superUid of [null, 'a']) for (const preview of [undefined, 'up', 'down', 'worried', 'turn']) {
+    const html = marketHTML({ ...pub, superUid, market: { ...pub.market, keeper, price: 4 } }, preview);
+    assert.ok(!/NaN|undefined/.test(html), `${keeper} ${preview}`);
+    assert.equal(html.includes(SHOUT), keeper === 'vip2-m');
+    for (const part of ['body', 'head', 'arm-l', 'arm-r', 'grin', 'grim', 'mouth', 'steam', 'tears']) assert.ok(html.includes(`class="p-${part}"`), `${keeper}: manca ${part}`);
+  }
 });

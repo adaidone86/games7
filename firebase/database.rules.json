@@ -140,7 +140,7 @@
               ".validate": "newData.isString() && newData.val().length <= 20"
             },
             "params": {
-              ".validate": "newData.isString() && newData.val().length <= 500"
+              ".validate": "newData.isString() && newData.val().length <= 500 && (!newData.val().contains('\"figure\":\"vip') || root.child('roles/' + auth.uid).val() === 'admin')"
             },
             "at": {
               ".validate": "newData.val() === now"

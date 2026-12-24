@@ -81,6 +81,8 @@ input[type=checkbox] { min-height: 0; width: 20px; height: 20px; }
 .bench summary { cursor: pointer; font-weight: 600; min-height: 32px; }
 .bench details .row { padding-top: 8px; }
 .bench details .muted { margin-top: 8px; }
+.bench details .bench-row + .bench-row { margin-top: 12px; }
+.bench .group { margin: 8px 0 0 14px; }
 .testing .countdown, .testing .bar, .testing .admin-btn { display: none; }
 
 .front.top { justify-content: flex-start; }

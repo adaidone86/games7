@@ -135,10 +135,14 @@ html[data-holds="sinistra"] .hands.following:not(.holding) .gioca { transform: t
 .quote-now .arrow { font-size: 20px; }
 .market-text { text-align: center; }
 .market-text :is(h3, p) { margin: 0; }
-@media (prefers-reduced-motion: no-preference) {
-  .tycoon { animation: respiro 3.6s ease-in-out infinite; }
-  @keyframes respiro { 50% { transform: translateY(2.5px); } }
-}
+.stall { display: grid; justify-items: center; width: 100%; clip-path: inset(-40% -40% 0); }
+.stall > * { grid-area: 1 / 1; min-width: 0; }
+.fear { color: var(--down); font-weight: 700; }
+.stall > svg:last-child { position: relative; z-index: 1; } /* il banco sta davanti a chi vende */
+.keeper { display: grid; justify-items: center; width: 100%; }
+.sign { display: none !important; }
+.mood-sign .sign { display: block !important; }
+.shout { font: 900 36px/1 var(--display); fill: var(--down); }
 
 /* il dado tirato dalla mano: la presa è al centro del dado */
 .play.throw .big-die { position: relative; z-index: 1; }
@@ -349,6 +353,8 @@ html[data-holds="sinistra"] .loot { left: auto; right: 2.8%; }
   #game:not(.testing) .bank svg, .testing .bank svg { height: 92px; max-height: none; width: auto; }
   #game.screen .bank { align-self: end; }
   .market-text { display: none; }
+  .stall { clip-path: inset(-120% -160% 0); }
+  .stall .sign { scale: 1.75; transform-origin: 78% 100%; }
   #seats { grid-area: 1 / 2 / 3 / 3; }
   .tabletop { grid-area: 3 / 2 / -1 / 3; }
   .board { --out: 5px; --gap: 4px; }
