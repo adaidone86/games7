@@ -8,11 +8,12 @@ import { showCard } from './giocatore/cardview.js';
 import { demoCheques, resetCheques, updateCheques } from './tavolo/cheques.js';
 import { logEntry } from './admin/activity.js';
 import { holds, setHolds, paintHolds } from './giocatore/holds.js';
+import { art, setDeck, swapDeck, paintDeck } from './carte/deck.js';
 import { followPrice, marketHTML } from './tavolo/tycoon.js';
 import { lootHTML } from './tavolo/loot.js';
-import { seatsHTML } from './tavolo/seats.js';
+import { seatsHTML, dieNumbers, numbersHTML } from './tavolo/seats.js';
 import { pilesHTML, backHTML } from './tavolo/piles.js';
-import { figure, liveFigure, marketFace } from './personaggi/cast.js';
+import { figure, liveFigure } from './personaggi/cast.js';
 import * as moods from './personaggi/moods.js';
 import { FIGURES, figureOf, nameOf } from './personaggi/roster.js';
 import { characterOf } from './bot/characters.js';
@@ -136,7 +137,6 @@ const FAMILIES = {
 };
 const familyOf = k => Object.keys(FAMILIES).find(f => FAMILIES[f].includes(k)) || 'mercato';
 
-// `data-key` permette di dare a una singola carta un disegno suo: .card[data-key="querela"] { --art: url(…) }
 function cardHTML(kind, k, { cls = '', id = '', i = 0 } = {}) {
   const def = kind === 'action' ? ACTION[k] : MARKET[k];
   if (!def) return '';
@@ -144,12 +144,12 @@ function cardHTML(kind, k, { cls = '', id = '', i = 0 } = {}) {
   const label = kind === 'action' ? FAMILIES[family][0] : 'Legge';
   const notes = [label, def.outOfTurn && '⚡', def.draws && '+1 carta', def.auto && 'automatica'].filter(Boolean).join(' · ');
   const tag = id ? 'button' : 'div';
-  return `<${tag} class="card ${family} ${cls}" data-key="${k}" ${id ? `style="--i:${i}" data-card="${esc(id)}" aria-pressed="${cls.includes('selected')}"` : ''}>
+  return `<${tag} class="card ${family} ${cls}" data-key="${k}" style="${art(k)};--i:${i}" ${id ? `data-card="${esc(id)}" aria-pressed="${cls.includes('selected')}"` : ''}>
     <span class="cname">${esc(def.name)}</span><span class="ctext">${esc(def.text)}</span><span class="cfoot">${notes}</span></${tag}>`;
 }
 
 // La carta Mercato in grande: un foglio orizzontale, come quando viene annunciata.
-const lawHTML = k => `<div class="newspaper"><p class="masthead-line">SETTEH™ · Ultim'ora dal Mercato</p><h2>${esc(MARKET[k].name)}</h2><p>${esc(MARKET[k].text)}</p></div>`;
+const lawHTML = k => `<div class="newspaper" style="${art(k)}"><i class="law-art" aria-hidden="true"></i><p class="masthead-line">SETTEH™ · Ultim'ora dal Mercato</p><h2>${esc(MARKET[k].name)}</h2><p>${esc(MARKET[k].text)}</p></div>`;
 
 // La raccolta: tutte le carte del gioco, per tutti. Con un tocco si aprono in grande.
 function renderGallery() {
@@ -168,7 +168,7 @@ function renderGallery() {
 function groundCard({ id, key: k }, who) {
   const def = ACTION[k];
   const title = esc(`${who} ${def.name}`);
-  return `<button type="button" class="card ${familyOf(k)}" data-act="viewCard" data-kind="action" data-key="${k}" data-name="${esc(def.name)}" data-ground="${esc(id)}" aria-label="${title}. Leggi la carta" title="${title}. Tocca per leggerla"><span class="cname">${esc(def.name)}</span></button>`;
+  return `<button type="button" class="card ${familyOf(k)}" style="${art(k)}" data-act="viewCard" data-kind="action" data-key="${k}" data-name="${esc(def.name)}" data-ground="${esc(id)}" aria-label="${title}. Leggi la carta" title="${title}. Tocca per leggerla"><span class="cname">${esc(def.name)}</span></button>`;
 }
 
 // ------------------------------------------------------------------ render
@@ -522,6 +522,7 @@ function renderGame() {
     die.classList.remove('rolled'); void die.offsetWidth; die.classList.add('rolled');
   }
 
+  $('players').style.setProperty('--n', pub.seats.length);
   patch($('players'), JSON.stringify([uid, pub.players, pub.turn.uid, pub.seats]), renderPlayers);
   patch($('marketCard'), String(pub.market.active), renderHeadline);
   moods.follow(pub);
@@ -573,23 +574,24 @@ function sevens(p) {
 }
 
 function renderPlayers() {
+  const numbers = dieNumbers(pub);
   const rows = pub.seats.map(u => {
     const p = pub.players[u];
     const f = p.front || {};
     const tags = [];
     if (p.role === 'super') tags.push('<span class="seal">S.U.P.e.R. Mercato</span>');
-    if (p.left) tags.push('<span class="bad">Ha lasciato la partita</span>');
-    else if (p.bankrupt) tags.push('<span class="bad">Bancarotta</span>');
-    if (f.querela) tags.push(`<span class="bad">Querela di ${esc(pname(f.querela.by))}: non compra</span>`);
-    if (f.denuncia) tags.push(`<span class="bad">Denuncia di ${esc(pname(f.denuncia.by))}: non vende</span>`);
-    if (f.paradiso) tags.push('<span class="good">Paradiso Fiscale</span>');
-    if (f.capro) tags.push('<span class="good">Capro Espiatorio</span>');
-    if (f.massetteria) tags.push(`<span class="seal">MasSETTEria: ${coins(f.massetteria.coins)}, ancora ${f.massetteria.left} turni</span>`);
+    if (p.left) tags.push('<span data-icon="🚪" data-short="Uscito" class="bad">Ha lasciato la partita</span>');
+    else if (p.bankrupt) tags.push('<span data-icon="💥" data-short="Bancarotta" class="bad">Bancarotta</span>');
+    if (f.querela) tags.push(`<span data-icon="⚖️" data-short="Non compra" class="bad">Querela di ${esc(pname(f.querela.by))}: non compra</span>`);
+    if (f.denuncia) tags.push(`<span data-icon="⚖️" data-short="Non vende" class="bad">Denuncia di ${esc(pname(f.denuncia.by))}: non vende</span>`);
+    if (f.paradiso) tags.push('<span data-icon="🏝️" data-short="Paradiso" class="good">Paradiso Fiscale</span>');
+    if (f.capro) tags.push('<span data-icon="🐐" data-short="Capro" class="good">Capro Espiatorio</span>');
+    if (f.massetteria) tags.push(`<span data-icon="🔺" data-short="MasSETTEria ${f.massetteria.coins}" class="seal">MasSETTEria: ${coins(f.massetteria.coins)}, ancora ${f.massetteria.left} turni</span>`);
     const isCap = p.role === 'cap';
-    return `<div class="prow ${pub.turn.uid === u ? 'turn' : ''} ${u === uid ? 'me' : ''} ${p.bankrupt ? 'bankrupt' : ''}" data-uid="${esc(u)}">
+    return `<div class="prow ${pub.turn.uid === u ? 'turn' : ''} ${u === uid ? 'me' : ''} ${p.bankrupt ? 'bankrupt' : ''} ${isCap ? '' : 'super'}" data-uid="${esc(u)}">
       <span class="pname">${face(u)}${esc(p.name)}</span><span class="coins">${isCap ? p.coins : '∞'}</span>
-      ${isCap ? sevens(p) : '<span></span>'}<span>${isCap ? p.handCount : ''}</span>
-      ${tags.length ? `<div class="tags">${tags.join('')}</div>` : ''}</div>`;
+      ${isCap ? sevens(p) : '<span></span>'}<span${isCap ? ` title="Carte in mano">${p.handCount}` : '>'}</span>
+      ${tags.length ? `<div class="tags">${tags.join('')}</div>` : ''}${numbersHTML(numbers[u])}</div>`;
   });
   return rows.join('');
 }
@@ -1018,6 +1020,8 @@ const HANDLERS = {
     return guarded(async () => { await session.send('figure', { figure: id }); setFigure(id); });
   },
   holds: el => setHolds(el.dataset.holds),
+  deck: el => setDeck(el.dataset.deck),
+  swapDeck,
   swapHands: () => { setHolds(holds() === 'destra' ? 'sinistra' : 'destra'); effects.placeHands(); },
   deckInfo: el => el.dataset.kind === 'action' && myDraw() ? act('draw') : toast(el.dataset.kind === 'action' ? 'Peschi da qui alla fine del tuo turno, fino ad avere 3 carte.' : 'Le leggi escono a inizio giro o con le carte che ne girano una.'),
   viewCard: el => showCard(el.dataset.kind === 'market' ? lawHTML(el.dataset.key) : cardHTML('action', el.dataset.key), el.dataset.name || el.textContent, el),
@@ -1123,13 +1127,11 @@ document.addEventListener('click', keepAwake);
 // ------------------------------------------------------------------ avvio
 
 // Personaggi che servono allo stile: uno per famiglia di carte, e la compagnia nella prima pagina.
-const ART = { guadagno: 'bonus-f', attacco: 'cambiale-m', mercato: 'barone-m', furbata: 'plusvalenza-f' };
-for (const [family, id] of Object.entries(ART)) document.documentElement.style.setProperty(`--art-${family}`, `url(${figure(id)})`);
-document.documentElement.style.setProperty('--art-legge', `url(${marketFace('flat', false, false)})`);
 document.querySelectorAll('.troupe').forEach(el => {
   el.innerHTML = ['startup-m', 'plusvalenza-f', 'barone-m', 'rendita-f'].map(id => `<img src="${figure(id)}" alt="">`).join('');
 });
 paintHolds();
+paintDeck();
 const linked = (new URLSearchParams(location.search).get('g') || '').toUpperCase();
 if (CODE.test(linked)) {
   $('codeInput').value = linked;

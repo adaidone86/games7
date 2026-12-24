@@ -1,7 +1,7 @@
 // Gli avversari seduti dietro il tavolo, ognuno con il personaggio che ha scelto.
 // Si vedono come li vede chi gioca: il primo a sinistra è il Capitalista alla sua sinistra.
 // Le sedie sono sei: restano vuote quelle di chi manca, è uscito o è in bancarotta.
-import { MAX_PLAYERS } from '../motore/engine.js';
+import { MAX_PLAYERS, tools } from '../motore/engine.js';
 import { liveFigure, prop } from '../personaggi/cast.js';
 import { moodOf, timing } from '../personaggi/moods.js';
 import { figureOf } from '../personaggi/roster.js';
@@ -17,6 +17,18 @@ function sitting(pub, u) {
   const cards = pub.status === 'lobby' ? 0 : pub.players[u].handCount;
   return `<div class="figure live">${liveFigure(figureOf(pub, u), cards)}</div>`;
 }
+
+// Con quali facce del dado viene scelto ognuno: si conta in senso orario da chi gioca (1 = lui).
+// Con meno di sette Capitalisti si ricomincia da capo, quindi qualcuno ha più numeri.
+export function dieNumbers(pub) {
+  const caps = pub.status === 'playing' ? pub.seats.filter(u => pub.players[u].role === 'cap' && !pub.players[u].bankrupt) : [];
+  const first = caps.indexOf(pub.turn.uid);
+  const numbers = {};
+  if (first < 0) return numbers; // è il turno del Mercato
+  for (let v = 0; v < tools.DIE; v++) (numbers[caps[(first + v) % caps.length]] ??= []).push(v + 1);
+  return numbers;
+}
+export const numbersHTML = list => (list ? `<span class="nums" title="Numeri del dado: contando da chi gioca, in senso orario" aria-label="Dado: ${list.join(', ')}">${list.join('·')}</span>` : '');
 
 export function seatsHTML(pub, uid) {
   const mine = Math.max(0, pub.seats.indexOf(uid));

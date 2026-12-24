@@ -216,3 +216,9 @@ test('ogni personaggio ha le parti che servono alle animazioni', async () => {
     assert.equal(svg.split('<g').length, svg.split('</g>').length, id);
   }
 });
+
+test('ogni carta ha il suo disegno', async () => {
+  const { existsSync } = await import('node:fs');
+  const { ACTION_CARDS, MARKET_CARDS } = await import('../gioco/motore/cards.js');
+  for (const { key } of [...ACTION_CARDS, ...MARKET_CARDS]) for (const f of [`gioco/carte/${key}.webp`, `gioco/carte/originali/${key}.webp`]) assert.ok(existsSync(new URL(`../${f}`, import.meta.url)), `manca ${f}`);
+});

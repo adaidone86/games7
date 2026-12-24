@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- la moneta del 7 con il cilindro: il bordo chiaro la stacca anche dalle schede scure -->
+  <g stroke="#fffdf6" stroke-width="5" stroke-linejoin="round" fill="#fffdf6">
+    <circle cx="32" cy="37" r="24.500"/><path d="M15 3L49 2.500L47.500 14L61 14L60 21L4 22L3.500 15L16.500 15Z"/>
+  </g>
+  <circle cx="32" cy="37" r="23" fill="#9cc77d" stroke="#17130f" stroke-width="4"/>
+  <path d="M16.500 25.500L48 24.500L48.500 32L36 57L25.500 57L37 33.500L17 34.500Z" fill="#17130f"/>
+  <path d="M15 3L49 2.500L47.500 14L61 14L60 21L4 22L3.500 15L16.500 15Z" fill="#17130f"/>
+  <path d="M16.300 9.500L48.200 9L47.600 13.500L16.700 14Z" fill="#9cc77d"/>
+</svg>

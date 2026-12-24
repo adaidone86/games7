@@ -99,15 +99,15 @@ input, select { background: #fff; border: 2px solid var(--ink); border-radius: 4
 .state.waiting, .bench .todo { background: var(--sun); color: var(--ink); }
 .card-detail .btn[aria-expanded="true"] { background: var(--ink); color: var(--sheet); }
 
-/* carte: ogni famiglia ha il suo personaggio */
+/* carte: il disegno (--art) lo dà app.js, il colore la famiglia */
 .card, .card.selected, .card.clickable:hover { border: 0; border-radius: 9px; box-shadow: inset 0 0 0 3px var(--ink), 3px 4px 0 rgb(23 19 15 / .32); }
 .card { --fam: var(--ink); padding: 3px 3px 5px; }
-.card.guadagno { --fam: #8fb573; --on: var(--ink); --art: var(--art-guadagno); }
-.card.attacco { --fam: #b23a26; --art: var(--art-attacco); }
-.card.mercato { --fam: #17130f; --art: var(--art-mercato); }
-.card.furbata { --fam: #e8d9a8; --on: var(--ink); --art: var(--art-furbata); }
-.card.legge { --fam: #17130f; --art: var(--art-legge); }
-.card::before { content: ''; flex: 1 1 0; min-height: 34px; margin: 6px 6px 0; opacity: 1; background: var(--art) 50% 100% / contain no-repeat; border-bottom: 2.5px solid var(--ink); }
+.card.guadagno { --fam: #8fb573; --on: var(--ink); }
+.card.attacco { --fam: #b23a26; }
+.card.mercato { --fam: #17130f; }
+.card.furbata { --fam: #e8d9a8; --on: var(--ink); }
+.card.legge { --fam: #17130f; }
+.card::before { content: ''; flex: 1 1 0; min-height: 34px; margin: 6px 6px 0; opacity: 1; background: var(--art) 50% 50% / contain no-repeat content-box; padding: 5px; border-bottom: 2.5px solid var(--ink); }
 .card .cname { color: var(--on); background: var(--fam); font: 400 1.25rem/1.05 var(--display); letter-spacing: .01em; padding-block: 7px; border-radius: 6px 6px 0 0; border-bottom: 2.5px solid var(--ink); }
 .card.selected { box-shadow: inset 0 0 0 3px var(--ink), 0 0 0 4px var(--sun), 0 0 0 6.5px var(--ink); }
 
@@ -183,8 +183,8 @@ input, select { background: #fff; border: 2px solid var(--ink); border-radius: 4
 .card-view.law { --ch: min(62dvh, 370px, 62vw); } /* le carte Mercato sono orizzontali */
 .law .card3d { aspect-ratio: 1.42; }
 .law .newspaper { width: 100%; height: 100%; align-content: center; gap: calc(var(--ch) * .04); transform: none; padding: 0 calc(var(--ch) * .1); border-radius: 16px; box-shadow: none; }
-.law .newspaper h2 { font-size: calc(var(--ch) * .135); text-wrap: balance; }
-.law .newspaper p:last-child { font-size: max(.875rem, calc(var(--ch) * .056)); line-height: 1.4; text-wrap: pretty; }
+.law .newspaper h2 { font-size: calc(var(--ch) * .12); text-wrap: balance; }
+.law .newspaper p:last-child { font-size: max(.875rem, calc(var(--ch) * .05)); line-height: 1.4; text-wrap: pretty; }
 .card3d .shine { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle at var(--sx, 50%) var(--sy, 50%), rgb(255 255 255 / .5), transparent 45%); mix-blend-mode: soft-light; }
 .card3d .back { transform: rotateY(180deg); display: grid; place-content: center; justify-items: center; color: #fffdf6; background: repeating-linear-gradient(45deg, #17130f 0 10px, #2b251e 10px 12px); border: 5px solid #17130f; outline: 2px solid #8fb573; outline-offset: -16px; }
 .card3d .back b { font: 400 calc(var(--ch) * .15)/1.1 var(--display); color: #8fb573; }
@@ -203,3 +203,42 @@ input, select { background: #fff; border: 2px solid var(--ink); border-radius: 4
 .pending .box.calm.calm { background: var(--sheet); border: var(--line); border-width: 2px; box-shadow: 4px 4px 0 var(--ink); padding: 6px 14px; text-align: center; }
 .pending:has(.calm) { align-self: end; width: auto; }
 @media (max-height: 559px) { .pending .box.calm.calm { padding: 3px 10px; } .pending .box.calm .title { font-size: .8125rem; line-height: 1.2; } }
+
+/* le leggi, come sulle carte di cartone: il disegno a sinistra, nome e testo a destra */
+.newspaper { width: min(460px, 90vw); grid-template-columns: 38% minmax(0, 1fr); column-gap: 18px; align-content: center; }
+.newspaper > * { grid-column: 2; }
+.newspaper > .law-art { grid-area: 1 / 1 / span 3 / 2; align-self: stretch; min-height: 100%; background: var(--art) 50% 50% / contain no-repeat; }
+.law .newspaper { column-gap: calc(var(--ch) * .07); }
+.gallery .newspaper { column-gap: 12px; }
+@media (max-height: 559px) { .law .masthead-line { display: none; } .law .newspaper > .law-art { grid-row-end: span 2; } }
+
+/* carte originali: l'immagine intera copre nome e testo, che restano per chi usa un lettore di schermo */
+.card-rule { display: none; }
+html[data-cards="originali"] :is(.card[data-key]:not(.legge), .newspaper) { background: #fff var(--orig) 50% 50% / 100% 100% no-repeat; }
+html[data-cards="originali"] :is(.card[data-key]:not(.legge), .newspaper) > * { opacity: 0; }
+html[data-cards="originali"] .card[data-key]:not(.legge)::before { visibility: hidden; }
+html[data-cards="originali"] .card[data-key]:not(.legge, .selected) { border-radius: 5px; box-shadow: 0 0 0 1px var(--ink), 3px 4px 0 rgb(23 19 15 / .32); }
+html[data-cards="originali"] .newspaper { aspect-ratio: 2.54; min-height: 0; border-width: 2px; border-radius: 4px; overflow: hidden; }
+html[data-cards="originali"] .gallery .card { aspect-ratio: .716; min-height: 0; }
+html[data-cards="originali"] .gallery.market { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+html[data-cards="originali"] .gallery .newspaper > * { display: none; }
+html[data-cards="originali"] .scene .newspaper { width: min(620px, 88vw); }
+html[data-cards="originali"] .scene .card { width: 230px; min-height: 0; aspect-ratio: .716; }
+/* quando si sceglie una legge: l'originale sopra, la regola in uso sotto */
+html[data-cards="originali"] .pending .card.legge::before { flex: none; aspect-ratio: 2.54; min-height: 0; margin: 0; padding: 0; background: #fff var(--orig) 50% 50% / 100% 100% no-repeat; }
+html[data-cards="originali"] .card-view { grid-template-rows: 1fr auto auto auto; }
+html[data-cards="originali"] .card-view:not(.law) { --ch: min(72dvh, 620px, 118vw); }
+html[data-cards="originali"] .card-view.law { --ch: min(52dvh, 300px, 35vw); }
+html[data-cards="originali"] .law .card3d { aspect-ratio: 2.54; }
+html[data-cards="originali"] .card3d :is(.card, .newspaper, .card-side) { border-radius: 6px; }
+html[data-cards="originali"] .card3d .card { box-shadow: none; }
+html[data-cards="originali"] .card-rule { display: block; max-width: 640px; padding: 8px 14px; color: var(--ink); background: #fffdf6; border: 2.5px solid var(--ink); border-radius: var(--wobble); font-size: .9375rem; line-height: 1.35; text-align: center; }
+@media (max-height: 559px) {
+  html[data-cards="originali"] .card-view { grid-template: none; }
+  html[data-cards="originali"] .card-view:not(.law) { --ch: 92dvh; }
+  html[data-cards="originali"] .card-view:not(.law) .card-rule { position: absolute; left: 12px; top: 16px; width: calc(50vw - 46dvh * .716 - 28px); font-size: .8125rem; }
+  html[data-cards="originali"] .scene .card { width: 150px; }
+}
+#gallery .section-head .holds-pick { flex-wrap: nowrap; }
+#gallery .section-head .holds-pick > span { width: auto; }
+#gallery .section-head button.holds { min-height: 36px; padding-block: 2px; }

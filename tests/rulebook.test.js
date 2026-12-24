@@ -469,3 +469,18 @@ test('chi non pesca in tempo riceve le carte da solo', async () => {
   assert.equal(P(b).T1.hand.length, 3);
   assert.equal(b.s.turn.uid, 'T2');
 });
+
+test('i numeri accanto ai Capitalisti sono quelli che il dado sceglie davvero', async () => {
+  const { dieNumbers } = await import('../gioco/tavolo/seats.js');
+  const sides = [1, 2, 3, 4, 5, 6, 7];
+  for (const out of [null, 'T2']) for (const die of sides) {
+    const b = table({ T1: { coins: 14, setteh: 3 }, T2: { setteh: 3, bankrupt: out === 'T2' }, T3: { setteh: 3 } }, { die });
+    const numbers = dieNumbers(b.pub);
+    assert.deepEqual(Object.values(numbers).flat().sort(), sides);
+    assert.equal(numbers[out], undefined);
+    const chosen = Object.keys(numbers).find(u => numbers[u].includes(die));
+    await play(b, 'cartello');
+    assert.equal(P(b).T1.setteh, chosen === 'T1' ? 3 : 5, `dado ${die}`);
+    if (chosen !== 'T1') assert.equal(P(b)[chosen].setteh, 1, `dado ${die}`);
+  }
+});

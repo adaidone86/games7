@@ -59,8 +59,11 @@ export function showCard(cardHTML, name, from) {
       <div class="card-side">${cardHTML}<i class="shine"></i></div>
       <div class="card-side back ${from.dataset.kind}" aria-hidden="true"><b>${from.dataset.kind === 'market' ? 'Mercato' : 'Azione'}</b><span>SETTEH™</span></div>
     </div></div>
+    <p class="card-rule"></p>
     <p class="card-view-hint">Muovi per inclinarla, tocca la carta per girarla</p>
     <button type="button" class="btn primary">Chiudi</button>`;
+  // Sulle carte originali alcune regole sono superate: sotto si legge sempre quella in uso.
+  view.querySelector('.card-rule').textContent = `Regola in uso: ${view.querySelector('.ctext, .newspaper > p:last-child')?.textContent}`;
   document.body.append(view);
 
   const box = view.firstElementChild;
