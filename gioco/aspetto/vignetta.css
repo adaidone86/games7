@@ -54,7 +54,7 @@ input, select { background: #fff; border: 2px solid var(--ink); border-radius: 4
 .brand { font-weight: 900; font-size: 1.6rem; color: #fffdf6; }
 .brand small, .ticker dt { color: #d8cdb5; }
 #game .ticker .btn { background: none; color: #fffdf6; border-color: #fffdf6; }
-#game .ticker .btn:hover { background: #fffdf6; color: var(--ink); }
+#game.open .log-toggle.btn, #game.bench-open .bench-toggle.btn, #game .ticker .btn:hover { background: #fffdf6; color: var(--ink); }
 .die { background: #fffdf6; color: var(--ink); }
 .toast { border: 2.5px solid var(--ink); border-radius: var(--wobble); }
 .toast.ok { background: var(--sun); color: var(--ink); box-shadow: none; }
@@ -156,7 +156,7 @@ input, select { background: #fff; border: 2px solid var(--ink); border-radius: 4
   .prow { border-width: 2px; }
   .stats .listino .prow > .coins.coins { border-width: 2px; box-shadow: none; }
   .pending .box, .card-detail { box-shadow: 4px 4px 0 var(--ink); }
-  .testing.open .bench { background: var(--sheet); }
+  .testing.bench-open .bench { background: var(--sheet); box-shadow: -8px 0 0 rgb(23 19 15 / .3); }
   .hand .card .cname { font-size: .875rem; padding-block: 4px; }
   .pending .card { min-height: 0; }
   .pending .card::before, .pending .card .cfoot { display: none; }
@@ -199,3 +199,7 @@ input, select { background: #fff; border: 2px solid var(--ink); border-radius: 4
   .card-view-hint { display: none; }
   .card-view .btn { position: absolute; right: max(16px, env(safe-area-inset-right)); top: 16px; }
 }
+/* solo attesa: un cartellino leggibile, che non copre le facce degli avversari */
+.pending .box.calm.calm { background: var(--sheet); border: var(--line); border-width: 2px; box-shadow: 4px 4px 0 var(--ink); padding: 6px 14px; text-align: center; }
+.pending:has(.calm) { align-self: end; width: auto; }
+@media (max-height: 559px) { .pending .box.calm.calm { padding: 3px 10px; } .pending .box.calm .title { font-size: .8125rem; line-height: 1.2; } }

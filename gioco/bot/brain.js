@@ -75,7 +75,7 @@ export class Brain {
 
     if (canBuy && me.coins >= price) add(this.after(me.coins - price, me.setteh + 1), 'buy');
     if (canSell && plain(me) > 0) {
-      const gain = law === 'opi' ? 5 : price;
+      const gain = law === 'opi' && !this.pub.turn.opiUsed ? 5 : price;
       add(this.after(me.coins + gain, me.setteh - 1) + (me.setteh < 6 ? c.lucro * Math.max(0, gain - 4) * 1.6 : 0), 'sell');
     }
     if (canSell && me.plus > 0 && law !== 'congelamento')

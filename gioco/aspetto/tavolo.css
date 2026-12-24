@@ -310,7 +310,7 @@ html[data-holds="sinistra"] .loot { left: auto; right: 2.8%; }
 .chronicle .row { gap: 0 14px; padding-top: 6px; }
 .chronicle .link { padding: 5px 0; font-size: .9375rem; }
 #game .ticker .btn { flex: none; min-height: 34px; padding-block: 4px; }
-.log-toggle { display: none; }
+.log-toggle, .bench-toggle { display: none; }
 
 @media (min-height: 900px) {
   .hands { padding-bottom: calc(var(--h) * .34); }
@@ -348,7 +348,7 @@ html[data-holds="sinistra"] .loot { left: auto; right: 2.8%; }
   .stats .tags { font-size: .75rem; }
   .headline { grid-area: 1 / 2 / 3 / 3; }
   #game:not(.testing) .bank svg, .testing .bank svg { height: 92px; max-height: none; width: auto; }
-  #game .bank { align-self: end; }
+  #game.screen .bank { align-self: end; }
   .market-text { display: none; }
   #seats { grid-area: 1 / 2 / 3 / 3; }
   .tabletop { grid-area: 3 / 2 / -1 / 3; }
@@ -384,7 +384,8 @@ html[data-holds="sinistra"] .loot { left: auto; right: 2.8%; }
   .card-detail .title { padding-right: 130px; }
   .subform { padding: 6px 10px; gap: 6px 10px; }
   .testing .bench { display: none; }
-  .testing.open .bench { display: grid; grid-area: auto; position: absolute; z-index: 30; inset: 0 auto 0 0; width: min(340px, 50%); max-height: none; }
+  .testing .bench-toggle { display: block; }
+  .testing.bench-open .bench { display: grid; grid-area: auto; position: absolute; z-index: 30; inset: 0 0 0 auto; width: min(340px, 50%); max-height: none; }
   .scene { inset: 0; gap: 6px; padding: 4px; }
   .scene .card { width: 128px; min-height: 176px; }
   .scene .card .cname { font-size: 1rem; }
@@ -394,6 +395,25 @@ html[data-holds="sinistra"] .loot { left: auto; right: 2.8%; }
   .big-die { width: 76px; height: 76px; padding: 11px; }
   .newspaper { padding: 16px; }
   .newspaper h2 { font-size: 1.6rem; }
+}
+/* telefoni bassi: mazzi e carte più piccoli, così restano visibili gli avversari */
+@media (max-height: 400px) {
+  .board { --law: 22px; --edge: 20px; --pile: 31px; gap: 2px 10px; }
+  #game .piles.piles, html[data-holds="sinistra"] #game .piles.piles { margin-top: 2px; gap: 2px; }
+  .pile > span { padding-top: 1px; font-size: .75rem; line-height: 1.1; }
+  .hands { --h: clamp(92px, 29dvh, 116px); --top: 12px; }
+  .actions .btn { min-height: 36px; padding-block: 2px; line-height: 1.1; }
+  .testing .board { --pile: 31px; }
+  .loot { zoom: .86; }
+  .card-detail { grid-row-end: -1; align-self: start; padding-block: 6px; }
+}
+/* telefoni stretti: assegni e banca lasciano posto al pulsante */
+@media (max-width: 760px) and (orientation: landscape) {
+  .board { --right: 112px; }
+  .ground.ground { --gw: 48px; }
+  .turn-row { padding-inline: 3%; }
+  .turn-info { --tw: 40px; gap: 6px; }
+  .actions .btn { font-size: .8125rem; padding-inline: 8px; }
 }
 /* telefono in verticale: prima di giocare va girato */
 .rotate, .rotate-note { display: none; }

@@ -35,6 +35,7 @@ let leaving = false;
 let access = null;      // null = non collegato, 'waiting', 'blocked', 'ok'
 let isAdmin = false;
 let adminOpen = false;
+let gallery = null;     // la raccolta delle carte: null = chiusa, 'action' o 'market'
 const people = { users: null, approved: {}, blocked: {}, roles: {}, online: {}, seen: {}, tables: {} };
 const panel = { tab: 'users', who: null, log: {} };
 const LOG_SIZE = 300;
@@ -111,11 +112,12 @@ async function enter(code, { join = false } = {}) {
 
 function leaveLocal(msg) {
   resetCheques();
+  if (session instanceof TestBench) adminOpen = true; // il test si apre da lì
   session?.close();
   session = pub = priv = null;
   uid = net.uid; // nel banco di prova si gioca come altri
   effects.reset();
-  $('game').classList.remove('open');
+  $('game').classList.remove('open', 'bench-open');
   Object.assign(ui, { form: null, grab: null, selected: null, manipPick: null, shownReveal: null, endClosed: false });
   store.removeItem('setteh.game');
   history.replaceState(null, '', location.pathname);
@@ -149,6 +151,19 @@ function cardHTML(kind, k, { cls = '', id = '', i = 0 } = {}) {
 // La carta Mercato in grande: un foglio orizzontale, come quando viene annunciata.
 const lawHTML = k => `<div class="newspaper"><p class="masthead-line">SETTEH™ · Ultim'ora dal Mercato</p><h2>${esc(MARKET[k].name)}</h2><p>${esc(MARKET[k].text)}</p></div>`;
 
+// La raccolta: tutte le carte del gioco, per tutti. Con un tocco si aprono in grande.
+function renderGallery() {
+  const lists = { action: Object.values(ACTION), market: Object.values(MARKET) };
+  const total = l => l.reduce((n, c) => n + c.copies, 0);
+  patch($('galleryTabs'), gallery, () => Object.entries({ action: 'Azione', market: 'Mercato' }).map(([k, text]) =>
+    `<button data-act="galleryTab" data-tab="${k}" aria-pressed="${k === gallery}">${text}: ${lists[k].length} diverse, ${total(lists[k])} in tutto</button>`).join(''));
+  patch($('galleryBody'), gallery, () => {
+    $('galleryBody').scrollTop = 0;
+    return `<div class="gallery ${gallery}">${lists[gallery].map(c => `<button type="button" data-act="viewCard" data-kind="${gallery}" data-key="${c.key}" data-name="${esc(c.name)}" aria-label="${esc(c.name)}, ${c.copies} nel mazzo. ${esc(c.text)}">
+      ${gallery === 'market' ? lawHTML(c.key) : cardHTML('action', c.key)}<b class="copies" title="Copie nel mazzo">×${c.copies}</b></button>`).join('')}</div>`;
+  });
+}
+
 // Una carta a terra: piccola, si apre in grande con un tocco.
 function groundCard({ id, key: k }, who) {
   const def = ACTION[k];
@@ -168,7 +183,7 @@ function patch(el, sig, build) {
 }
 
 function show(screen) {
-  for (const s of ['login', 'waiting', 'home', 'admin', 'lobby', 'game']) $(s).hidden = s !== screen;
+  for (const s of ['login', 'waiting', 'home', 'gallery', 'admin', 'lobby', 'game']) $(s).hidden = s !== screen;
 }
 
 function render(force) {
@@ -177,10 +192,11 @@ function render(force) {
   if (access !== 'ok') { show('waiting'); return renderWaiting(); }
   if (isAdmin) {
     renderAdmin();
+    $('testBtn').hidden = !!session; // non durante una partita
     if (adminOpen) return show('admin');
   }
   if (!pub) {
-    $('testBtn').hidden = !isAdmin;
+    if (gallery) { renderGallery(); return show('gallery'); }
     $('hello').textContent = `Ciao, ${net.name}`;
     patch($('homeFigure'), myFigure(), () => pickerHTML(myFigure()));
     return show('home');
@@ -237,6 +253,7 @@ function renderLobby() {
 
 function openBench() {
   if (!isAdmin || session) return;
+  adminOpen = false;
   session = new TestBench(net.name, { figure: myFigure(), now: net.now, onChange: showBench });
   $('benchPanel').innerHTML = benchHTML();
   showBench();
@@ -306,6 +323,7 @@ function benchCommand(cmd, el) {
   if (cmd !== 'fxAll') fxRun++;
   if (cmd.startsWith('fx')) { // non si aspettano: durante le animazioni i pulsanti restano attivi
     if (cmd === 'fxStop') { stage = null; effects.reset(); return showBench(); }
+    $('game').classList.remove('bench-open'); // sul telefono coprirebbe l'animazione
     const show = cmd === 'fx' ? playFx(el.dataset.fx, card) : playAllFx(card);
     show.catch(e => toast(e.message));
     return;
@@ -699,8 +717,9 @@ function renderGrab() {
       ${why ? `<div class="muted">${why}</div>` : ''}${ui.form === 'tradeBuy' ? tradeForm(p, 'buy') : ui.form === 'borsa' ? borsaForm(p) : ''}`);
   }
   const blocked = p.front.denuncia || a === 'crisi';
-  const sellPrice = a === 'opi' ? 5 : price;
-  const why = p.front.denuncia ? 'Hai una Denuncia: in questo turno non puoi vendere.' : a === 'crisi' ? 'Crisi del Setteh™: nel tuo turno non puoi vendere.' : p.setteh ? '' : 'Non hai Setteh™ da vendere.';
+  const sellPrice = a === 'opi' && !t.opiUsed ? 5 : price;
+  const why = p.front.denuncia ? 'Hai una Denuncia: in questo turno non puoi vendere.' : a === 'crisi' ? 'Crisi del Setteh™: nel tuo turno non puoi vendere.' : !p.setteh ? 'Non hai Setteh™ da vendere.'
+    : a === 'opi' ? (t.opiUsed ? 'OPI del 7: il primo l\'hai già venduto, ora vale il prezzo di mercato.' : 'OPI del 7: il primo che vendi al Mercato vale 5 monete.') : '';
   return panel(`<div class="action-grid">
     ${button('data-act="sell"', `Vendi un 7 al Mercato (${sellPrice})`, blocked || p.setteh - p.plus < 1)}
     ${p.plus ? button('data-act="sellPlus"', `Vendi un Setteh™+ (${price * 2})`, blocked || a === 'congelamento') : ''}
@@ -975,6 +994,9 @@ const HANDLERS = {
   addBot: () => guarded(() => session.send('addBot', { figure: $('botSelect').value || undefined })),
   kick: el => guarded(async () => session.host?.remove(el.dataset.uid)),
   admin: () => { adminOpen = true; },
+  gallery: () => { gallery = 'action'; },
+  galleryTab: el => { gallery = el.dataset.tab; },
+  closeGallery: () => { gallery = null; },
   figure: el => {
     const id = el.dataset.figure;
     if (!pub) return setFigure(id);
@@ -984,7 +1006,9 @@ const HANDLERS = {
   swapHands: () => { setHolds(holds() === 'destra' ? 'sinistra' : 'destra'); effects.placeHands(); },
   deckInfo: el => el.dataset.kind === 'action' && myDraw() ? act('draw') : toast(el.dataset.kind === 'action' ? 'Peschi da qui alla fine del tuo turno, fino ad avere 3 carte.' : 'Le leggi escono a inizio giro o con le carte che ne girano una.'),
   viewCard: el => showCard(el.dataset.kind === 'market' ? lawHTML(el.dataset.key) : cardHTML('action', el.dataset.key), el.dataset.name || el.textContent, el),
-  toggleLog: () => { $('game').classList.toggle('open'); },
+  // sugli schermi piccoli si apre un pannello alla volta
+  toggleLog: () => { $('game').classList.remove('bench-open'); $('game').classList.toggle('open'); },
+  toggleBench: () => { $('game').classList.remove('open'); $('game').classList.toggle('bench-open'); },
   test: () => openBench(),
   bench: el => guarded(async () => benchCommand(el.dataset.cmd, el)),
   adminTab: el => { panel.tab = el.dataset.tab; panel.who = null; },

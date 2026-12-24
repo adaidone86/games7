@@ -38,7 +38,7 @@ Per giocare serve un account approvato. Chi si registra resta in attesa finché 
 
 La pagina **Amministrazione** ha tre schede: Utenti (chi è online, ultimo accesso, approvazione e blocco), Partite (aperte o finite, con chi gioca; si possono chiudere) e Attività (registro di accessi, partite e decisioni). Le singole mosse e le mani non sono registrate.
 
-Il pulsante **Test delle carte**, solo per l'amministratore, apre una partita finta che non scrive nulla nel database: si sceglie una carta, il tavolo si prepara da solo, e si gioca a turno come tutti e tre i Capitalisti. Si possono cambiare monete, Setteh™, prezzo, giro e risultato del dado, e annullare ogni mossa. La sezione **Animazioni** le fa partire una alla volta o tutte in fila.
+In **Amministrazione** il pulsante **Test delle carte** apre una partita finta che non scrive nulla nel database: si sceglie una carta, il tavolo si prepara da solo, e si gioca a turno come tutti e tre i Capitalisti. Si possono cambiare monete, Setteh™, prezzo, giro e risultato del dado, e annullare ogni mossa. La sezione **Animazioni** le fa partire una alla volta o tutte in fila.
 
 - Firebase vuole un'email: lo username diventa `username@setteh.local`, un indirizzo finto. Quindi non esiste il recupero password.
 - Password dimenticata: in **Authentication → Utenti** elimina l'account, e in **Amministrazione** blocca e rimuovi il vecchio utente. Poi la persona si registra di nuovo e va riapprovata.

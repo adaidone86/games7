@@ -1,10 +1,25 @@
 /* Accesso, home, sala d'attesa, amministrazione e finestre.
-   Su PC ognuna sta per intero nello schermo: la pagina non scorre e le misure seguono l'altezza.
+   Su PC, e sul telefono in orizzontale, ognuna sta per intero nello schermo: la pagina non scorre e le misure seguono l'altezza.
    Scorrono solo, al loro interno, gli elenchi che possono allungarsi. Il tavolo è in tavolo.css. */
 .half { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; min-width: 0; }
 .half > .link { justify-self: center; }
 
-@media (min-width: 900px) and (min-height: 500px) {
+#admin .section-head h2 { margin-right: auto; }
+/* raccolta delle carte: Azione in verticale, Mercato in orizzontale, come in partita */
+.gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 18px 16px; padding: 12px 6px 14px; }
+.gallery.market { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+.gallery > button { position: relative; display: grid; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; transition: transform .14s; }
+.gallery > button:hover { transform: translateY(-4px); }
+.gallery .card { min-height: 250px; width: 100%; }
+.gallery .card .ctext { display: block; order: 1; font-size: .8125rem; line-height: 1.3; text-align: center; padding-top: 6px; }
+.gallery .card::before { min-height: 64px; }
+.gallery .newspaper { width: 100%; min-height: 150px; align-content: center; gap: 6px; padding: 14px 16px; border-width: 3px; box-shadow: 3px 4px 0 rgb(23 19 15 / .32); transform: none; }
+.gallery .newspaper h2 { font-size: 1.25rem; }
+.gallery .newspaper p { margin: 0; font-size: .8125rem; line-height: 1.3; }
+.gallery .newspaper .masthead-line { font-size: .625rem; }
+.copies { position: absolute; top: -9px; right: -7px; min-width: 32px; padding: 3px 7px; font-size: .8125rem; line-height: 1.3; background: var(--sheet); border: 2px solid var(--ink); border-radius: 14px; }
+
+@media (min-width: 900px) and (min-height: 500px), (min-width: 540px) and (max-height: 499px) {
   body { height: 100dvh; min-height: 0; overflow: hidden; }
   .footer { flex: none; padding: 6px 16px; font-size: .8125rem; }
   .front { flex: 1 1 0; min-height: 0; gap: clamp(10px, 2.6dvh, 28px); padding: clamp(8px, 2dvh, 24px) 24px; }
@@ -33,9 +48,10 @@
   .lobby-list li > :first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
   /* amministrazione: scorre solo l'elenco */
-  #admin .sheet { height: 100%; max-width: 960px; grid-template-rows: auto auto auto minmax(0, 1fr); }
-  #admin .tabs { margin: 0; }
-  #adminBody { min-height: 0; overflow-y: auto; scrollbar-width: thin; padding-right: 10px; }
+  :is(#admin, #gallery) .sheet { height: 100%; max-width: 960px; grid-template-rows: auto auto auto minmax(0, 1fr); }
+  #gallery .sheet { max-width: 1240px; grid-template-rows: auto auto minmax(0, 1fr); }
+  :is(#admin, #gallery) .tabs { margin: 0; }
+  :is(#adminBody, #galleryBody) { min-height: 0; overflow-y: auto; scrollbar-width: thin; padding-right: 10px; }
 
   /* testi lunghi su più colonne */
   .modal-box:has(.long) { max-width: 1240px; max-height: 94dvh; }
@@ -58,4 +74,68 @@
   .pair .cast-now { grid-template-columns: clamp(96px, 20dvh, 140px) minmax(0, 1fr); }
   #lobby .big-code { font-size: 2.25rem; }
   .sheet { max-height: 100%; overflow-y: auto; scrollbar-width: thin; }
+}
+
+/* telefono in orizzontale: la stessa disposizione del PC, in 300-430 pixel di altezza */
+@media (min-width: 540px) and (max-height: 499px) {
+  .footer { padding: 2px 10px; font-size: .625rem; }
+  .front { gap: 6px; padding: 6px max(12px, env(safe-area-inset-right)) 6px max(12px, env(safe-area-inset-left)); }
+  .front :is(.btn, input, select, .holds-pick button) { min-height: 34px; height: 34px; padding-block: 0; font-size: .8125rem; line-height: 1.05; }
+  .front :is(input, select) { font-size: 1rem; } /* sotto i 16px iPhone ingrandisce la pagina */
+  .front h2 { font-size: 1.0625rem; }
+  .front :is(.muted, .notice, .error, .link, .or) { font-size: .75rem; line-height: 1.2; }
+  .front .link { min-height: 0; padding-block: 3px; }
+  .front .notice { padding: 4px 8px; }
+  .sheet { gap: 6px; padding: 10px 14px; max-height: 100%; overflow-y: auto; scrollbar-width: thin; }
+  .half { gap: 6px; }
+  .sheet.pair { gap: 0 20px; max-width: 900px; flex: 0 1 auto; align-items: center; }
+
+  /* home: titolo e motto su una riga */
+  #home .masthead { display: flex; align-items: center; justify-content: center; gap: 14px; width: auto; }
+  #home .masthead h1 { font-size: 2.25rem; line-height: 1; }
+  #home .masthead p { font-size: .8125rem; margin: 0; }
+  #home .half:first-child { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #home .half:first-child > :is(.hello-row, .or, .join-row, .link, #galleryBtn:has(+ [hidden])) { grid-column: 1 / -1; }
+  :is(#gallery, #admin) .tabs button { min-height: 32px; padding: 4px; font-size: .8125rem; }
+  #home .or { margin: 0; }
+
+  /* accesso: etichetta e campo sulla stessa riga */
+  :is(#login, #waiting):not([hidden]) { gap: 24px; }
+  :is(#login, #waiting) h1 { font-size: min(20dvh, 9vw); }
+  :is(#login, #waiting) .masthead p { font-size: .8125rem; }
+  :is(#login, #waiting) .sheet { flex: 0 0 min(380px, 54%); }
+  #login .field { grid-template-columns: 92px minmax(0, 1fr); align-items: center; gap: 8px; }
+  #login .error:empty { display: none; }
+
+  .cast-pick { gap: 6px; }
+  .pair .cast-now { grid-template-columns: clamp(76px, 25dvh, 110px) minmax(0, 1fr); gap: 10px; }
+  .cast-name { font-size: 1rem; }
+  .cast-one { min-height: 0; }
+  .holds-pick { gap: 6px; }
+
+  /* sala: i nomi al posto delle figure sedute */
+  #lobby .kicker, #lobbySeats { display: none; }
+  #lobby .big-code { font-size: 1.75rem; line-height: 1; }
+  .lobby-list { gap: 0 14px; }
+  .lobby-list li { padding: 2px 0; }
+  #lobby .pair { align-items: start; }
+  .lobby-list li { font-size: .8125rem; line-height: 1.15; }
+  .lobby-list small { font-size: .6875rem; margin-top: -.4em; }
+  #lobby .half:last-child { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; }
+  #lobby .half:last-child > * { grid-column: 1 / -1; }
+  #lobby .half:last-child > :is(#lobbyHint:not(:has(~ .admin-btn[hidden])), .admin-btn) { grid-column: auto; }
+  #superPick { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 8px; }
+  #superPick span { font-size: .75rem; line-height: 1.1; }
+  #lobby .half:has(#superPick:not([hidden])) .cast-now { grid-template-columns: 62px minmax(0, 1fr); }
+  #lobby .half:has(#superPick:not([hidden])) .cast-row { width: 86%; justify-self: center; }
+  #lobby .half { gap: 5px; }
+  .cast-pick > h3 { display: none; }
+  .holds-pick { display: flex; flex-wrap: nowrap; align-items: center; justify-content: center; }
+  .pair .holds-pick > span { width: auto; font-size: .75rem; line-height: 1.1; }
+  .modal-box { padding: 14px 18px; }
+}
+@media (min-width: 540px) and (max-height: 345px) {
+  #lobby :is(.btn, select, .holds-pick button) { min-height: 30px; height: 30px; }
+  #lobby .half { gap: 4px; }
+  #lobby .sheet { padding-block: 6px; }
 }

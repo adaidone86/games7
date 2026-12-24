@@ -244,6 +244,55 @@ test('carte ⚡: fuori turno una sola per giro, nel proprio turno costano un\'az
   assert.deepEqual(b.waitingFor(), ['T2']);
 });
 
+test('OPI del 7: nel turno solo il primo Setteh™ venduto al Mercato vale 5', async () => {
+  for (const price of [2, 7]) {
+    const b = table({ T1: { coins: 0, setteh: 4, plus: 1 }, T2: { coins: 0, setteh: 2 } });
+    b.change(s => { s.market.active = b.take(s, 'opi'); s.market.basePrice = price; });
+    await b.send('sell', { plus: true }); // non conta come primo
+    assert.equal(P(b).T1.coins, price * 2);
+    await b.send('sell');
+    assert.equal(P(b).T1.coins, price * 2 + 5);
+    assert.equal(b.pub.turn.opiUsed, true);
+    await b.send('sell');
+    assert.equal(P(b).T1.coins, price * 3 + 5);
+    await drawAll(b);
+    b.uid = 'T2';
+    assert.equal(b.s.turn.uid, 'T2');
+    await b.send('sell');
+    assert.equal(P(b).T2.coins, 5, 'per ogni Capitalista si ricomincia');
+  }
+});
+
+test('Paradiso Fiscale: resta davanti finché non c\'è una tassa da evitare', () => {
+  const b = table({ T1: { coins: 10, setteh: 0 }, T2: { coins: 10, setteh: 2 } });
+  b.change(s => { for (const u of ['T1', 'T2']) { s.players[u].front.paradiso = true; s.players[u].frontCards.paradiso = b.take(s, 'paradiso'); } });
+  b.nextRound();
+  assert.deepEqual([P(b).T1.coins, P(b).T1.front.paradiso], [10, true], 'nessun Setteh™: non si consuma');
+  assert.deepEqual([P(b).T2.coins, P(b).T2.front.paradiso], [10, false], 'evita la tassa e si scarta');
+  b.nextRound();
+  assert.equal(P(b).T1.front.paradiso, true, 'resta anche nei giri dopo');
+  b.change(s => { s.players.T1.setteh = 1; });
+  b.nextRound();
+  assert.deepEqual([P(b).T1.coins, P(b).T1.front.paradiso], [10, false]);
+});
+
+test('Paradiso Fiscale: resta con la MasSETTEria e con il solo Assessment, si usa con il 7 alternativo', () => {
+  const b = table({ T1: { coins: 15, setteh: 0 }, T2: { coins: 15, setteh: 2 } });
+  b.change(s => {
+    for (const u of ['T1', 'T2']) { s.players[u].front.paradiso = true; s.players[u].frontCards.paradiso = b.take(s, 'paradiso'); }
+    s.players.T2.front.massetteria = { coins: 0, left: 5 }; s.players.T2.frontCards.massetteria = b.take(s, 'massetteria');
+  });
+  b.nextRound();
+  assert.deepEqual([P(b).T2.coins, P(b).T2.front.paradiso], [14, true]);
+  b.edit('giro', 13);
+  b.nextRound(); // 14: Assessment
+  assert.deepEqual([P(b).T1.coins, P(b).T1.front.paradiso], [7, true]);
+  b.edit('giro', 2);
+  b.change(s => { s.market.active = b.take(s, 'alternativo'); });
+  b.nextRound();
+  assert.deepEqual([P(b).T1.coins, P(b).T1.front.paradiso], [7, false]);
+});
+
 test('Assessment: dal 14° giro, ogni giro, metà per eccesso meno 1, poi le tasse; nessuna protezione', () => {
   const b = table({ T1: { coins: 15 }, T2: { coins: 15, setteh: 3 }, T3: { coins: 15, setteh: 3 } });
   b.change(s => {
@@ -256,6 +305,7 @@ test('Assessment: dal 14° giro, ogni giro, metà per eccesso meno 1, poi le tas
   b.change(s => { s.players.T1.coins = s.players.T2.coins = s.players.T3.coins = 15; s.players.T2.front.paradiso = true; s.players.T2.frontCards.paradiso = b.take(s, 'paradiso'); });
   b.nextRound(); // 14
   assert.deepEqual(['T1', 'T2', 'T3'].map(u => P(b)[u].coins), [1, 7, 6]);
+  assert.equal(P(b).T2.front.paradiso, false, 'niente tasse per T2: la carta si scarta');
   b.change(s => { s.players.T1.coins = 40; });
   b.nextRound(); // 15
   assert.equal(P(b).T1.coins, 13);

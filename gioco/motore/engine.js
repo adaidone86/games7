@@ -106,9 +106,10 @@ function price(s) {
   return Math.max(1, p);
 }
 
+// Con l'OPI vale 5 solo il primo Setteh™ venduto al Mercato nel turno; gli altri vanno a prezzo normale.
 function marketSellPrice(s, plus) {
   if (plus) return price(s) * 2; // l'OPI non cita i Setteh™+
-  return activeMarket(s) === 'opi' ? 5 : price(s);
+  return activeMarket(s) === 'opi' && !s.turn.opiUsed ? 5 : price(s);
 }
 
 function receive(s, uid, amount, why) {
@@ -377,7 +378,7 @@ const TASKS = {
   },
 
   taxes(s) {
-    // Prima l'Assessment per tutti: Paradiso Fiscale e MasSETTEria valgono solo per le tasse.
+    // Prima l'Assessment per tutti: Paradiso Fiscale e MasSETTEria valgono solo per le tasse che seguono.
     if (s.giro >= ASSESSMENT) for (const uid of aliveCaps(s)) {
       const p = s.players[uid];
       const lost = Math.floor(p.coins / 2);
@@ -405,16 +406,17 @@ const TASKS = {
         }
         continue;
       }
+      const counted = p.setteh - (frozen(s) ? p.plus : 0);
+      const tax = counted * rate + extra;
+      if (tax <= 0) continue; // niente da pagare: il Paradiso Fiscale resta davanti al giocatore
       if (p.front.paradiso) {
         s.actionDiscard.push(p.frontCards.paradiso);
         delete p.frontCards.paradiso;
         p.front.paradiso = false;
-        log(s, `🏝️ ${p.name} usa il Paradiso Fiscale e non paga le tasse.`);
+        log(s, `🏝️ ${p.name} usa il Paradiso Fiscale e non paga ${mon(tax)} di tasse.`);
         continue;
       }
-      const counted = p.setteh - (frozen(s) ? p.plus : 0);
-      const tax = counted * rate + extra;
-      if (tax > 0) pay(s, uid, tax, 'market', 'tasse');
+      pay(s, uid, tax, 'market', 'tasse');
     }
   },
 
@@ -915,6 +917,7 @@ const COMMANDS = {
     useAction(s);
     s.turn.traded = true;
     const gain = marketSellPrice(s, plus);
+    if (activeMarket(s) === 'opi' && !plus) s.turn.opiUsed = true;
     moveSetteh(s, uid, 'market', 1, plus);
     log(s, `💰 ${p.name} vende un Setteh™${plus ? '+' : ''} al Mercato per ${mon(gain)}.`);
     receive(s, uid, gain);
@@ -1359,7 +1362,7 @@ function projectPublic(s) {
   }
   return {
     code: s.code, status: s.status, hostUid: s.hostUid, seats: s.seats, superUid: s.superUid,
-    giro: s.giro, turn: { uid: s.turn.uid, actionsLeft: s.turn.actionsLeft, futureDone: !!s.turn.futureDone },
+    giro: s.giro, turn: { uid: s.turn.uid, actionsLeft: s.turn.actionsLeft, futureDone: !!s.turn.futureDone, opiUsed: !!s.turn.opiUsed },
     players,
     market: {
       price: s.status === 'playing' || s.status === 'finished' ? price(s) : null,
