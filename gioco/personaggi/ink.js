@@ -49,7 +49,9 @@ export function pen(id, seed=1){
     blob([[-23,-10],[-22,-11],[0,-14],[22,-10],[23,-9],[24,10],[23,11],[2,8],[-21,12],[-22,11]].map(T),{fill:G,w:2});
     ink([[-17,-7],[0,-9.5],[18,-6]].map(T),1.1); ink([[-16,8],[0,5],[18,7]].map(T),1.1);
     ink([[-5,-4],[5,-4.5],[0,4]].map(T),1.8); }
-  return {fan,sample,ink,blob,hatch,cloth,limbs,hand,note,dot,r,out,defs,
+  // parte mobile: le animazioni in personaggi.css la muovono per nome. `hidden`: si vede solo in certi umori.
+  const part=(name,draw,hidden)=>{out.push(`<g class="p-${name}"${hidden?' display="none"':''}>`);draw();out.push('</g>');};
+  return {part,fan,sample,ink,blob,hatch,cloth,limbs,hand,note,dot,r,out,defs,
     raw:t=>out.push(t), svg:(box='0 0 280 290')=>`<svg viewBox="${box}" xmlns="http://www.w3.org/2000/svg"><defs>${defs.join('')}</defs>${out.join('')}</svg>`};
 }
 // Pose delle mani: dita verso l'alto (y negativo), palmo a zero

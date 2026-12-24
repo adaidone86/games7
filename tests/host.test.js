@@ -195,3 +195,24 @@ test('tutti i Capitalisti si disegnano, con e senza carte', async () => {
     assert.ok(svg.startsWith('<svg') && !/NaN|undefined/.test(svg), `${id} con ${cards} carte`);
   }
 });
+
+test('gli umori seguono guadagni, perdite e bancarotta', async () => {
+  const { reaction } = await import('../gioco/personaggi/moods.js');
+  const p = (coins, setteh, more = {}) => ({ coins, setteh, front: {}, ...more });
+  const from = p(10, 2);
+  for (const [to, mood] of [
+    [p(10, 2), null], [p(9, 2), null], [p(11, 2), null], [p(13, 2), 'joy'], [p(6, 3), 'joy'], [p(14, 1), 'joy'],
+    [p(6, 2), 'anger'], [p(10, 1), 'anger'], [p(10, 2, { front: { querela: { by: 'x' } } }), 'anger'],
+    [p(0, 0, { bankrupt: true }), 'ruin'], [p(0, 0, { bankrupt: true, left: true }), null], [p(0, 0, { left: true }), null],
+  ]) assert.equal(reaction(from, to, 4), mood, JSON.stringify(to));
+});
+
+test('ogni personaggio ha le parti che servono alle animazioni', async () => {
+  const { liveFigure } = await import('../gioco/personaggi/cast.js');
+  const { FIGURES } = await import('../gioco/personaggi/roster.js');
+  for (const id of FIGURES) for (const cards of [0, 3]) {
+    const svg = liveFigure(id, cards);
+    for (const part of ['body', 'head', 'arm-l', 'arm-r', 'brow-l', 'brow-r', 'steam', 'tears']) assert.ok(svg.includes(`class="p-${part}"`), `${id}: manca ${part}`);
+    assert.equal(svg.split('<g').length, svg.split('</g>').length, id);
+  }
+});

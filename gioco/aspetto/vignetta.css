@@ -141,6 +141,8 @@ input, select { background: #fff; border: 2px solid var(--ink); border-radius: 4
 .float.down { background: var(--down); box-shadow: 0 0 0 2.5px var(--ink); }
 .confetto { width: 2.1em; height: 1.2em; background: var(--sun); color: var(--ink) !important; border: .12em solid var(--ink); border-radius: 2px; }
 .modal-box.end h2 { font-weight: 900; color: var(--ink); }
+@media (max-height: 559px) { .turn-row .notice { padding: 3px 8px; font-size: .75rem; line-height: 1.15; } }
+@media (max-height: 559px) { .modal-box.end { gap: 6px; padding-block: 12px; } .modal-box.end h2 { font-size: 2rem; } .modal-box.end .winner { width: 34dvh; } }
 .rotate { background: var(--sheet); }
 .rotate h2, .rotate-note { color: var(--ink); }
 .rotate svg rect { fill: var(--sun); stroke: var(--ink); }

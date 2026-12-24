@@ -1,6 +1,7 @@
 // Animazioni della partita: confronta la situazione nuova con la precedente e mette in scena
 // ciò che è cambiato. Solo grafica: non blocca i tocchi e non modifica la partita.
 import { holds } from './holds.js';
+import * as moods from '../personaggi/moods.js';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const $ = id => document.getElementById(id);
@@ -388,6 +389,7 @@ export async function demo(name, { pub, uid, rival, card: cardHtml, news: newsHt
 
 export function reset() {
   last = null;
+  moods.reset();
   queue = [];
   landing.clear(); hideLanding();
   $('stage').replaceChildren();
@@ -419,7 +421,7 @@ export function update(pub, uid, hand, draw) {
   if (now.price !== before.price) pop($('statPrice'));
   // Dopo dado e carte, altrimenti il risultato si vedrebbe in anticipo.
   if (JSON.stringify(before.players) !== JSON.stringify(now.players)) {
-    enqueue({ html: '', run: () => rowChanges(before.players, now.players) });
+    enqueue({ html: '', run: () => { rowChanges(before.players, now.players); moods.release(); } });
   }
   pileChanges(piles(before), piles(now), uid, draw.back);
   if (before.hand && now.hand) deal(now.hand.filter(id => !before.hand.includes(id)));

@@ -2,12 +2,21 @@
 // Si vedono come li vede chi gioca: il primo a sinistra è il Capitalista alla sua sinistra.
 // Le sedie sono sei: restano vuote quelle di chi manca, è uscito o è in bancarotta.
 import { MAX_PLAYERS } from '../motore/engine.js';
-import { figure, prop } from '../personaggi/cast.js';
+import { liveFigure, prop } from '../personaggi/cast.js';
+import { moodOf, timing } from '../personaggi/moods.js';
 import { figureOf } from '../personaggi/roster.js';
 
 const esc = t => String(t).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 const LINE = 'stroke="#1c1712" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"';
 const CROWN = `<svg class="crown" viewBox="30 16 60 44"><path d="M40 56L37 28L50 41L60 22L70 41L83 28L80 56Z" fill="#f0c14b" ${LINE}/></svg>`;
+
+// Chi fallisce resta seduto finché non ha finito di disperarsi.
+const sits = (p, u) => p && !p.left && (!p.bankrupt || moodOf(u));
+
+function sitting(pub, u) {
+  const cards = pub.status === 'lobby' ? 0 : pub.players[u].handCount;
+  return `<div class="figure live">${liveFigure(figureOf(pub, u), cards)}</div>`;
+}
 
 export function seatsHTML(pub, uid) {
   const mine = Math.max(0, pub.seats.indexOf(uid));
@@ -16,13 +25,14 @@ export function seatsHTML(pub, uid) {
   const places = [...Array(Math.floor(free / 2)).fill(null), ...others, ...Array(Math.ceil(free / 2)).fill(null)];
   return `${places.map((u, i) => {
     const p = u && pub.players[u];
-    const here = p && !p.left && !p.bankrupt;
+    const mood = p && moodOf(u);
+    const here = sits(p, u);
     const far = Math.abs(i - (places.length - 1) / 2);
-    return `<div class="seat ${here ? '' : 'empty'} ${u && pub.turn.uid === u ? 'turn' : ''}" ${u ? `data-uid="${esc(u)}"` : ''} style="--far:${far}">
+    return `<div class="seat ${here ? '' : 'empty'} ${u && pub.turn.uid === u ? 'turn' : ''} ${mood ? `mood-${mood}` : ''}" ${u ? `data-uid="${esc(u)}"` : ''} style="--far:${far}${p ? `;${timing(u)}` : ''}">
       <img class="chair" src="${prop('chair')}" alt="">${here
-        ? `<img class="figure" src="${figure(figureOf(pub, u), pub.status === 'lobby' ? 0 : p.handCount)}" alt="">${u === pub.superUid ? CROWN : ''}` : ''}</div>`;
+        ? `${sitting(pub, u)}${u === pub.superUid ? CROWN : ''}` : ''}</div>`;
   }).join('')}<div class="table-edge">${places.map(u => {
     const p = u && pub.players[u];
-    return `<b class="${p && !p.left && !p.bankrupt ? '' : p ? 'out empty' : 'empty'} ${u && pub.turn.uid === u ? 'turn' : ''}">${p ? esc(p.bot ? p.name.split(' ').at(-1) : p.name) : ''}</b>`;
+    return `<b class="${sits(p, u) ? '' : p ? 'out empty' : 'empty'} ${u && pub.turn.uid === u ? 'turn' : ''}">${p ? esc(p.bot ? p.name.split(' ').at(-1) : p.name) : ''}</b>`;
   }).join('')}</div>`;
 }

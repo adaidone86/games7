@@ -12,7 +12,8 @@ import { followPrice, marketHTML } from './tavolo/tycoon.js';
 import { lootHTML } from './tavolo/loot.js';
 import { seatsHTML } from './tavolo/seats.js';
 import { pilesHTML, backHTML } from './tavolo/piles.js';
-import { figure, marketFace } from './personaggi/cast.js';
+import { figure, liveFigure, marketFace } from './personaggi/cast.js';
+import * as moods from './personaggi/moods.js';
 import { FIGURES, figureOf, nameOf } from './personaggi/roster.js';
 import { characterOf } from './bot/characters.js';
 import { myFigure, setFigure, pickerHTML } from './personaggi/picker.js';
@@ -190,10 +191,13 @@ function render(force) {
 }
 
 // Avversari dietro il tavolo: si ridisegnano solo quando cambia qualcosa che si vede.
+let stage = null; // nel test, il tavolo finto con cui si provano gli umori
 function renderSeats(el) {
-  const sig = JSON.stringify([uid, pub.status, pub.turn.uid, pub.superUid, pub.seats.map(u => { const p = pub.players[u]; return [u, p.name, p.figure, p.handCount, p.left, p.bankrupt]; })]);
-  patch(el, sig, () => seatsHTML(pub, uid));
+  const view = stage || pub;
+  const sig = JSON.stringify([uid, view.status, view.turn.uid, view.superUid, view.seats.map(u => { const p = view.players[u]; return [u, p.name, p.figure, p.handCount, p.left, p.bankrupt, moods.moodKey(u)]; })]);
+  patch(el, sig, () => seatsHTML(view, uid));
 }
+moods.onMood(() => { if (session && pub?.status === 'playing') renderSeats($('seats')); });
 
 // Il volto di un giocatore, accanto al nome.
 const face = u => `<i class="face" style="background-image:url(${figure(figureOf(pub, u))})" aria-hidden="true"></i>`;
@@ -257,6 +261,7 @@ async function playFx(name, key) {
     if (session) render();
     return;
   }
+  if (name.startsWith('cast')) return demoMood(name.slice(4).toLowerCase());
   if (name.startsWith('cheque')) return demoCheques(name === 'chequesLost');
   const hand = (priv?.hand || []).map(c => c.id);
   if (name === 'deal' && !hand.length) throw new Error('Non hai carte in mano: premi prima “Aggiungi al tavolo”.');
@@ -267,6 +272,22 @@ async function playFx(name, key) {
     back: backHTML,
     news: lawHTML(law.key),
   });
+}
+
+// Il personaggio scelto, uomo e donna, prende per un momento il posto dei rivali.
+async function demoMood(mood) {
+  const rivals = pub.seats.filter(u => u !== uid).slice(0, 2);
+  const players = { ...pub.players };
+  const who = $('benchPanel').querySelector('[data-bench="cast"]').value;
+  rivals.forEach((u, i) => { players[u] = { ...players[u], figure: `${who}-${'mf'[i]}`, handCount: 3, bankrupt: mood === 'ruin', left: false }; });
+  const mine = stage = { ...pub, players, turn: { ...pub.turn, uid: mood === 'turn' ? rivals[0] : null } };
+  $('seats').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  if (moods.MOODS[mood]) rivals.forEach(u => moods.play(u, mood));
+  renderSeats($('seats'));
+  await new Promise(r => setTimeout(r, moods.MOODS[mood] ?? 5000));
+  if (stage !== mine) return; // nel frattempo ne è partita un'altra
+  stage = null;
+  if (session) render();
 }
 
 async function playAllFx(key) {
@@ -284,13 +305,13 @@ function benchCommand(cmd, el) {
   if (cmd === 'exit') return leaveLocal();
   if (cmd !== 'fxAll') fxRun++;
   if (cmd.startsWith('fx')) { // non si aspettano: durante le animazioni i pulsanti restano attivi
-    if (cmd === 'fxStop') { effects.reset(); return showBench(); }
+    if (cmd === 'fxStop') { stage = null; effects.reset(); return showBench(); }
     const show = cmd === 'fx' ? playFx(el.dataset.fx, card) : playAllFx(card);
     show.catch(e => toast(e.message));
     return;
   }
   const fresh = ['prepare', 'reset', 'undo', 'as'].includes(cmd); // il tavolo cambia di colpo: niente animazioni
-  if (fresh) { effects.reset(); resetCheques(); }
+  if (fresh) { stage = null; effects.reset(); resetCheques(); }
   if (fresh || cmd === 'turn') Object.assign(ui, { form: null, grab: null, selected: null, manipPick: null, shownReveal: null, endClosed: false });
   if (cmd === 'prepare') ui.selected = session.prepare(card);
   if (cmd === 'add') session.add(card);
@@ -304,7 +325,7 @@ function benchCommand(cmd, el) {
 
 $('benchPanel').addEventListener('change', e => {
   const field = e.target.dataset.bench;
-  if (!field || field === 'card') return;
+  if (!field || field === 'card' || field === 'cast') return;
   session.edit(field, e.target.value);
   e.target.blur();
   showBench();
@@ -485,6 +506,7 @@ function renderGame() {
 
   patch($('players'), JSON.stringify([uid, pub.players, pub.turn.uid, pub.seats]), renderPlayers);
   patch($('marketCard'), String(pub.market.active), renderHeadline);
+  moods.follow(pub);
   renderSeats($('seats'));
   patch($('piles'), JSON.stringify([pub.code, pub.actionDeckCount, pub.actionDiscard, pub.market.deckCount, pub.market.discard, pub.ground]),
     () => pilesHTML(pub, (kind, k) => (kind === 'action' ? familyOf(k) : 'legge'), groundCard));
@@ -733,7 +755,7 @@ function renderActions() {
   const a = pub.market.active;
   const price = pub.market.price;
   if (priv?.futureLeft) {
-    return `<div class="notice">Il 7 è il Futuro: prima di tutto devi offrire 2 monete per 1 Setteh™ a <b>${esc(pname(priv.futureLeft))}</b>. Afferra le monete per farlo.</div>`;
+    return `<div class="notice">Per legge prima offri 2 monete per un Setteh™ a <b>${esc(pname(priv.futureLeft))}</b>: afferra le monete.</div>`;
   }
   // Le azioni si trovano afferrando monete e 7.
   return `<div class="table-hint"><span class="muted">Afferra le monete o i 7 sul tavolo, oppure una carta.${p.oot ? ' ⚡ già usata in questo giro.' : ''}</span>
@@ -844,13 +866,15 @@ function renderReveal() {
     () => act('dismissReveal'));
 }
 
+const winnerHTML = id => `<div class="winner live mood-win">${liveFigure(id)}</div>`;
+
 function renderEnd() {
   const el = $('endBanner');
   el.hidden = pub.status !== 'finished' || ui.endClosed;
   if (el.hidden) return;
   const w = pub.winner;
   patch(el, `${w}:${pub.result}`, () => `<div class="modal-box end"><p class="kicker">Fine della partita</p>
-    ${w ? `<img class="winner" src="${figure(figureOf(pub, w))}" alt="">` : ''}<h2>${!w ? 'Non vince nessuno' : w === uid ? 'Hai vinto!' : `Vince ${esc(pname(w))}`}</h2><p>${esc(pub.result)}</p>
+    ${w ? winnerHTML(figureOf(pub, w)) : ''}<h2>${!w ? 'Non vince nessuno' : w === uid ? 'Hai vinto!' : `Vince ${esc(pname(w))}`}</h2><p>${esc(pub.result)}</p>
     <div class="row"><button class="btn" data-act="closeEnd">Guarda il tavolo</button>
     <button class="btn primary" data-act="home">Torna alla home</button></div></div>`);
 }

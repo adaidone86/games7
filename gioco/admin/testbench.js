@@ -3,6 +3,7 @@
 // Si usa al posto di Session, quindi il tavolo non sa di essere in prova.
 import * as E from '../motore/engine.js';
 import { ACTION_CARDS, MARKET_CARDS, MARKET_BY_KEY } from '../motore/cards.js';
+import { ROSTER } from '../personaggi/roster.js';
 
 const { tools } = E;
 const PLAYERS = ['T1', 'T2', 'T3'];
@@ -234,8 +235,10 @@ export const ANIMATIONS = {
   deal: 'Carte pescate', drawn: 'Un rivale pesca', discard: 'Carta scartata', shuffle: 'Mazzo rimescolato', coinsUp: 'Monete +3', coinsDown: 'Monete −2', settehUp: 'Un 7 in più', settehDown: 'Un 7 in meno',
   price: 'Prezzo che cambia', bankrupt: 'Bancarotta', win: 'Vittoria',
   marketUp: 'Mercato felice', marketDown: 'Mercato triste', marketWorried: 'Mercato che suda',
+  castIdle: 'In attesa', castTurn: 'Di turno', castJoy: 'Esulta', castAnger: 'Si arrabbia', castRuin: 'Fallisce', castWin: 'Festeggia',
 };
 const fxButton = ([id, text]) => `<button class="btn small" data-act="bench" data-cmd="fx" data-fx="${id}">${text}</button>`;
+const fxButtons = cast => Object.entries(ANIMATIONS).filter(([id]) => id.startsWith('cast') === cast).map(fxButton).join('');
 
 export function benchHTML() {
   return `<div class="section-head"><h2>Banco di prova</h2>${button('exit', 'Esci dal test')}</div>
@@ -255,7 +258,9 @@ export function benchHTML() {
       <p class="muted">Monete e Setteh™ sono del giocatore scelto in “Giochi come”.</p>
     </details>
     <details><summary>Animazioni</summary>
-      <div class="row">${button('fxAll', 'Tutte in fila', 'primary')}${button('fxStop', 'Ferma')}${Object.entries(ANIMATIONS).map(fxButton).join('')}</div>
+      <div class="row">${button('fxAll', 'Tutte in fila', 'primary')}${button('fxStop', 'Ferma')}${fxButtons(false)}</div>
+      <label class="field"><span>Personaggio</span><select data-bench="cast">${Object.entries(ROSTER).map(([id, c]) => `<option value="${id}">${c.m} e ${c.f}</option>`).join('')}</select></label>
+      <div class="row">${fxButtons(true)}</div>
       <p class="muted">Si vedono soltanto: il tavolo non cambia. Carta e legge sono quelle scelte in “Carta da provare”.</p>
     </details>
     <div class="row">${button('undo', 'Annulla')}${button('turn', 'Dammi il turno')}${button('round', 'Prossimo giro')}${button('reset', 'Ricomincia')}</div>`;
