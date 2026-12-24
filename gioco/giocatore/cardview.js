@@ -9,7 +9,8 @@ let source = null; // da dove è partita: l'elemento toccato e la sua ultima pos
 // Il tavolo può essere stato ridisegnato mentre la carta era aperta: si ritrova lo stesso oggetto.
 function find({ el }) {
   if (el.isConnected) return el;
-  const { ground, pile } = el.dataset;
+  const { ground, pile, card } = el.dataset;
+  if (card) return document.querySelector(`#hand [data-card="${CSS.escape(card)}"]`);
   if (ground) return document.querySelector(`[data-ground="${CSS.escape(ground)}"]`) || document.querySelector('[data-pile="action-discard"]');
   return pile ? document.querySelector(`[data-pile="${CSS.escape(pile)}"]`) : null;
 }
@@ -57,7 +58,7 @@ export function showCard(cardHTML, name, from) {
   view.className = `overlay card-view ${from.dataset.kind === 'market' ? 'law' : ''}`;
   view.innerHTML = `<div class="card3d" role="dialog" aria-modal="true"><div class="turning">
       <div class="card-side">${cardHTML}<i class="shine"></i></div>
-      <div class="card-side back ${from.dataset.kind}" aria-hidden="true"><b>${from.dataset.kind === 'market' ? 'Mercato' : 'Azione'}</b><span>SETTEH™</span></div>
+      <div class="card-side back ${from.dataset.kind || 'action'}" aria-hidden="true"><b>${from.dataset.kind === 'market' ? 'Mercato' : 'Azione'}</b><span>SETTEH™</span></div>
     </div></div>
     <p class="card-rule"></p>
     <p class="card-view-hint">Muovi per inclinarla, tocca la carta per girarla</p>

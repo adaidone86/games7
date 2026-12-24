@@ -18,11 +18,13 @@ const dieHTML = n => `<div class="big-die">${pipsHTML(n)}</div>`;
 
 function enqueue(scene) {
   queue.push(scene);
-  if (queue.length > 4) queue.shift();
+  if (queue.length > 4) queue.splice(Math.max(0, queue.findIndex(s => !s.keep)), 1); // gli annunci non si saltano
   if (!playing) playNext();
 }
 
+let show = 0; // cambia quando le scene vengono interrotte: quella vecchia non prosegue la coda
 async function playNext() {
+  const mine = show;
   const scene = queue.shift();
   if (!scene) { playing = false; return; }
   playing = true;
@@ -32,7 +34,15 @@ async function playNext() {
   $('stage').append(el);
   try { await scene.run(el); } catch { /* animazione interrotta */ }
   el.remove();
-  playNext();
+  if (mine === show) playNext();
+}
+// Interrompe subito la scena in corso e quelle in attesa.
+export function stop() {
+  show++;
+  playing = false;
+  queue = [];
+  landing.clear(); hideLanding();
+  $('stage').replaceChildren();
 }
 
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -192,6 +202,27 @@ function news(html) {
         { transform: ['perspective(900px) translateY(-60vh) rotateY(-540deg) scale(.6)', 'perspective(900px) translateY(0) rotateY(0) scale(1)'] },
         { duration: 700, easing: 'cubic-bezier(.15,.7,.3,1)', fill: 'forwards' }), 800);
       await wait(1100);
+      await leave(el);
+    },
+  });
+}
+
+// I giri che cambiano la partita si annunciano prima del dado e delle tasse, e il tavolo reagisce.
+const ALARMS = {
+  7: { title: 'Turno 7!', text: 'Tassare i ricchi!', rule: 'Da ora 2 monete di tasse per ogni Setteh™', mood: 'fear' },
+  14: { title: 'Turno 14', text: 'Assessment!', rule: 'Da ora, a ogni giro, perdi metà delle monete e ne paghi 1', mood: 'cry' },
+};
+function alarm(giro, pub) {
+  const { title, text, rule, mood } = ALARMS[giro];
+  enqueue({
+    keep: true,
+    html: `<div class="alarm ${mood}"><b>${title}</b><strong>${text}</strong><small>${rule}</small></div>`,
+    async run(el) {
+      moods.everyone(pub, mood);
+      await done(el.firstElementChild.animate(
+        { opacity: [0, 1, 1], transform: ['scale(2.2) rotate(5deg)', 'scale(.94) rotate(-3deg)', 'scale(1) rotate(-2deg)'] },
+        { duration: 340, easing: 'ease-in', fill: 'forwards' }), 500);
+      await wait(moods.MOODS[mood] - 700);
       await leave(el);
     },
   });
@@ -368,6 +399,8 @@ export async function demo(name, { pub, uid, rival, card: cardHtml, news: newsHt
     rival: () => card(cardHtml, `${pub.players[rival].name} gioca`, false),
     news: () => news(newsHtml),
     turn: yourTurn,
+    giro7: () => alarm(7, pub),
+    giro14: () => alarm(14, pub),
     coinsUp: () => row({ coins: coins + 3 }),
     coinsDown: () => row({ coins: coins - 2 }),
     settehUp: () => row({ setteh: setteh + 1 }),
@@ -390,15 +423,13 @@ export async function demo(name, { pub, uid, rival, card: cardHtml, news: newsHt
 export function reset() {
   last = null;
   moods.reset();
-  queue = [];
-  landing.clear(); hideLanding();
-  $('stage').replaceChildren();
+  stop();
 }
 
 // `draw.card(nome)` e `draw.news()` restituiscono l'HTML già pronto di carta e notizia.
 export function update(pub, uid, hand, draw) {
   const now = {
-    code: pub.code, status: pub.status, players: pub.players, market: pub.market.active, price: pub.market.price,
+    code: pub.code, status: pub.status, giro: pub.giro, players: pub.players, market: pub.market.active, price: pub.market.price,
     dice: pub.dice?.at ?? null, turn: pub.turn.uid, line: pub.log.at(-1), ground: (pub.ground || []).map(c => c.id),
     hand: hand?.map(c => c.id), // dopo un ricaricamento la mano arriva un attimo più tardi: non è una pescata
     action: { deck: pub.actionDeckCount, discard: pub.actionDiscard?.count ?? 0 },
@@ -416,6 +447,8 @@ export function update(pub, uid, hand, draw) {
     const html = played && draw.card(played[2] || played[3]);
     if (html) card(html, `${played[1]} gioca`, played[1] === pub.players[uid]?.name, laid.shift());
   }
+  const big = Object.keys(ALARMS).find(g => before.giro < g && now.giro >= g);
+  if (big && now.status === 'playing') alarm(big, pub);
   if (pub.dice && now.dice !== before.dice) dice(pub.dice.value, pub.dice.purpose, pub.dice.by === uid);
   if (now.market && now.market !== before.market) news(draw.news());
   if (now.price !== before.price) pop($('statPrice'));

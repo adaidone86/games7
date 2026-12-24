@@ -1,7 +1,7 @@
 // Gli umori dei personaggi al tavolo: chi guadagna esulta, chi perde si arrabbia, chi fallisce si dispera.
 // Qui si decide quando; i movimenti sono in personaggi.css. Solo grafica: la partita non cambia.
 
-export const MOODS = { joy: 2000, anger: 2100, ruin: 2800, win: 6000, crack: 4800, busy: 5200 }; // quanto durano, in ms
+export const MOODS = { joy: 2000, anger: 2100, ruin: 2800, win: 6000, crack: 4800, busy: 5200, fear: 3000, cry: 3800 }; // quanto durano, in ms
 export const MARKET = 'market'; // anche il Mercato ha i suoi umori: prezzo che sale o scende, `crack` quando
 // qualcuno fallisce, `busy` a ogni giro nuovo: il suo turno dura un istante e altrimenti non si vedrebbe
 const BUSY_MIN = 2400; // il turno del Mercato si vede almeno per questo tempo, poi reagisce al prezzo
@@ -34,6 +34,12 @@ function show(uid, mood, ms) {
     shown.delete(uid);
     redraw();
   }, ms);
+}
+
+// Tutti i Capitalisti ancora in gioco insieme: tremano o piangono quando arriva una brutta notizia.
+export function everyone(pub, mood) {
+  for (const u of pub.seats) if (pub.players[u].role === 'cap' && !pub.players[u].bankrupt) show(u, mood, MOODS[mood]);
+  redraw();
 }
 
 export function play(uid, mood) { show(uid, mood, MOODS[mood]); redraw(); }

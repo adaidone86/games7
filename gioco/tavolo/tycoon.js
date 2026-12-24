@@ -66,7 +66,7 @@ export function marketHTML(pub, preview) {
   const trend = { up: `era ${before}: sale`, flat: 'prezzo stabile', down: `era ${before}: scende` }[trendy];
   // alla bancarotta deridono chi ha perso: Krogyn col cartello, Sponge col dito puntato, la moneta ride e basta
   const acting = mood === 'crack' ? ({ 'vip1-m': 'mood-mock', 'vip2-m': 'mood-sign' }[keeper] ?? 'mood-joy') : mood && mood !== 'busy' ? `mood-${mood}` : '';
-  return `<div class="stall ${acting} ${playing ? 'turn' : ''} ${worried ? 'worried' : `trend-${trendy}`}" style="${timing(MARKET)}" aria-hidden="true">
+  return `<div class="stall ${boss ? 'boss' : ''} ${acting} ${playing ? 'turn' : ''} ${worried ? 'worried' : `trend-${trendy}`}" style="${timing(MARKET)}" aria-hidden="true">
     <svg viewBox="0 0 320 312"><image href="${bankImage()}" width="320" height="312"/></svg>
     ${krogyn ? signSVG() : ''}<div class="keeper live">${keeperFigure(keeper, !!boss)}</div>${worried ? sweat(person) : ''}${busy ? income : ''}
     <svg viewBox="0 0 320 312">

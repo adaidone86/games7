@@ -43,7 +43,7 @@
 .mood-joy .live .p-arm-l { animation: pugno-l .5s ease-in-out var(--since, 0s) 4 both; }
 .mood-joy .live .p-arm-r { animation: pugno-r .5s ease-in-out var(--since, 0s) 4 both; }
 :is(.mood-joy, .mood-win) .live .p-grin { display: inline; }
-:is(.mood-anger, .mood-ruin) .live .p-grim { display: inline; }
+:is(.mood-anger, .mood-ruin, .mood-fear, .mood-cry) .live .p-grim { display: inline; }
 :is(.mood-joy, .mood-win) .live :is(.p-brow-l, .p-brow-r) { transform: translateY(-7px); }
 @keyframes salta { 0%, 52%, 100% { transform: none; } 8%, 60% { transform: scale(1.05, .93); } 28% { transform: translateY(-13%); } 76% { transform: translateY(-8%); } }
 @keyframes cappello { 0%, 14%, 62%, 100% { transform: none; } 36% { transform: translate(6px, -54px) rotate(18deg); } 80% { transform: translateY(-20px) rotate(-9deg); } }
@@ -99,7 +99,7 @@
 .live .c-plusvalenza { --testa: 142px 130px; --sx: 104px 214px; --dx: 180px 214px; }
 .live .p-bun { transform-origin: 141px 18px; }
 /* con la bocca della reazione sparisce quella di sempre (Bonus ride già di suo) */
-.mood-joy .p-mouth:has(~ .p-grin), .mood-win .p-mouth:has(~ .p-grin), .mood-anger .p-mouth, .mood-ruin .p-mouth { display: none; }
+.mood-joy .p-mouth:has(~ .p-grin), .mood-win .p-mouth:has(~ .p-grin), :is(.mood-anger, .mood-ruin, .mood-fear, .mood-cry) .p-mouth { display: none; }
 /* braccia al cielo per chi tiene i gomiti larghi: il braccio si ribalta sulla spalla */
 @keyframes alza-l { from { transform: rotate(-26deg) scaleY(-1); } to { transform: rotate(-50deg) scaleY(-1); } }
 @keyframes alza-r { from { transform: rotate(26deg) scaleY(-1); } to { transform: rotate(50deg) scaleY(-1); } }
@@ -307,4 +307,23 @@
 @keyframes indica { from { transform: translateX(6px) rotate(-1deg); } to { transform: translateX(-7px) rotate(4deg); } }
 
 @media (prefers-reduced-motion: reduce) { .income { display: none !important; } .worried .drop { animation: none; } .live * { animation: none !important; } }
+
+/* turno 7: tremano tutti dalla paura, sedia compresa. Turno 14: singhiozzano */
+.seat.mood-fear .live svg { animation: trema .11s linear var(--clock, 0s) infinite; }
+.seat.mood-fear .chair { animation: trema .16s linear var(--clock, 0s) infinite; }
+.seat.mood-fear .live .p-head { animation: brividi .17s linear var(--clock, 0s) infinite; }
+.seat.mood-fear .live .p-hat { animation: sobbalza .3s ease-out var(--clock, 0s) infinite alternate; }
+.seat.mood-fear .live .p-arm-l { animation: brividi-l .14s linear var(--clock, 0s) infinite alternate; }
+.seat.mood-fear .live .p-arm-r { animation: brividi-r .14s linear var(--clock, 0s) infinite alternate; }
+.seat:is(.mood-fear, .mood-cry) .live .p-brow-l { transform: translateY(-5px) rotate(-30deg); }
+.seat:is(.mood-fear, .mood-cry) .live .p-brow-r { transform: translateY(-5px) rotate(30deg); }
+@keyframes brividi { 0%, 100% { transform: translateY(12px); } 35% { transform: translate(-4px, 11px) rotate(-2.5deg); } 70% { transform: translate(4px, 13px) rotate(2.5deg); } }
+@keyframes brividi-l { from { transform: rotate(-7deg); } to { transform: rotate(-13deg); } }
+@keyframes brividi-r { from { transform: rotate(7deg); } to { transform: rotate(13deg); } }
+@keyframes sobbalza { to { transform: translateY(-13px) rotate(5deg); } }
+.seat.mood-cry .live svg { animation: singhiozza .5s ease-in-out var(--since, 0s) infinite; }
+.seat.mood-cry .live .p-head { animation: nega 1.5s ease-in-out var(--since, 0s) infinite; }
+.seat.mood-cry .live :is(.p-hat, .p-arm-l, .p-arm-r) { animation: none; }
+.seat.mood-cry .live .p-tears { display: inline; animation: lacrime .6s ease-in var(--since, 0s) infinite; }
+@keyframes singhiozza { 0%, 60%, 100% { transform: scaleY(.97); } 25% { transform: translateY(-2.5%) scaleY(1.02); } }
 }

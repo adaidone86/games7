@@ -80,7 +80,7 @@ export class TestBench {
       E.apply(s, PLAYERS[0], 'start');
       [3, 4, 2].forEach((setteh, i) => {
         const p = s.players[PLAYERS[i]];
-        s.actionDeck.unshift(...p.hand);
+        s.actionDeck.unshift(...p.hand, ...s.actionDiscard.splice(0));
         Object.assign(p, { coins: 14, setteh, plus: 0, hand: [], front: tools.emptyFront(), frontCards: {}, bankrupt: false, oot: false });
         s.priv[PLAYERS[i]] = { log: [], reveal: null };
       });
@@ -232,7 +232,7 @@ const number = (field, label, min, max) =>
 const button = (cmd, text, cls = '') => `<button class="btn small ${cls}" data-act="bench" data-cmd="${cmd}">${text}</button>`;
 
 export const ANIMATIONS = {
-  dice: 'Dado', diceRival: 'Dado di un rivale', mine: 'Carta giocata da te', rival: 'Carta di un rivale', news: 'Nuova legge', turn: 'Tocca a te', cheque: 'Azione usata', chequesLost: 'Azioni perse',
+  dice: 'Dado', diceRival: 'Dado di un rivale', mine: 'Carta giocata da te', rival: 'Carta di un rivale', news: 'Nuova legge', turn: 'Tocca a te', giro7: 'Annuncio turno 7', giro14: 'Annuncio turno 14', cheque: 'Azione usata', chequesLost: 'Azioni perse',
   deal: 'Carte pescate', drawn: 'Un rivale pesca', discard: 'Carta scartata', shuffle: 'Mazzo rimescolato', coinsUp: 'Monete +3', coinsDown: 'Monete −2', settehUp: 'Un 7 in più', settehDown: 'Un 7 in meno',
   price: 'Prezzo che cambia', bankrupt: 'Bancarotta', win: 'Vittoria',
   marketUp: 'Mercato felice', marketDown: 'Mercato triste', marketWorried: 'Mercato che trema', marketTurn: 'Turno del Mercato', marketBankrupt: 'Bancarotta di un capitalista',
@@ -244,7 +244,6 @@ const fxButtons = group => `<div class="row">${Object.entries(ANIMATIONS).filter
 
 export function benchHTML() {
   return `<div class="section-head"><h2>Banco di prova</h2>${button('exit', 'Esci dal test')}</div>
-    <p class="muted">Partita finta: nulla viene salvato e nessuno la vede.</p>
     <details open><summary>Carta e giocatore</summary>
     <div class="bench-row">
       <label class="field grow"><span>Carta da provare</span><select data-bench="card">
@@ -268,12 +267,12 @@ export function benchHTML() {
       <label class="field"><span>Chi fa il Mercato</span><select data-bench="keeper">${KEEPERS.map(k => `<option value="${k}">${k === KEEPERS[0] ? 'La moneta' : nameOf(k)}</option>`).join('')}</select></label>
       ${fxButtons('market')}</details>
       <details class="group"><summary>Personaggi</summary>
-      <label class="field"><span>Personaggio</span><select data-bench="cast">${Object.entries(ROSTER).map(([id, c]) => `<option value="${id}">${c.m} e ${c.f}</option>`).join('')}<option value="vip">Magnate Sponge e Cavalier Krogyn</option></select></label>
+      <label class="field"><span>Personaggio</span><select data-bench="cast">${Object.entries(ROSTER).map(([id, c]) => `<option value="${id}">${c.m} e ${c.f}</option>`).join('')}<option value="vip">Magnate Sponge e Commendator Krogyn</option></select></label>
       ${fxButtons('cast')}</details>
       <details class="group"><summary>Giocatore</summary>
       ${fxButtons('player')}</details>
     </details>
-    <div class="row">${button('undo', 'Annulla')}${button('turn', 'Dammi il turno')}${button('round', 'Prossimo giro')}${button('reset', 'Ricomincia')}</div>`;
+    <div class="bench-commands">${button('undo', 'Annulla')}${button('turn', 'Dammi il turno')}${button('round', 'Prossimo giro')}${button('reset', 'Ricomincia')}</div>`;
 }
 
 export function paintBench(el, bench, esc) {

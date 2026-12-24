@@ -12,7 +12,7 @@ export const ROSTER = {
 // Riservati agli amministratori: una versione sola, e non li usano i bot.
 export const RESERVED = {
   vip1: { m: 'Magnate Sponge', motto: 'Avanti SEMPRE, indietro MAI' },
-  vip2: { m: 'Cavalier Krogyn', motto: 'Neeeeeeeeervooo!!' },
+  vip2: { m: 'Commendator Krogyn', motto: 'Neeeeeeeeervooo!!' },
 };
 const EVERYONE = { ...ROSTER, ...RESERVED };
 const WHO = Object.keys(ROSTER);

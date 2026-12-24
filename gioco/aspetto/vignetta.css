@@ -54,6 +54,7 @@ input, select { background: #fff; border: 2px solid var(--ink); border-radius: 4
 .brand { font-weight: 900; font-size: 1.6rem; color: #fffdf6; }
 .brand small, .ticker dt { color: #d8cdb5; }
 #game .ticker .btn { background: none; color: #fffdf6; border-color: #fffdf6; }
+@media (min-width: 1200px) and (min-height: 560px) { #game:not(.log-closed) .log-toggle.btn { background: #fffdf6; color: var(--ink); } }
 #game.open .log-toggle.btn, #game.bench-open .bench-toggle.btn, #game .ticker .btn:hover { background: #fffdf6; color: var(--ink); }
 .die { background: #fffdf6; color: var(--ink); }
 .toast { border: 2.5px solid var(--ink); border-radius: var(--wobble); }
@@ -136,6 +137,13 @@ input, select { background: #fff; border: 2px solid var(--ink); border-radius: 4
 .big-die i.on { background: var(--ink); }
 .newspaper { background: #fffdf6; border: 5px solid var(--ink); border-radius: var(--wobble); box-shadow: 10px 11px 0 rgb(23 19 15 / .4); }
 .newspaper h2 { font-weight: 900; }
+/* annuncio dei turni 7 e 14: sta sul tavolo, così sopra si vedono i Capitalisti */
+.alarm { display: grid; justify-items: center; gap: 6px; margin-top: 34dvh; padding: 14px 34px 16px; text-align: center; color: #fffdf6; background: #b23a26; border: 6px solid var(--ink); border-radius: 22px 8px 26px 10px / 10px 24px 8px 22px; box-shadow: 8px 9px 0 rgb(23 19 15 / .4); }
+.alarm.cry { background: var(--ink); border-color: #fffdf6; outline: 4px solid var(--ink); }
+.alarm b { font: 900 clamp(2.2rem, 9dvh, 4.6rem)/1 var(--display); text-transform: uppercase; }
+.alarm strong { font: 900 clamp(1.4rem, 5dvh, 2.6rem)/1.1 var(--display); }
+.alarm small { font-size: clamp(.875rem, 2.2dvh, 1.125rem); font-weight: 600; }
+@media (max-height: 559px) { .alarm { padding: 8px 20px 10px; gap: 2px; border-width: 4px; } }
 .stamp { font-weight: 900; background: var(--sun); color: var(--ink); border: 6px solid var(--ink); border-radius: 22px 8px 26px 10px / 10px 24px 8px 22px; box-shadow: 8px 9px 0 rgb(23 19 15 / .4); }
 .float.up { background: var(--sun); color: var(--ink); box-shadow: 0 0 0 2.5px var(--ink); }
 .float.down { background: var(--down); box-shadow: 0 0 0 2.5px var(--ink); }

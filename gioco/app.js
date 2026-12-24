@@ -338,6 +338,7 @@ function benchCommand(cmd, el) {
   if (cmd.startsWith('fx')) { // non si aspettano: durante le animazioni i pulsanti restano attivi
     if (cmd === 'fxStop') { stage = marketShow = null; effects.reset(); return showBench(); }
     $('game').classList.remove('bench-open'); // sul telefono coprirebbe l'animazione
+    if (cmd === 'fx') effects.stop(); // l'ultima premuta parte subito
     const show = cmd === 'fx' ? playFx(el.dataset.fx, card) : playAllFx(card);
     show.catch(e => toast(e.message));
     return;
@@ -861,6 +862,7 @@ function renderCardDetail() {
     <div class="row">
       ${canPlay ? `<button class="btn primary" data-act="playCard">${outOfTurn ? '⚡ Gioca fuori turno' : 'Gioca la carta'}</button>` : ''}
       ${ownTurn && !def.noDiscard ? `<button class="btn" data-act="discardCard">Scarta (+1 moneta)</button>` : ''}
+      <button class="btn" data-act="readCard">Leggi la carta</button>
       <button class="btn ghost" data-act="deselect">Annulla</button>
     </div>`;
 }
@@ -1041,9 +1043,20 @@ const HANDLERS = {
   swapDeck,
   swapHands: () => { setHolds(holds() === 'destra' ? 'sinistra' : 'destra'); effects.placeHands(); },
   deckInfo: el => el.dataset.kind === 'action' && myDraw() ? act('draw') : toast(el.dataset.kind === 'action' ? 'Peschi da qui alla fine del tuo turno, fino ad avere 3 carte.' : 'Le leggi escono a inizio giro o con le carte che ne girano una.'),
+  // La carta scelta si apre in 3D partendo dal ventaglio, e lì ritorna.
+  readCard: () => {
+    const card = priv.hand.find(c => c.id === ui.selected);
+    showCard(cardHTML('action', card.key), ACTION[card.key].name, document.querySelector(`#hand [data-card="${CSS.escape(card.id)}"]`));
+  },
   viewCard: el => showCard(el.dataset.kind === 'market' ? lawHTML(el.dataset.key) : cardHTML('action', el.dataset.key), el.dataset.name || el.textContent, el),
   // sugli schermi piccoli si apre un pannello alla volta
-  toggleLog: () => { $('game').classList.remove('bench-open'); $('game').classList.toggle('open'); },
+  // Dove c'è posto la Cronaca è già aperta e il tasto la chiude; altrimenti si apre sopra il tavolo.
+  toggleLog: () => {
+    const narrow = matchMedia('(max-width: 1199px), (max-height: 559px)').matches;
+    if (narrow) $('game').classList.remove('bench-open');
+    $('game').classList.toggle(narrow ? 'open' : 'log-closed');
+    $('log').scrollTop = $('log').scrollHeight;
+  },
   toggleBench: () => { $('game').classList.remove('open'); $('game').classList.toggle('bench-open'); },
   test: () => openBench(),
   bench: el => guarded(async () => benchCommand(el.dataset.cmd, el)),

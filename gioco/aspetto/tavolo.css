@@ -162,16 +162,15 @@ body:has(#game:not([hidden])) .footer { padding: 3px 16px; font-size: .75rem; }
 .board { --stats: 186px; --right: clamp(230px, 19vw, 330px); --edge: clamp(26px, 6dvh, 50px); --frame: 24px;
   flex: 1 1 0; min-height: 0; width: auto; max-width: none; margin: 10px 16px; padding: var(--frame); border: 0; border-radius: 0; background: none; box-shadow: none; position: relative; isolation: isolate;
   display: grid; gap: 10px 20px; grid-template-columns: var(--stats) minmax(0, 1fr) var(--right) 230px; grid-template-rows: minmax(0, 1fr) auto auto auto; }
-.hand .ctext { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; padding-top: 0; margin-top: 8px; } /* il testo intero si legge afferrando la carta */
 .board::before { content: ''; z-index: -1; grid-area: 1 / 1 / -1 / 4; margin: calc(var(--frame) * -1); }
 :is(.col-main, .col-log) { display: contents; }
 
 .stats { grid-area: 1 / 1 / -1 / 2; min-height: 0; overflow-y: auto; scrollbar-width: thin; padding: 4px; margin: -4px; }
 .stats .listino { grid-template-columns: 1fr; gap: 8px; }
-/* la legge in vigore sta sopra gli avversari: nome in alto, effetto sotto se c'è altezza */
+/* la legge in vigore sta sopra gli avversari e il Mercato: nome in alto, effetto sotto se c'è altezza */
 .board { --law: clamp(26px, 4.4dvh, 40px); --law-text: 0px; }
 @media (min-height: 800px) and (min-width: 1200px) { .board { --law-text: 28px; } }
-.headline { grid-area: 1 / 2; min-width: 0; min-height: 0; position: relative; overflow: hidden; margin: 0 1.5% calc(var(--edge) * .4); display: flex; flex-direction: column; }
+.headline { grid-area: 1 / 2 / 2 / 4; min-width: 0; min-height: 0; position: relative; overflow: hidden; margin: 0 0 calc(var(--edge) * .4); display: flex; flex-direction: column; }
 .headline h2 { flex: none; height: var(--law); margin: 0; font-size: calc(var(--law) * .56); display: grid; place-items: center; }
 .headline h2 button { width: 100%; height: 100%; padding: 0 10px; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; display: flex; justify-content: center; align-items: center; gap: 12px; white-space: nowrap; }
 .headline h2 span { min-width: 0; padding-block: 4px; overflow: hidden; text-overflow: ellipsis; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
@@ -238,7 +237,7 @@ body:has(#game:not([hidden])) .footer { padding: 3px 16px; font-size: .75rem; }
 #seats .table-edge { inset-inline: calc(2.4% - var(--out)); background: var(--ink); border-radius: 50% 50% 0 0 / 30% 30% 0 0; }
 
 /* al centro: i mazzi grandi e, in mezzo, le carte giocate in questo turno. La legge è sopra gli avversari */
-.board { --pile: clamp(44px, min(10.6dvh, 4.8vw), 100px); }
+.board { --pile: clamp(44px, min(9.4dvh, 4.8vw), 90px); }
 .centre { grid-area: 2 / 2; min-width: 0; padding: 0 5%; display: flex; justify-content: center; align-items: center; gap: clamp(8px, 1.4vw, 28px); }
 .piles { display: contents; }
 .pile-pair { flex: none; display: flex; gap: 6px; }
@@ -251,7 +250,7 @@ body:has(#game:not([hidden])) .footer { padding: 3px 16px; font-size: .75rem; }
 .pile.guadagno { --fam: #8fb573; } .pile.attacco { --fam: #b23a26; } .pile.mercato, .pile.legge { --fam: #17130f; } .pile.furbata { --fam: #e8d9a8; }
 #game .centre { display: contents; }
 #game .piles { grid-area: 2 / 2; display: flex; justify-content: center; align-items: center; gap: clamp(8px, 1.6vw, 32px); padding: 0 5%; }
-#game:not(.testing) .bank { align-self: center; }
+
 /* a terra: se sono tante si accavallano, e quella indicata viene avanti */
 .ground { --gw: calc(var(--pile) * .98); order: 1; flex: 0 1 calc(var(--gw) * 4 + 24px); min-width: 0; height: calc(var(--gw) * 1.36); display: flex; justify-content: center; gap: 0 8px; }
 .ground span { flex: 0 1 var(--gw); min-width: 0; }
@@ -263,7 +262,7 @@ body:has(#game:not([hidden])) .footer { padding: 3px 16px; font-size: .75rem; }
 .ground .card .cname { flex: none; min-height: 0; font-size: max(.625rem, calc(var(--gw) * .15)); line-height: 1; letter-spacing: -.01em; padding: 4px 2px; text-align: center; hyphens: none; }
 /* poco posto */
 @media (max-width: 1500px), (max-height: 799px) {
-  .board { --pile: clamp(44px, min(11.5dvh, 6vw), 96px); }
+  .board { --pile: clamp(44px, min(9.8dvh, 6vw), 84px); }
   #game:not(.testing) .bank svg { max-height: 36dvh; }
   .testing .board { --pile: 50px; }
 }
@@ -288,7 +287,7 @@ html[data-holds="sinistra"] .hands.drawing.drawing .gioca { transform: translate
 .card-detail { align-self: end; border: 2px solid #d9b65a; border-radius: 16px; padding: 12px 16px; }
 
 /* carte dal lato della mano che le tiene; dall'altro lato monete e 7 */
-.hands { --h: clamp(112px, 27dvh, 240px); --w: calc(var(--h) * .69); --m: calc(var(--h) * 1.05); --top: clamp(18px, 5dvh, 46px); --edge: 38px; --max: .78; --arc: 22deg; --side: calc(var(--h) * .78); padding-bottom: calc(var(--h) * .2); }
+.hands { --h: clamp(106px, 19dvh, 185px); --w: calc(var(--h) * .78); --m: calc(var(--h) * 1.05); --top: clamp(18px, 5dvh, 46px); --edge: 38px; --max: .78; --arc: 22deg; --side: calc(var(--h) * .78); padding-bottom: calc(var(--h) * .2); }
 .put-down { position: absolute; top: 4px; right: 12px; }
 .loot { position: absolute; z-index: 3; top: 0; left: 2.8%; width: var(--side); height: auto; margin: 0; flex-direction: column; align-items: center; gap: clamp(0px, 1dvh, 10px); }
 html[data-holds="sinistra"] .loot { left: auto; right: 2.8%; }
@@ -297,15 +296,15 @@ html[data-holds="sinistra"] .loot { left: auto; right: 2.8%; }
 .tiles { flex-wrap: wrap; justify-content: center; gap: calc(var(--h) * .02); width: calc(var(--h) * .7); }
 .tiles i { width: calc(var(--h) * .15); height: calc(var(--h) * .21); font-size: calc(var(--h) * .115); border-radius: 5px; }
 
-.bank { grid-area: 1 / 3 / -1 / 4; align-self: center; margin: 0; min-width: 0; }
+.bank { grid-area: 1 / 3 / -1 / 4; align-self: start; margin: calc(var(--law) + var(--law-text) + 14px) 0 0; min-width: 0; }
 .bank svg { width: 100%; height: auto; max-height: 44dvh; }
 @media (min-width: 1200px) and (min-height: 560px) {
   .testing .board { --right: clamp(230px, 20vw, 380px); }
 }
 .testing .bank { align-self: end; gap: 2px; }
 .testing .market-text h3 { display: none; }
-.testing .bank svg { max-height: 25dvh; }
-.testing .bench { grid-area: 1 / 3 / -1 / 4; align-self: start; max-height: calc(100% - 25dvh - 64px); overflow-y: auto; scrollbar-width: thin; padding: 10px 14px 14px; }
+.testing .bank svg { max-height: 18dvh; }
+.testing .bench { grid-area: 1 / 3 / -1 / 4; align-self: start; max-height: calc(100% - 18dvh - 72px); overflow-y: auto; scrollbar-width: thin; padding: 10px 14px 14px; }
 
 .chronicle { grid-area: 1 / 4 / -1 / 5; margin: calc(var(--frame) * -1) calc(var(--frame) * -1) calc(var(--frame) * -1) var(--frame); min-height: 0; display: flex; flex-direction: column; padding: 12px 14px; background: rgb(4 38 23 / .6); border: 2px solid #3b7a5b; border-radius: 16px; }
 .chronicle .log { flex: 1 1 0; min-height: 0; max-height: none; scrollbar-width: thin; }
@@ -313,20 +312,24 @@ html[data-holds="sinistra"] .loot { left: auto; right: 2.8%; }
 .chronicle .row { gap: 0 14px; padding-top: 6px; }
 .chronicle .link { padding: 5px 0; font-size: .9375rem; }
 #game .ticker .btn { flex: none; min-height: 34px; padding-block: 4px; }
-.log-toggle, .bench-toggle { display: none; }
+.bench-toggle { display: none; }
+@media (min-width: 1200px) and (min-height: 560px) {
+  .log-closed .board { grid-template-columns: var(--stats) minmax(0, 1fr) var(--right); }
+  .log-closed .chronicle { display: none; }
+  #game .ticker { gap: 12px; }
+  #game .ticker dl { position: absolute; left: 50%; translate: -50% 0; margin: 0; }
+  #game .log-toggle { margin-left: auto; }
+}
 
 @media (min-height: 900px) {
-  .hands { padding-bottom: calc(var(--h) * .34); }
+  .hands { padding-bottom: calc(var(--h) * .27); }
 }
 @media (max-height: 899px) {
-  .hand .ctext { display: none; }
-  .hand .cname { font-size: clamp(.75rem, 2.2dvh, 1rem); }
   .hand .card::before { font-size: calc(var(--h) * .28); }
 }
 /* poco spazio in larghezza: la Cronaca si apre con il suo pulsante */
 @media (max-width: 1199px), (max-height: 559px) {
   .board { --stats: 160px; --right: 220px; grid-template-columns: var(--stats) minmax(0, 1fr) var(--right); gap: 8px 12px; }
-  .log-toggle { display: block; }
   .chronicle { display: none; }
   .open .chronicle { display: flex; grid-area: auto; position: absolute; z-index: 30; inset: 0 0 0 auto; width: min(300px, 80vw); margin: 0; }
   .stats .prow > .coins { width: 46px; height: 46px; font-size: 1.0625rem; }
@@ -349,7 +352,7 @@ html[data-holds="sinistra"] .loot { left: auto; right: 2.8%; }
   .stats .sevens { font-size: .875rem; }
   .stats .prow > :nth-child(4) { font-size: .75rem; }
   .stats .tags { font-size: .75rem; }
-  .headline { grid-area: 1 / 2 / 3 / 3; }
+  .headline { grid-area: 1 / 2 / 3 / 4; }
   #game:not(.testing) .bank svg, .testing .bank svg { height: 92px; max-height: none; width: auto; }
   #game.screen .bank { align-self: end; }
   .market-text { display: none; }
@@ -378,7 +381,7 @@ html[data-holds="sinistra"] .loot { left: auto; right: 2.8%; }
   .actions .btn, .pending .btn, .card-detail .btn { min-height: 40px; padding-block: 5px; font-size: .9375rem; }
   .actions .table-hint { justify-content: flex-end; }
   .table-hint .muted { display: none; }
-  .hands { --mid: 112px; --h: clamp(104px, 34dvh, 170px); --top: 16px; --edge: 22px; --arc: 16deg; }
+  .hands { --mid: 112px; --h: clamp(92px, 28dvh, 140px); --top: 16px; --edge: 22px; --arc: 16deg; }
   .card-detail, .pending .box { padding: 8px 12px; gap: 6px; font-size: .9375rem; }
   .hand .cname { font-size: .6875rem; padding-inline: 3px; }
   .hand .cfoot { font-size: .6875rem; padding-inline: 2px; }
@@ -390,7 +393,7 @@ html[data-holds="sinistra"] .loot { left: auto; right: 2.8%; }
   .subform { padding: 6px 10px; gap: 6px 10px; }
   .testing .bench { display: none; }
   .testing .bench-toggle { display: block; }
-  .testing.bench-open .bench { display: grid; grid-area: auto; position: absolute; z-index: 30; inset: 0 0 0 auto; width: min(340px, 50%); max-height: none; }
+  .testing.bench-open .bench { display: grid; align-self: stretch; align-content: start; grid-area: auto; position: absolute; z-index: 30; inset: 0 0 0 auto; width: min(340px, 50%); max-height: none; }
   .scene { inset: 0; gap: 6px; padding: 4px; }
   .scene .card { width: 128px; min-height: 176px; }
   .scene .card .cname { font-size: 1rem; }
@@ -406,7 +409,7 @@ html[data-holds="sinistra"] .loot { left: auto; right: 2.8%; }
   .board { --law: 22px; --edge: 20px; --pile: 31px; gap: 2px 10px; }
   #game .piles.piles, html[data-holds="sinistra"] #game .piles.piles { margin-top: 2px; gap: 2px; }
   .pile > span { padding-top: 1px; font-size: .75rem; line-height: 1.1; }
-  .hands { --h: clamp(92px, 29dvh, 116px); --top: 12px; }
+  .hands { --h: clamp(86px, 26dvh, 104px); --top: 12px; }
   .actions .btn { min-height: 36px; padding-block: 2px; line-height: 1.1; }
   .testing .board { --pile: 31px; }
   .loot { zoom: .86; }
@@ -471,3 +474,23 @@ html[data-holds="sinistra"] .loot { left: auto; right: 2.8%; }
   .stats .listino:has(.prow:nth-child(6)) .prow:has(> .tags):not(.super) > .pname { padding-right: 38px; }
 }
 .stats .listino:has(.prow:nth-child(4)) .prow.super .tags { grid-area: 2 / 2 / auto / -1; }
+/* sul telefono i quattro comandi della carta scelta stanno su una riga */
+@media (max-height: 559px) { .card-detail .row { flex-wrap: nowrap; gap: 8px; } .card-detail .row .btn { padding-inline: 10px; font-size: .875rem; } }
+/* in mano si vedono solo nome e disegno: l'effetto si legge con "Leggi la carta" */
+.hand .card.card { height: var(--h); min-height: 0; padding-bottom: 3px; }
+.hand .card :is(.ctext, .cfoot) { display: none; }
+.hand .card.card::before { min-height: 0; margin: 3px 3px 0; border-bottom: 0; }
+.hand .card.card .cname { flex: none; display: grid; place-items: center; min-height: 2.5em; padding: 3px 4px; font-size: calc(var(--w) * .118); line-height: 1.05; letter-spacing: 0; hyphens: none; overflow-wrap: normal; }
+/* le originali si tagliano sotto il disegno */
+html[data-cards="originali"] .hands { --w: calc(var(--h) * 1.1); }
+html[data-cards="originali"] .hand .card.card[data-key] { background-size: 100% auto; background-position: 50% 0; }
+/* la corona di chi comanda il Mercato non copre la legge */
+.bank:has(.boss) { margin-top: calc(var(--law) + var(--law-text) + 44px); }
+@media (min-width: 1200px) and (max-width: 1320px) and (min-height: 560px) { .turn-info { --tw: 46px; } }
+/* Banco di prova: i comandi del tavolo restano sempre in vista, il resto scorre */
+@media (min-width: 900px) and (min-height: 560px) { .testing .headline { grid-area: 1 / 2; } } /* il pannello parte da in cima */
+.testing .bench { padding-bottom: 0; }
+.bench .section-head h2 { white-space: nowrap; }
+@media (max-height: 799px) { .testing .bank svg { max-height: 14dvh; } .testing .bench { max-height: calc(100% - 14dvh - 62px); } .bench .btn.small { font-size: .8125rem; padding-inline: 8px; } .bench-commands .btn { min-height: 30px; } }
+.bench-commands { position: sticky; bottom: 0; z-index: 2; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 8px -14px 0; padding: 8px 14px 10px; background: var(--sheet); border-top: 2.5px solid var(--ink); }
+.bench-commands .btn { min-height: 36px; padding-block: 3px; }
