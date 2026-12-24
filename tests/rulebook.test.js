@@ -56,13 +56,13 @@ test('tasse prima del prezzo, prezzo fino a 7', () => {
   assert.equal(b.s.market.basePrice, 7);
 });
 
-test('debito: si vendono i Setteh™ a metà prezzo per difetto, minimo 1', () => {
-  let b = table({ T1: { coins: 0, setteh: 4 } }); // prezzo 3: 1 moneta l'uno, tasse 4
+test('debito: si vendono i Setteh™ a metà prezzo per eccesso', () => {
+  let b = table({ T1: { coins: 0, setteh: 4 } }); // prezzo 3: 2 monete l'uno, tasse 4
   b.nextRound();
-  assert.deepEqual(own(b), [0, 0, 0]);
+  assert.deepEqual(own(b), [0, 2, 0]);
   assert.ok(!P(b).T1.bankrupt);
   b = table({ T1: { coins: 0, setteh: 4 } });
-  b.edit('price', 7); // 3 monete l'uno: ne bastano 2, avanzano 2 monete
+  b.edit('price', 5); // 3 monete l'uno: ne bastano 2, avanzano 2 monete
   b.nextRound();
   assert.deepEqual(own(b), [2, 2, 0]);
 });
@@ -72,14 +72,14 @@ test('bancarotta: il creditore prende quello che c\'è, niente asta', async () =
   b.change(s => { s.players.T1.frontCards.querela = b.take(s, 'querela'); });
   await play(b, 'difesa', { lawsuit: 'querela' });
   assert.ok(P(b).T2.bankrupt);
-  assert.equal(P(b).T1.coins, 14 + 2);
+  assert.equal(P(b).T1.coins, 14 + 3); // la moneta di T2 e le 2 del suo Setteh™, a metà di 3
   assert.equal(b.s.pending, null);
 });
 
 test('tutti in bancarotta insieme: non vince nessuno', () => {
   const broke = { coins: 0, setteh: 1 };
   const b = table({ T1: broke, T2: broke, T3: broke });
-  b.edit('giro', 6); // tasse doppie: 2 monete, ma il Setteh™ ne vale 1
+  b.edit('giro', 6); b.edit('price', 2); // tasse doppie: 2 monete, ma il Setteh™ ne vale 1
   b.nextRound();
   assert.equal(b.s.status, 'finished');
   assert.equal(b.s.winner, null);
@@ -128,12 +128,73 @@ test('Setteh™+: effetti che non lo citano non lo toccano, tasse e vittoria sì
   assert.equal(b.s.winner, 'T1');
 });
 
-test('Capro Espiatorio: i Setteh™+ restano', async () => {
-  const b = table({ T1: { setteh: 3, plus: 1 } });
-  await play(b, 'capro');
-  b.uid = 'T1'; b.edit('coins', 0);
+// Inizio giro: T1 ha il Capro Espiatorio davanti e troppe poche monete per le tasse.
+async function indebted(p, edit = () => {}) {
+  const b = table({ T1: p });
+  b.change(s => { s.players.T1.front.capro = true; s.players.T1.frontCards.capro = b.take(s, 'capro'); edit(s, b); });
+  b.uid = 'T1';
   b.nextRound();
-  assert.deepEqual(own(b), [1, 1, 1]); // 4 monete meno 3 di tasse
+  return b;
+}
+const capro = b => [P(b).T1.front.capro, b.s.actionDiscard.some(id => b.s.cards[id] === 'capro')];
+
+test('Capro Espiatorio: usarlo toglie i Setteh™, azzera il debito e dà 4 monete', async () => {
+  const b = await indebted({ coins: 1, setteh: 5, plus: 2 }); // tasse 5: ne versa 1, ne mancano 4
+  assert.deepEqual([b.pub.pending.kind, b.pub.pending.owed, own(b)], ['capro', 4, [0, 5, 2]]);
+  assert.equal(b.s.market.basePrice, 3, 'il prezzo si tira dopo la scelta');
+  await b.send('choose', { option: 'capro' });
+  assert.deepEqual([own(b), capro(b)], [[4, 2, 2], [false, true]]);
+  assert.equal(b.s.pending, null);
+});
+
+test('Capro Espiatorio: con i soli Setteh™+ si usa lo stesso e restano', async () => {
+  const b = await indebted({ coins: 0, setteh: 2, plus: 2 });
+  await b.send('choose', { option: 'capro' });
+  assert.deepEqual([own(b), capro(b)], [[4, 2, 2], [false, true]]);
+});
+
+test('Capro Espiatorio: chi non lo usa vende Setteh™ e poi Setteh™+, e la carta si scarta', async () => {
+  let b = await indebted({ coins: 0, setteh: 5, plus: 4 }); // 5 da pagare: un Setteh™ a 2 e un Setteh™+ a 3
+  assert.deepEqual(b.pub.pending.sale, { half: 2, full: 3, normal: 1, plus: 1, left: 0, enough: true });
+  await b.send('choose', { option: 'sell' });
+  assert.deepEqual([own(b), capro(b)], [[0, 3, 3], [false, true]]);
+  b = await indebted({ coins: 0, setteh: 0 }, s => { s.giro = 13; });
+  assert.equal(b.pub.pending.sale.enough, false);
+  await b.send('choose', { option: 'sell' });
+  assert.ok(P(b).T1.bankrupt);
+});
+
+test('Capro Espiatorio: Assessment e tasse, le tasse si contano dopo la scelta', async () => {
+  const b = await indebted({ coins: 0, setteh: 4, plus: 1 }, s => { s.giro = 13; });
+  await b.send('choose', { option: 'capro' }); // restano 4 monete e un Setteh™+: 2 di tasse
+  assert.deepEqual(own(b), [2, 1, 1]);
+});
+
+test('Capro Espiatorio: con la MasSETTEria e a favore di un altro giocatore', async () => {
+  let b = await indebted({ coins: 0, setteh: 2 }, (s, k) => {
+    s.players.T1.front.massetteria = { coins: 4, left: 1 }; s.players.T1.frontCards.massetteria = k.take(s, 'massetteria');
+  });
+  await b.send('choose', { option: 'sell' });
+  assert.deepEqual([own(b), b.s.market.tesoro, P(b).T1.front.massetteria], [[1, 1, 0], 5, null]);
+  b = table({ T2: { coins: 0, setteh: 1 } });
+  b.change(s => { s.players.T2.front.capro = true; s.players.T2.frontCards.capro = b.take(s, 'capro'); });
+  await play(b, 'pubblicizzare');
+  assert.deepEqual([b.s.pending.uid, P(b).T1.coins], ['T2', 14]); // -1, +1 da T3
+  b.uid = 'T2';
+  await b.send('choose', { option: 'sell' });
+  assert.deepEqual([P(b).T1.coins, own(b, 'T2')], [15, [1, 0, 0]]);
+  assert.equal(b.s.turn.uid, 'T1');
+});
+
+test('Capro Espiatorio: se gli altri falliscono si aspetta la scelta; scaduto il tempo si usa', async () => {
+  const broke = { coins: 0, setteh: 0 };
+  const b = table({ T1: broke, T2: broke, T3: broke });
+  b.change(s => { s.giro = 13; s.players.T1.front.capro = true; s.players.T1.frontCards.capro = b.take(s, 'capro'); });
+  b.nextRound();
+  assert.deepEqual([b.s.status, b.s.pending.kind], ['playing', 'capro']);
+  b.s.pending.deadline = 1;
+  E.withCtx({ now: () => Date.now() }, () => E.apply(b.s, 'T1', 'tick'));
+  assert.deepEqual([b.s.status, b.s.winner, P(b).T1.coins], ['finished', 'T1', 4]);
 });
 
 test('Bustarella: tra 1 e 7, fa pescare, si risponde a catena una volta a testa', async () => {
@@ -244,6 +305,33 @@ test('carte ⚡: fuori turno una sola per giro, nel proprio turno costano un\'az
   assert.deepEqual(b.waitingFor(), ['T2']);
 });
 
+test('seconda MasSETTEria: la prima in fondo al mazzo, monete al Tesoro, la seconda si attiva', () => {
+  const b = table();
+  let first, second;
+  b.change(s => {
+    first = b.take(s, 'massetteria');
+    s.players.T1.front.massetteria = { coins: 3, left: 2 }; s.players.T1.frontCards.massetteria = first;
+    second = b.take(s, 'massetteria');
+    E.tools.flipMarket(s, 'T1', second);
+  });
+  const { players: { T1 }, market } = b.s;
+  assert.deepEqual([T1.front.massetteria, T1.frontCards.massetteria], [{ coins: 0, left: 5 }, second]);
+  assert.equal(market.tesoro, 3);
+  assert.equal(market.deck[0], first, 'si pesca dalla fine: l\'indice 0 è il fondo');
+  assert.ok(!market.discard.includes(first) && !market.discard.includes(second));
+});
+
+test('a fine turno Monopolio, Influencer, Bolla e Usucapione valgono solo per chi ha appena giocato', async () => {
+  for (const [law, t1, t2] of [['monopolio', [12, 3], [9, 5]], ['influencer', [10, 3], [10, 5]], ['scoppia', [12, 2], [10, 5]], ['usucapione', [10, 2], [10, 5]]]) {
+    const b = table({ T1: { coins: 10, setteh: 3 }, T2: { coins: 10, setteh: 5 }, T3: { coins: 10, setteh: 0 } }, { law });
+    await b.send('pass');
+    await drawAll(b);
+    assert.equal(b.s.turn.uid, 'T2');
+    const have = u => [P(b)[u].coins, P(b)[u].setteh];
+    assert.deepEqual([have('T1'), have('T2')], [t1, t2], law);
+  }
+});
+
 test('OPI del 7: nel turno solo il primo Setteh™ venduto al Mercato vale 5', async () => {
   for (const price of [2, 7]) {
     const b = table({ T1: { coins: 0, setteh: 4, plus: 1 }, T2: { coins: 0, setteh: 2 } });
@@ -314,21 +402,21 @@ test('Assessment: dal 14° giro, ogni giro, metà per eccesso meno 1, poi le tas
 test('Assessment: chi non ha monete vende un Setteh™ per pagare', () => {
   const b = table({ T1: { coins: 0, setteh: 4 } });
   b.edit('giro', 13); b.edit('price', 7);
-  b.nextRound(); // 1 moneta e 8 di tasse: quattro Setteh™ a 3 monete
+  b.nextRound(); // un Setteh™ a 4 per la moneta, ne restano tre: 6 di tasse, un altro a 4
   assert.ok(!P(b).T1.bankrupt);
-  assert.deepEqual(own(b), [2, 1, 0]);
+  assert.deepEqual(own(b), [1, 2, 0]);
 });
 
 test('debito: i Setteh™+ si vendono per ultimi, al prezzo di mercato', () => {
   const b = table({ T1: { coins: 0, setteh: 3, plus: 2 } });
-  b.edit('giro', 6); b.edit('price', 5); // tasse 6: un Setteh™ a 2, un Setteh™+ a 5
+  b.edit('giro', 6); b.edit('price', 5); // tasse 6: un Setteh™ a 3, un Setteh™+ a 5
   b.nextRound();
-  assert.deepEqual(own(b), [1, 1, 1]);
+  assert.deepEqual(own(b), [2, 1, 1]);
 });
 
 test('debito: con Congelamento Asset i Setteh™+ non si vendono', () => {
   const b = table({ T1: { coins: 0, setteh: 2, plus: 1 } }, { law: 'congelamento' });
-  b.edit('giro', 6); // tasse 2 sul Setteh™ normale, che ne vale 1
+  b.edit('giro', 6); b.edit('price', 2); // tasse 2 sul Setteh™ normale, che ne vale 1
   b.nextRound();
   assert.ok(P(b).T1.bankrupt);
 });

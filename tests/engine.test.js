@@ -58,6 +58,7 @@ function randomCommand(s, uid, r) {
   if (pd?.type === 'trade') return ['respond', { accept: r() < 0.5 }];
   if (pd?.type === 'choice') {
     if (pd.kind === 'austerity') return ['choose', { option: pick(['pay', 'skip']) }];
+    if (pd.kind === 'capro') return ['choose', { option: pick(['capro', 'sell']) }];
     if (pd.kind === 'insider') return ['choose', { option: pick(['play', 'bottom']) }];
     if (pd.kind === 'manipulate') return ['choose', { pick: pick(pd.cards), target: pick(s.seats) }];
   }

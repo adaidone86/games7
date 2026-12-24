@@ -215,6 +215,8 @@ body:has(#game:not([hidden])) .footer { padding: 3px 16px; font-size: .75rem; }
 @media (max-width: 1500px) { .turn-info { --tw: 66px; gap: 10px; } .turn-row { gap: 0 12px; } .actions .muted { font-size: .8125rem; line-height: 1.2; } }
 .btn.pass { line-height: 1.15; }
 .btn.pass small { display: block; font-size: .75rem; font-weight: 600; color: #b23a26; }
+.pending .row.two { display: grid; grid-template-columns: 1fr 1fr; align-items: stretch; }
+.pending .btn small { display: block; font-size: .8125rem; font-weight: 600; }
 .btn.pass.primary small { color: inherit; }
 #handWrap { grid-area: 4 / 2; min-width: 0; margin-bottom: -9px; }
 #handWrap > .section-head { display: none; }

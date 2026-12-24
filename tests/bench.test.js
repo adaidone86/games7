@@ -26,6 +26,7 @@ async function settle(b) {
     else if (d.type === 'draw') await b.send('draw');
     else if (d.type === 'trade') await b.send('respond', { accept: true });
     else if (d.kind === 'austerity') await b.send('choose', { option: 'pay' });
+    else if (d.kind === 'capro') await b.send('choose', { option: 'capro' });
     else return; // Insider Trading: la scelta si prova dal tavolo
   }
 }

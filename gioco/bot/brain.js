@@ -302,6 +302,11 @@ export class Brain {
   choose(kind) {
     const cards = this.priv.reveal?.cards ?? [];
     if (kind === 'austerity') return { type: 'choose', params: { option: this.me.coins >= 2 + this.due(this.me.setteh) ? 'pay' : 'skip' } };
+    if (kind === 'capro') { // conviene sacrificare i Setteh™ o venderne solo qualcuno?
+      const { me, pub: { pending: { sale } } } = this;
+      const sell = this.after(sale.left, me.setteh - sale.normal - sale.plus);
+      return { type: 'choose', params: { option: sale.enough && sell > this.after(4, me.plus) ? 'sell' : 'capro' } };
+    }
     if (kind === 'insider') return { type: 'choose', params: { option: this.mood(cards[0]?.key) > this.mood(this.law) + .8 ? 'play' : 'bottom' } };
     const nasty = { scandalo: 5, esproprio: 6, scoppia: 5, alternativo: 4, usucapione: 4, liquidazione: 3, austerity: 3, crisi: 2, statale: 1, massetteria: 0, affidabile: -3, liberalizzazione: -2 };
     const pick = [...cards].sort((a, b) => (nasty[b.key] ?? 1) - (nasty[a.key] ?? 1))[0];

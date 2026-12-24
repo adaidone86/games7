@@ -50,7 +50,7 @@ const ACTION_CARDS = [
   { key: 'capo', name: 'Capo della MasSETTEria', copies: 1, auto: true,
     text: 'Si gioca da sola appena pescata: ottieni tutto il Tesoro MasSETTEonico e peschi un\'altra carta.' },
   { key: 'capro', name: 'Capro Espiatorio', copies: 1,
-    text: 'Resta davanti a te: se stai per fallire, la scarti insieme ai tuoi Setteh™ e ricevi 4 monete dal Mercato. I Setteh™+ ti restano.' },
+    text: 'Resta davanti a te. Se non hai monete per pagare, scegli: perdi i Setteh™ ma azzeri il debito e ricevi 4 monete, oppure vendi e paghi. Poi si scarta.' },
 ];
 
 const MARKET_CARDS = [

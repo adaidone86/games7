@@ -19,7 +19,7 @@ const HINTS = {
   denuncia: 'Dopo averla giocata passa il turno e gioca come il Rivale scelto: non può vendere.',
   paradiso: 'Dopo averla giocata premi Prossimo giro: non paghi le tasse e la carta si scarta. Senza Setteh™ non c\'è nulla da pagare e resta.',
   crack: 'Dopo averla giocata premi Prossimo giro: il prezzo crolla a 1.',
-  capro: 'Dopo averla giocata porta le tue monete a 0 e premi Prossimo giro: non puoi pagare le tasse e la carta ti salva.',
+  capro: 'Dopo averla giocata porta le tue monete a 0 e premi Prossimo giro: non puoi pagare le tasse e decidi se usarla.',
   capo: 'Si è giocata da sola appena pescata: hai incassato il Tesoro. Guarda la Cronaca.',
   insider: 'Dopo averla giocata scegli se attivare la carta vista o metterla in fondo al mazzo.',
   massetteria: 'È davanti a te. Premi Prossimo giro: versi 1 moneta sulla carta invece di pagare le tasse.',

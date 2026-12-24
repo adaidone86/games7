@@ -639,13 +639,14 @@ function renderPending() {
   }
   if (pd.type === 'choice') {
     if (pd.uid !== uid) {
-      const what = { austerity: 'decida per l\'Austerity', insider: 'usi l\'Insider Trading', manipulate: 'manipoli il mercato' }[pd.kind];
+      const what = { capro: 'decida se usare il Capro Espiatorio', austerity: 'decida per l\'Austerity', insider: 'usi l\'Insider Trading', manipulate: 'manipoli il mercato' }[pd.kind];
       return `<div class="box calm"><div class="title">In attesa che ${esc(pname(pd.uid))} ${what}…</div></div>`;
     }
     if (pd.kind === 'austerity') return `<div class="box urgent"><div class="title">Austerity</div>
       <div>Paga 1 moneta o rinuncia a una delle tue azioni.</div><div class="row">
       <button class="btn primary" data-act="choose" data-option="pay">Paga 1 moneta</button>
       <button class="btn" data-act="choose" data-option="skip">Rinuncia a un'azione</button></div></div>`;
+    if (pd.kind === 'capro') return caproBox(pd);
     const cards = priv?.reveal?.cards || [];
     if (pd.kind === 'insider') return `<div class="box urgent"><div class="title">Insider Trading — solo tu vedi questa carta</div>
       <div class="card-row">${cards.map(c => cardHTML('market', c.key)).join('')}</div><div class="row">
@@ -661,6 +662,20 @@ function renderPending() {
     }
   }
   return '';
+}
+
+// Il debito non coperto: ogni pulsante dice come si finisce.
+function caproBox({ owed, why, sale, deadline }) {
+  const p = pub.players[uid];
+  const normal = p.setteh - p.plus;
+  const left = n => `resti con ${coins(n)}`;
+  const sold = [sale.normal && `${sale.normal} Setteh™`, sale.plus && `${sale.plus} Setteh™+`].filter(Boolean).join(' e ');
+  return `<div class="box urgent"><div class="title">Capro Espiatorio</div>
+    <div>Ti mancano <b>${coins(owed)}</b>${why ? ` per pagare: ${esc(why)}` : ' per pagare'}. La carta si scarta comunque.</div>
+    <div class="row two">
+      <button class="btn primary" data-act="choose" data-option="capro">Usa il Capro<small>${normal ? `perdi ${normal} Setteh™, ` : ''}debito a zero, ${left(4)}</small></button>
+      <button class="btn ${sale.enough ? '' : 'danger'}" data-act="choose" data-option="sell">${sale.enough ? `Vendi e paga<small>vendi ${sold}, ${left(sale.left)}</small>` : 'Vendi tutto<small>non basta: bancarotta</small>'}</button>
+    </div>${countdown(deadline, 30000)}</div>`;
 }
 
 function targetSelect(id, uids) {

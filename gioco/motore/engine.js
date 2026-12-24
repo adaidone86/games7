@@ -14,6 +14,7 @@ const ACTIONS = 3; // a turno, per i Capitalisti
 const REACTION_MS = 10_000;
 const TRADE_MS = 60_000;
 const DRAW_MS = 20_000; // poi le carte arrivano da sole, così nessuno resta ad aspettare
+const CAPRO_MS = 30_000;
 const AFK_MS = 180_000;
 const LOG_MAX = 80;
 
@@ -125,33 +126,40 @@ function receive(s, uid, amount, why) {
 
 function credit(s, to, amount) {
   if (to === 'market' || amount <= 0) return;
-  if (typeof to === 'object' && to.massetteria) { s.players[to.massetteria].front.massetteria.coins += amount; return; }
+  if (to.massetteria) { s.players[to.massetteria].front.massetteria.coins += amount; return; }
   if (alive(s, to)) s.players[to].coins += amount;
 }
 
-// Pagamento: se le monete non bastano scatta il Capro Espiatorio, poi la vendita dei Setteh™, infine la BANCAROTTA.
+// Quanto si deve vendere per pagare `amount`: prima i Setteh™ a metà prezzo, poi i Setteh™+ a prezzo pieno.
+function debtSale(s, p, amount) {
+  const half = Math.ceil(price(s) / 2), full = price(s);
+  const need = (coins, unit, have) => Math.min(have, Math.max(0, Math.ceil((amount - coins) / unit)));
+  const normal = need(p.coins, half, plain(p));
+  const plus = need(p.coins + normal * half, full, frozen(s) ? 0 : p.plus);
+  const coins = p.coins + normal * half + plus * full;
+  return { half, full, normal, plus, left: coins - amount, enough: coins >= amount };
+}
+
+// Pagamento: se le monete non bastano si vendono i Setteh™, poi c'è la BANCAROTTA.
+// Chi ha davanti il Capro Espiatorio versa quello che ha e decide del resto appena finito l'effetto in corso.
 function pay(s, uid, amount, to = 'market', why) {
   if (amount <= 0 || !alive(s, uid)) return true;
   const p = s.players[uid];
   if (p.coins < amount && p.front.capro) {
-    p.front.capro = null;
-    s.actionDiscard.push(p.frontCards.capro);
-    delete p.frontCards.capro;
-    log(s, `${p.name} sacrifica il Capro Espiatorio: perde ${plain(p)} Setteh™ e riceve 4 monete.`);
-    p.setteh = p.plus;
-    p.coins += 4;
+    log(s, `${p.name} deve pagare ${mon(amount)}${why ? ` (${why})` : ''} e ne ha ${p.coins}: decide se usare il Capro Espiatorio.`);
+    const owed = amount - p.coins;
+    credit(s, to, p.coins);
+    p.coins = 0;
+    next(s, { op: 'caproDebt', uid, owed, to, why: why || null });
+    return true;
   }
-  if (p.coins < amount && plain(p) > 0) {
-    const unit = Math.max(1, Math.floor(price(s) / 2));
-    let sold = 0;
-    while (p.coins < amount && plain(p) > 0) { p.setteh--; p.coins += unit; sold++; }
-    log(s, `📉 ${p.name} è in debito: vende ${sold} Setteh™ al Mercato a metà prezzo, ${mon(unit)} l'uno.`);
-  }
-  if (p.coins < amount && p.plus > 0 && !frozen(s)) { // per ultimi i Setteh™+, a prezzo pieno
-    const unit = price(s);
-    let sold = 0;
-    while (p.coins < amount && p.plus > 0) { p.setteh--; p.plus--; p.coins += unit; sold++; }
-    log(s, `📉 ${p.name} è in debito: vende ${sold} Setteh™+ al Mercato al prezzo di mercato, ${mon(unit)} l'uno.`);
+  if (p.coins < amount) {
+    const sale = debtSale(s, p, amount);
+    if (sale.normal) log(s, `📉 ${p.name} è in debito: vende ${sale.normal} Setteh™ al Mercato a metà prezzo, ${mon(sale.half)} l'uno.`);
+    if (sale.plus) log(s, `📉 ${p.name} è in debito: vende ${sale.plus} Setteh™+ al Mercato al prezzo di mercato, ${mon(sale.full)} l'uno.`);
+    p.setteh -= sale.normal + sale.plus;
+    p.plus -= sale.plus;
+    p.coins = sale.left + amount;
   }
   if (p.coins >= amount) {
     p.coins -= amount;
@@ -277,11 +285,8 @@ function activateMarket(s, id, flipper, owner) {
     if (o.front.massetteria) {
       const coins = o.front.massetteria.coins;
       s.market.tesoro += coins;
-      s.market.discard.push(id, o.frontCards.massetteria);
-      delete o.frontCards.massetteria;
-      o.front.massetteria = null;
-      log(s, `🔺 ${o.name} aveva già una MasSETTEria: entrambe scartate, ${mon(coins)} vanno nel Tesoro.`);
-      return;
+      s.market.deck.unshift(o.frontCards.massetteria); // in fondo al mazzo
+      log(s, `🔺 ${o.name} aveva già una MasSETTEria: la prima va in fondo al mazzo e ${mon(coins)} nel Tesoro.`);
     }
     o.front.massetteria = { coins: 0, left: 5 };
     o.frontCards.massetteria = id;
@@ -378,6 +383,7 @@ const TASKS = {
   },
 
   taxes(s) {
+    next(s, { op: 'taxesDue' }); // dopo l'eventuale scelta sul Capro Espiatorio
     // Prima l'Assessment per tutti: Paradiso Fiscale e MasSETTEria valgono solo per le tasse che seguono.
     if (s.giro >= ASSESSMENT) for (const uid of aliveCaps(s)) {
       const p = s.players[uid];
@@ -386,24 +392,18 @@ const TASKS = {
       log(s, `🏦 Assessment: ${p.name} perde ${mon(lost)}, la metà.`);
       pay(s, uid, 1, 'market', 'Assessment');
     }
+  },
+
+  taxesDue(s) {
     const rate = s.giro >= 7 ? 2 : 1;
     const extra = activeMarket(s) === 'alternativo' ? 2 : 0;
     for (const uid of aliveCaps(s)) {
       const p = s.players[uid];
       if (!alive(s, uid)) continue;
       if (p.front.massetteria) {
-        if (pay(s, uid, 1, { massetteria: uid }, 'MasSETTEria')) {
-          const m = p.front.massetteria;
-          m.left--;
-          log(s, `🔺 ${p.name} versa 1 moneta sulla MasSETTEria invece delle tasse (${m.left} rimaste).`);
-          if (m.left <= 0) {
-            s.market.tesoro += m.coins;
-            s.market.discard.push(p.frontCards.massetteria);
-            delete p.frontCards.massetteria;
-            p.front.massetteria = null;
-            log(s, `🔺 La MasSETTEria di ${p.name} si chiude: ${mon(m.coins)} nel Tesoro MasSETTEonico.`);
-          }
-        }
+        // Non dipende dagli altri giocatori, quindi può aspettare la fine delle tasse.
+        next(s, { op: 'massetteriaPaid', uid });
+        pay(s, uid, 1, { massetteria: uid }, 'MasSETTEria');
         continue;
       }
       const counted = p.setteh - (frozen(s) ? p.plus : 0);
@@ -418,6 +418,42 @@ const TASKS = {
       }
       pay(s, uid, tax, 'market', 'tasse');
     }
+  },
+
+  massetteriaPaid(s, { uid }) {
+    const p = s.players[uid];
+    const m = p.front.massetteria;
+    if (!m) return; // è fallito
+    m.left--;
+    log(s, `🔺 ${p.name}: la MasSETTEria sostituisce le tasse (${m.left} riscossioni rimaste).`);
+    if (m.left > 0) return;
+    s.market.tesoro += m.coins;
+    s.market.discard.push(p.frontCards.massetteria);
+    delete p.frontCards.massetteria;
+    p.front.massetteria = null;
+    log(s, `🔺 La MasSETTEria di ${p.name} si chiude: ${mon(m.coins)} nel Tesoro MasSETTEonico.`);
+  },
+
+  // Un debito che le monete non coprono, con il Capro Espiatorio davanti: decide il giocatore.
+  caproDebt(s, { uid, owed, to, why }) {
+    if (!alive(s, uid)) return;
+    const p = s.players[uid];
+    if (!p.front.capro || p.coins >= owed) return void pay(s, uid, owed, to, why);
+    s.pending = { type: 'choice', kind: 'capro', uid, owed, to, why, deadline: CTX.now() + CAPRO_MS };
+  },
+
+  caproResolve(s, { uid, owed, to, why, option }) {
+    const p = s.players[uid];
+    s.actionDiscard.push(p.frontCards.capro);
+    delete p.frontCards.capro;
+    p.front.capro = false;
+    if (option === 'sell') {
+      log(s, `${p.name} rinuncia al Capro Espiatorio e paga con i suoi Setteh™.`);
+      return void pay(s, uid, owed, to, why);
+    }
+    log(s, `🐐 ${p.name} usa il Capro Espiatorio: ${plain(p) ? `perde ${plain(p)} Setteh™, ` : ''}il debito si azzera e riceve 4 monete.`);
+    p.setteh = p.plus;
+    p.coins += 4;
   },
 
   nextTurn(s) {
@@ -450,8 +486,8 @@ const TASKS = {
     const left = leftOf(s, uid);
     if (v <= 3 || !left) return log(s, `🙏 ${name(s, uid)} supera il test di fede e non vende.`);
     const cost = v === 7 ? 7 : 1;
-    if (pay(s, left, cost, uid, 'Culto del 7') && moveSetteh(s, uid, left, 1))
-      log(s, `🙏 ${name(s, uid)} cede un Setteh™ a ${name(s, left)} per ${mon(cost)} (Culto del 7).`);
+    next(s, { op: 'sevenSold', uid, target: left, text: `🙏 ${name(s, uid)} cede un Setteh™ a ${name(s, left)} (Culto del 7).` });
+    pay(s, left, cost, uid, 'Culto del 7');
   },
 
   endTurn(s) {
@@ -537,10 +573,13 @@ const TASKS = {
     const ring = clockwiseFrom(s, uid);
     const target = ring[(s.dice.value - 1) % ring.length];
     if (target === uid || !alive(s, target)) return log(s, `🎨 Il 7 è Arte: il dado indica ${name(s, uid)} stesso, nessuna vendita.`);
-    if (pay(s, target, 5, uid, 'Il 7 è Arte')) {
-      moveSetteh(s, uid, target, 1);
-      log(s, `🎨 ${name(s, uid)} vende un Setteh™ d'arte a ${name(s, target)}.`);
-    }
+    next(s, { op: 'sevenSold', uid, target, text: `🎨 ${name(s, uid)} vende un Setteh™ d'arte a ${name(s, target)}.` });
+    pay(s, target, 5, uid, 'Il 7 è Arte');
+  },
+
+  // Il Setteh™ venduto per forza passa di mano solo dopo che il debito è chiuso.
+  sevenSold(s, { uid, target, text }) {
+    if (alive(s, target) && moveSetteh(s, uid, target, 1)) log(s, text);
   },
 
   esproprioResolve(s, { uid }) {
@@ -669,6 +708,8 @@ function finish(s, winner, text) {
 
 function checkElimination(s) {
   if (s.status !== 'playing') return;
+  // Debiti e tasse ancora aperti: chi è rimasto potrebbe fallire anche lui.
+  if (s.pending?.kind === 'capro' || s.queue.some(t => ['caproDebt', 'taxesDue'].includes(t.op))) return;
   const caps = aliveCaps(s);
   const total = s.seats.filter(u => isCap(s, u)).length;
   if (caps.length === 0)
@@ -1062,6 +1103,10 @@ const COMMANDS = {
       s.pending = null;
       if (params.option === 'pay') pay(s, uid, 1, 'market', 'Austerity');
       else { s.turn.actionsLeft--; log(s, `✂️ ${name(s, uid)} rinuncia a un'azione (Austerity).`); }
+    } else if (c.kind === 'capro') {
+      check(['capro', 'sell'].includes(params.option), 'Scelta non valida.');
+      s.pending = null;
+      next(s, { op: 'caproResolve', uid, owed: c.owed, to: c.to, why: c.why, option: params.option });
     } else if (c.kind === 'insider') {
       check(['play', 'bottom'].includes(params.option), 'Scelta non valida.');
       s.pending = null;
@@ -1123,6 +1168,7 @@ const COMMANDS = {
     const c = s.pending;
     if (c?.type === 'choice') {
       if (c.kind === 'austerity') COMMANDS.choose(s, c.uid, { option: 'skip' });
+      else if (c.kind === 'capro') COMMANDS.choose(s, c.uid, { option: 'capro' });
       else if (c.kind === 'insider') COMMANDS.choose(s, c.uid, { option: 'bottom' });
       else if (c.kind === 'manipulate') {
         const pick = c.cards.find(id => key(s, id) !== 'massetteria') || c.cards[0];
@@ -1144,6 +1190,9 @@ const COMMANDS = {
     if (p.type === 'trade') {
       log(s, `⌛ ${name(s, p.uid)} non risponde: proposta rifiutata.`);
       COMMANDS.respond(s, p.uid, { accept: false });
+    } else if (p.kind === 'capro') {
+      log(s, `⌛ ${name(s, p.uid)} non decide in tempo.`);
+      COMMANDS.choose(s, p.uid, { option: 'capro' });
     } else {
       if (p.type === 'draw') refillHand(s, p.uid);
       s.pending = null;
@@ -1358,6 +1407,7 @@ function projectPublic(s) {
     if (pd.type === 'window') pending = { type: 'window', kind: pd.kind, deadline: pd.deadline, flipper: pd.flipper || null };
     else if (pd.type === 'trade') pending = { ...pd };
     else if (pd.type === 'choice') pending = { type: 'choice', kind: pd.kind, uid: pd.uid };
+    if (pd.kind === 'capro') Object.assign(pending, { owed: pd.owed, why: pd.why, deadline: pd.deadline, sale: debtSale(s, s.players[pd.uid], pd.owed) });
     else if (pd.type === 'draw') pending = { ...pd, left: HAND_SIZE - s.players[pd.uid].hand.length };
   }
   return {
