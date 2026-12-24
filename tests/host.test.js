@@ -1,9 +1,9 @@
 // Chi ospita la partita: riservatezza delle mani, mosse rifiutate, ripresa dopo la chiusura.
 import test from 'node:test';
 import assert from 'node:assert';
-import { Host, createGame, COMMAND_TTL } from '../js/host.js';
+import { Host, createGame, COMMAND_TTL } from '../gioco/rete/host.js';
 
-// Database in memoria con la stessa interfaccia di js/net.js (solo ciò che serve a Host).
+// Database in memoria con la stessa interfaccia di gioco/rete/net.js (solo ciò che serve a Host).
 function memoryNet() {
   const db = new Map();
   let seq = 0;
@@ -164,8 +164,34 @@ test('ogni file del gioco è legato alla versione, così i browser non usano cop
   const { version } = JSON.parse(await readFile(new URL('package.json', root), 'utf8'));
   const html = await readFile(new URL('index.html', root), 'utf8');
   const { imports } = JSON.parse(html.match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]);
-  const modules = ['./config.js', ...(await readdir(new URL('js/', root))).filter(f => f !== 'app.js').map(f => `./js/${f}`)];
+  const files = (await readdir(new URL('gioco/', root), { recursive: true })).map(f => `gioco/${f.replaceAll('\\', '/')}`);
+  const modules = ['./config.js', ...files.filter(f => f.endsWith('.js') && f !== 'gioco/app.js').map(f => `./${f}`)];
   assert.deepEqual(imports, Object.fromEntries(modules.map(m => [m, `${m}?v=${version}`])));
-  assert.ok(html.includes(`src="js/app.js?v=${version}"`));
-  for (const css of (await readdir(new URL('css/', root))).filter(f => f.endsWith('.css'))) assert.ok(html.includes(`href="css/${css}?v=${version}"`), css);
+  assert.ok(html.includes(`src="gioco/app.js?v=${version}"`));
+  for (const css of files.filter(f => f.endsWith('.css'))) assert.ok(html.includes(`href="${css}?v=${version}"`), css);
+});
+
+test('ogni Capitalista è di un solo giocatore e si cambia solo in sala', async () => {
+  const E = await import('../gioco/motore/engine.js');
+  const s = E.createGame('a', 'Anna', 'ABCDE', 'barone-m');
+  E.apply(s, 'b', 'join', { name: 'Bruno', figure: 'barone-m' });
+  E.apply(s, 'c', 'join', { name: 'Carla', figure: 'inventato' });
+  const figures = () => Object.values(s.players).map(p => p.figure);
+  assert.equal(new Set(figures()).size, 3);
+  assert.throws(() => E.apply(s, 'b', 'figure', { figure: 'barone-m' }));
+  assert.throws(() => E.apply(s, 'b', 'figure', { figure: 'inventato' }));
+  E.apply(s, 'b', 'figure', { figure: 'bonus-f' });
+  assert.equal(s.players.b.figure, 'bonus-f');
+  E.apply(s, 'a', 'start', {});
+  assert.throws(() => E.apply(s, 'b', 'figure', { figure: 'rendita-f' }));
+});
+
+test('tutti i Capitalisti si disegnano, con e senza carte', async () => {
+  const { FIGURES } = await import('../gioco/personaggi/roster.js');
+  const { figureSVG } = await import('../gioco/personaggi/cast.js');
+  assert.equal(FIGURES.length, 14);
+  for (const id of FIGURES) for (const cards of [0, 1, 7]) {
+    const svg = figureSVG(id, cards);
+    assert.ok(svg.startsWith('<svg') && !/NaN|undefined/.test(svg), `${id} con ${cards} carte`);
+  }
 });

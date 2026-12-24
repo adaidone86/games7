@@ -1,6 +1,6 @@
 // Animazioni della partita: confronta la situazione nuova con la precedente e mette in scena
 // ciò che è cambiato. Solo grafica: non blocca i tocchi e non modifica la partita.
-import { look, lookInfo, holds } from './look.js';
+import { look, lookInfo, holds } from '../aspetto/look.js';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const $ = id => document.getElementById(id);

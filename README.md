@@ -47,22 +47,26 @@ Per pubblicarlo su GitHub Pages: **Settings → Pages → Deploy from a branch**
 
 ## Come è fatto
 
-| File | Cosa fa |
+Il gioco sta in `gioco/`, una cartella per argomento.
+
+| Cartella | A cosa serve | File |
+|---|---|---|
+| `gioco/motore/` | Le regole, senza rete né grafica | `engine.js` turni, tasse, effetti delle carte, vittorie · `cards.js` nomi, testi e copie delle carte |
+| `gioco/rete/` | Partite online | `net.js` Firebase, oppure `localStorage` in modalità `LOCAL` · `host.js` l'arbitro, nel browser di chi crea la partita · `session.js` la partita vista da un giocatore |
+| `gioco/personaggi/` | I Capitalisti | `roster.js` nomi e motti, si cambiano solo qui · `cast.js` i disegni, anche di sedia e Mercato · `ink.js` la penna che li traccia · `picker.js` la scelta · `personaggi.css` |
+| `gioco/tavolo/` | Ciò che sta sul tavolo e intorno | `seats.js` avversari seduti · `tycoon.js` il Mercato, con prezzo e Tesoro · `loot.js` monete e 7 |
+| `gioco/giocatore/` | Le mani e i movimenti | `effects.js` mani che seguono il mouse, dado, carte e animazioni · `mano-*.svg` |
+| `gioco/aspetto/` | Le grafiche e gli sfondi | `look.js` scelta di grafica e mano · `style.css` base e Giornale · `tavolo.css` disposizione del tavolo e Tavolo da gioco · `vignetta.css` · `ventaglio.svg` |
+| `gioco/admin/` | Solo per l'amministratore | `testbench.js` test delle carte · `activity.js` registro attività |
+
+`gioco/app.js` mette insieme le parti e gestisce le schermate.
+
+| Fuori da `gioco/` | Cosa contiene |
 |---|---|
-| `js/engine.js` | Tutte le regole: turni, tasse, carte, aste, vittorie. Non sa nulla di rete o grafica |
-| `js/cards.js` | Nomi, testi e copie delle carte |
-| `js/host.js` | L'arbitro: gira nel browser di chi crea la partita, applica le mosse e pubblica il risultato |
-| `js/session.js` | La partita vista da un giocatore: ascolta e invia le mosse |
-| `js/activity.js` | Registro attività e riassunto delle partite per l'amministratore |
-| `js/testbench.js` | Banco di prova delle carte per l'amministratore |
-| `js/net.js` | Accesso ai dati: Firebase oppure `localStorage` in modalità `LOCAL` |
-| `js/app.js`, `css/style.css` | Interfaccia |
-| `js/look.js`, `css/tavolo.css`, `css/*.svg` | Scelta della grafica e aspetto "Tavolo da gioco" |
-| `js/tycoon.js` | Il Mercato in persona: prezzo, andamento e Tesoro |
-| `js/loot.js` | Monete e 7 posati sul tavolo, da afferrare con la mano |
-| `js/seats.js` | Avversari seduti dietro il tavolo |
-| `js/effects.js` | Animazioni: solo grafica, non tocca la partita |
+| `index.html`, `config.js` | La pagina e il collegamento a Firebase |
 | `firebase/database.rules.json` | Chi può leggere e scrivere cosa |
+| `version/` | Le novità di ogni versione, lette anche dal gioco |
+| `tests/` | Le prove automatiche |
 
 ### Chi ospita
 
@@ -72,7 +76,7 @@ Non c'è un server: chi crea la partita fa da arbitro. Quindi:
 - se chiude la pagina o blocca il telefono la partita si ferma, e riprende quando rientra dallo stesso browser;
 - mazzi e mani passano dal suo browser, quindi se è esperto può leggerli. Gli altri vedono solo la propria mano.
 
-Per togliere questi limiti basta spostare `js/host.js` su un server: motore e interfaccia restano uguali.
+Per togliere questi limiti basta spostare `gioco/rete/host.js` su un server: motore e interfaccia restano uguali.
 
 ## Test
 

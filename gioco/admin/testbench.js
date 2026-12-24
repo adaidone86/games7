@@ -1,8 +1,8 @@
 // Banco di prova delle carte, solo per gli amministratori: una partita finta che vive nel browser,
 // con le regole e il tavolo veri. Non scrive nulla nel database.
 // Si usa al posto di Session, quindi il tavolo non sa di essere in prova.
-import * as E from './engine.js';
-import { ACTION_CARDS, MARKET_CARDS, MARKET_BY_KEY } from './cards.js';
+import * as E from '../motore/engine.js';
+import { ACTION_CARDS, MARKET_CARDS, MARKET_BY_KEY } from '../motore/cards.js';
 
 const { tools } = E;
 const PLAYERS = ['T1', 'T2', 'T3'];
@@ -46,8 +46,8 @@ const START_OF_TURN = ['austerity', 'liberalizzazione'];
 export const isLaw = k => !!MARKET_BY_KEY[k];
 
 export class TestBench {
-  constructor(playerName, { now, onChange }) {
-    Object.assign(this, { playerName, now, onChange });
+  constructor(playerName, { now, onChange, figure }) {
+    Object.assign(this, { playerName, now, onChange, figure });
     this.hostUid = PLAYERS[0];
     this.hostOnline = true;
     this.uid = PLAYERS[0];
@@ -73,9 +73,9 @@ export class TestBench {
   // Tavolo di partenza: tre Capitalisti senza carte in mano, nessuna legge, tocca al primo.
   build() {
     return E.withCtx(this.ctx, () => {
-      const s = E.createGame(PLAYERS[0], this.playerName, 'PROVA');
-      E.apply(s, 'T2', 'join', { name: 'Rivale 1' });
-      E.apply(s, 'T3', 'join', { name: 'Rivale 2' });
+      const s = E.createGame(PLAYERS[0], this.playerName, 'PROVA', this.figure);
+      E.apply(s, 'T2', 'join', { name: 'Rivale 1', figure: 'cambiale-f' });
+      E.apply(s, 'T3', 'join', { name: 'Rivale 2', figure: 'bonus-m' });
       E.apply(s, PLAYERS[0], 'start');
       [3, 4, 2].forEach((setteh, i) => {
         const p = s.players[PLAYERS[i]];

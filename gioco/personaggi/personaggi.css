@@ -1,0 +1,14 @@
+/* Scelta del personaggio, volti accanto ai nomi, vincitore e compagnia nella prima pagina. */
+.cast-pick { display: grid; gap: 10px; padding: 14px 0; border-block: 1px solid var(--rule); }
+.cast-now { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 14px; align-items: end; }
+.cast-now img, .cast-one img { display: block; width: 100%; background: #fffdf6; border-bottom: 3px solid #17130f; }
+.cast-name { font: 800 1.25rem/1.1 var(--display); margin-bottom: 4px; }
+.sexes { display: flex; gap: 8px; margin-top: 10px; }
+.sexes .btn[aria-pressed="true"] { background: var(--ink); color: var(--sheet); }
+.cast-row { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+.cast-one { padding: 0; min-height: 44px; background: none; border: 2px solid transparent; border-radius: 6px; overflow: hidden; cursor: pointer; }
+.cast-one[aria-pressed="true"] { border-color: var(--down); }
+.cast-one:disabled { opacity: .35; cursor: not-allowed; }
+.face { display: inline-block; vertical-align: middle; flex: none; width: 34px; height: 34px; margin-right: 8px; border: 2px solid #17130f; border-radius: 50%; background: #fffdf6 50% 22% / 215% no-repeat; }
+.winner { display: block; width: min(220px, 60%, 36dvh); margin: 0 auto; background: #fffdf6; border-bottom: 4px solid #17130f; }
+.troupe { display: none; }

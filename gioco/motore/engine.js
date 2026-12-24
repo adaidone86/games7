@@ -4,6 +4,7 @@
 // una coda di task (`s.queue`) che si ferma quando serve un input (`s.pending`).
 
 import { ACTION_CARDS, MARKET_CARDS, ACTION_BY_KEY, MARKET_BY_KEY } from './cards.js';
+import { FIGURES, freeFigure } from '../personaggi/roster.js';
 
 const MAX_PLAYERS = 7;
 const START_COINS = 14;
@@ -678,16 +679,16 @@ function emptyFront() {
   return { paradiso: false, capro: false, massetteria: null, querela: null, denuncia: null };
 }
 
-function newPlayer(uid, playerName) {
+function newPlayer(uid, playerName, figure) {
   return {
-    uid, name: playerName, role: 'cap', coins: 0, setteh: 0, plus: 0, bankrupt: false,
+    uid, name: playerName, figure, role: 'cap', coins: 0, setteh: 0, plus: 0, bankrupt: false,
     hand: [], front: emptyFront(), frontCards: {}, oot: false,
   };
 }
 
-function createGame(uid, playerName, code) {
+function createGame(uid, playerName, code, figure) {
   const s = {
-    v: 1, code, hostUid: uid, status: 'lobby', seats: [uid], players: { [uid]: newPlayer(uid, playerName) },
+    v: 1, code, hostUid: uid, status: 'lobby', seats: [uid], players: { [uid]: newPlayer(uid, playerName, freeFigure([], figure)) },
     superUid: null, giro: 0, turnIndex: 0, order: [], turn: { uid: null, actionsLeft: 0 },
     market: { basePrice: 0, specBonus: 0, crackNext: false, active: null, deck: [], discard: [], tesoro: 0 },
     actionDeck: [], actionDiscard: [], cards: {}, queue: [], pending: null, dice: null,
@@ -698,15 +699,25 @@ function createGame(uid, playerName, code) {
   return s;
 }
 
-function join(s, uid, playerName) {
+const figuresTaken = (s, except) => s.seats.filter(u => u !== except).map(u => s.players[u].figure);
+
+function join(s, uid, playerName, figure) {
   check(!s.players[uid]?.left, 'Hai lasciato questa partita: non puoi rientrare.');
   if (s.players[uid]) { s.players[uid].name = playerName; return; }
   check(s.status === 'lobby', 'La partita è già iniziata.');
   check(s.seats.length < MAX_PLAYERS, 'La partita è piena (7 giocatori).');
+  s.players[uid] = newPlayer(uid, playerName, freeFigure(figuresTaken(s), figure));
   s.seats.push(uid);
-  s.players[uid] = newPlayer(uid, playerName);
   s.priv[uid] = { log: [], reveal: null };
   log(s, `${playerName} entra nella partita.`);
+}
+
+// In sala d'attesa si può cambiare personaggio; ognuno è di un solo giocatore.
+function chooseFigure(s, uid, figure) {
+  check(s.status === 'lobby' && s.players[uid], 'Il personaggio si sceglie prima di iniziare.');
+  check(FIGURES.includes(figure), 'Personaggio sconosciuto.');
+  check(!figuresTaken(s, uid).includes(figure), 'Questo personaggio è già preso.');
+  s.players[uid].figure = figure;
 }
 
 // A partita iniziata chi esce resta nell'elenco, ma fuori dal gioco. Se ospitava, indica chi subentra.
@@ -1234,7 +1245,8 @@ function apply(s, uid, type, params = {}, ctx) {
   const prev = CTX;
   if (ctx) CTX = { ...CTX, ...ctx };
   try {
-    if (type === 'join') join(s, uid, params.name);
+    if (type === 'join') join(s, uid, params.name, params.figure);
+    else if (type === 'figure') chooseFigure(s, uid, params.figure);
     else if (type === 'leave') leave(s, uid, params);
     else if (type === 'start') start(s, uid, params);
     else {
@@ -1264,7 +1276,7 @@ function projectPublic(s) {
   for (const uid of s.seats) {
     const p = s.players[uid];
     players[uid] = {
-      name: p.name, role: p.role, coins: p.coins, setteh: p.setteh, plus: p.plus,
+      name: p.name, figure: p.figure, role: p.role, coins: p.coins, setteh: p.setteh, plus: p.plus,
       bankrupt: p.bankrupt, left: !!p.left, handCount: p.hand.length, oot: p.oot, front: p.front,
     };
   }

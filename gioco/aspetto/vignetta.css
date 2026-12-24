@@ -1,0 +1,162 @@
+/* Grafica "Vignetta": tutto a inchiostro come i personaggi, carta avorio e verde riservato al denaro.
+   La disposizione è quella di tavolo.css; qui cambia solo l'aspetto. */
+html[data-look="vignetta"] {
+  --paper: #efe7d4;
+  --sheet: #fffdf6;
+  --ink: #17130f;
+  --soft: #5f5648;
+  --rule: #cfc4ab;
+  --up: #3f7a2c;
+  --down: #b23a26;
+  --seal: #3a4a6b;
+  --sun: #8fb573;
+  --dark: #17130f;
+  --ivory: #fffdf6;
+  --red: #b23a26;
+  --wood: #17130f;
+  --display: 'Londrina Solid', 'Arial Narrow', Impact, sans-serif;
+  --line: 3px solid var(--ink);
+  --wobble: 14px 5px 16px 6px / 6px 16px 5px 14px;
+  color-scheme: light;
+}
+html[data-look="vignetta"] body { background: var(--paper); }
+html[data-look="vignetta"] .footer { background: var(--ink); border: 0; color: #e6dcc6; }
+html[data-look="vignetta"] h2 { font-weight: 900; letter-spacing: .005em; }
+
+/* controlli */
+html[data-look="vignetta"] .btn { background: var(--sheet); border: 2.5px solid var(--ink); border-radius: var(--wobble); }
+html[data-look="vignetta"] .btn:hover:not(:disabled) { background: var(--sun); color: var(--ink); }
+html[data-look="vignetta"] .btn:disabled { background: none; border-color: var(--rule); }
+html[data-look="vignetta"] .btn.primary { background: var(--sun); border-color: var(--ink); color: var(--ink); box-shadow: 3px 3px 0 var(--ink); }
+html[data-look="vignetta"] .btn.primary:hover:not(:disabled) { background: #a9cf8c; }
+html[data-look="vignetta"] .btn.primary:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
+html[data-look="vignetta"] .btn.primary:disabled { background: var(--rule); border-color: var(--rule); box-shadow: none; }
+html[data-look="vignetta"] .btn.danger { border-color: var(--down); }
+html[data-look="vignetta"] .btn.ghost { background: none; border-color: transparent; }
+html[data-look="vignetta"] :is(.bench, .tabs, .sexes) button[aria-pressed="true"] { background: var(--ink); color: var(--sheet); }
+html[data-look="vignetta"] input, html[data-look="vignetta"] select { background: #fff; border: 2px solid var(--ink); border-radius: 4px; }
+html[data-look="vignetta"] :focus-visible { outline-color: var(--seal); }
+
+/* home */
+html[data-look="vignetta"] .masthead::before { content: none; }
+html[data-look="vignetta"] .masthead h1 { color: var(--ink); font-weight: 900; text-shadow: none; line-height: .82; }
+html[data-look="vignetta"] .masthead p { font: 400 1.25rem var(--display); border: 0; margin-top: 6px; padding: 0; }
+html[data-look="vignetta"] .troupe { display: flex; justify-content: center; align-items: flex-end; margin-bottom: 12px; border-bottom: 5px solid var(--ink); }
+html[data-look="vignetta"] .troupe img { flex: 0 1 190px; min-width: 0; width: 26%; margin-inline: -1.5%; }
+html[data-look="vignetta"] #home .troupe { display: none; }
+html[data-look="vignetta"] .sheet, html[data-look="vignetta"] .modal-box { border: var(--line); border-radius: var(--wobble); box-shadow: 7px 7px 0 var(--ink); }
+html[data-look="vignetta"] .overlay { background: rgb(23 19 15 / .72); }
+html[data-look="vignetta"] .cast-one[aria-pressed="true"] { border-color: var(--ink); background: var(--sun); }
+html[data-look="vignetta"] .cast-one img { background: none; }
+html[data-look="vignetta"] .cast-one[aria-pressed="true"] img { background: none; }
+html[data-look="vignetta"] .big-code { font: 900 3.25rem/1 var(--display); color: var(--ink); letter-spacing: .1em; }
+
+/* testata */
+html[data-look="vignetta"] .ticker { color: #fffdf6; border: 0; }
+html[data-look="vignetta"] .brand { font-weight: 900; font-size: 1.6rem; color: #fffdf6; }
+html[data-look="vignetta"] .brand small, html[data-look="vignetta"] .ticker dt { color: #d8cdb5; }
+html[data-look="vignetta"] .die { background: #fffdf6; color: var(--ink); }
+html[data-look="vignetta"] .toast { border: 2.5px solid var(--ink); border-radius: var(--wobble); }
+html[data-look="vignetta"] .toast.ok { background: var(--sun); color: var(--ink); box-shadow: none; }
+html[data-look="vignetta"] .loading { background: var(--sun); color: var(--ink); }
+
+/* il tavolo */
+html[data-look="vignetta"] .board::before { background: var(--sheet); border: 5px solid var(--ink); border-radius: 26px 9px 30px 12px / 12px 28px 10px 26px; box-shadow: none; }
+html[data-look="vignetta"] .headline, html[data-look="vignetta"] .card, html[data-look="vignetta"] .newspaper { --down: #b23a26; --up: #3f7a2c; --seal: #3a4a6b; }
+html[data-look="vignetta"] .headline { background: none; border: 0; border-bottom: var(--line); border-radius: 0; box-shadow: none; padding: 2px 4px 10px; }
+html[data-look="vignetta"] .headline h2 { font-weight: 900; }
+html[data-look="vignetta"] .headline .kicker { color: var(--down); }
+
+html[data-look="vignetta"] .prow { background: none; border: 2.5px solid var(--ink); border-radius: var(--wobble); }
+html[data-look="vignetta"] .prow.turn { background: #dcebcd; border-color: var(--ink); box-shadow: 4px 4px 0 var(--ink); }
+html[data-look="vignetta"] .prow.turn > .pname { color: var(--ink); }
+html[data-look="vignetta"] .prow > .coins { color: var(--ink); background: var(--sun); border: 2.5px solid var(--ink); box-shadow: inset 0 0 0 3px var(--sun), inset 0 0 0 4.5px var(--ink); }
+html[data-look="vignetta"] .sevens, html[data-look="vignetta"] .turn .sevens { color: #b9ae96; font-family: var(--display); font-weight: 900; }
+html[data-look="vignetta"] .sevens b { color: var(--ink); font-weight: 900; }
+html[data-look="vignetta"] .sevens b.plus { color: var(--up); }
+html[data-look="vignetta"] .turn .pname::after { color: var(--soft); }
+
+html[data-look="vignetta"] .seat .chair { opacity: .95; }
+html[data-look="vignetta"] .seat.empty .chair { opacity: .45; }
+html[data-look="vignetta"] .seat.turn .figure { filter: drop-shadow(0 0 1px var(--sun)) drop-shadow(0 0 6px #6fa04e); }
+html[data-look="vignetta"] .seat.turn .chair { filter: none; }
+html[data-look="vignetta"] .table-edge { background: var(--ink) repeating-linear-gradient(118deg, transparent 0 13px, rgb(255 253 246 / .17) 13px 14.5px); border: 0; border-radius: 48% 52% 6px 6px / 26% 24% 6px 6px; box-shadow: none; color: #fffdf6; }
+html[data-look="vignetta"] .table-edge b { font-family: var(--display); font-weight: 400; font-size: clamp(.8125rem, 2.8cqi, 1.1875rem); letter-spacing: .02em; }
+html[data-look="vignetta"] .table-edge b.turn { color: #b7dc9b; }
+html[data-look="vignetta"] .table-edge b.out { color: #a89d88; }
+
+/* riquadri */
+html[data-look="vignetta"] :is(.box, .subform, .notice, .card-detail, .bench, .chronicle) { border: var(--line); border-radius: var(--wobble); background: var(--sheet); }
+html[data-look="vignetta"] .box.calm { border: 0; background: none; }
+html[data-look="vignetta"] .pending .box, html[data-look="vignetta"] .card-detail { box-shadow: 7px 7px 0 var(--ink); }
+html[data-look="vignetta"] .pending, html[data-look="vignetta"] .card-detail { scrollbar-width: thin; padding-bottom: 12px; }
+html[data-look="vignetta"] .pending { padding: 0 9px 9px 0; }
+html[data-look="vignetta"] .bar i, html[data-look="vignetta"] .pips i { background: var(--ink); }
+html[data-look="vignetta"] .col-log { border-color: var(--rule); }
+html[data-look="vignetta"] .log p.giro { font-weight: 900; font-size: 1.25rem; color: var(--ink); }
+html[data-look="vignetta"] .bench-hint { background: #dcebcd; border: 2px solid var(--ink); }
+html[data-look="vignetta"] .state.waiting, html[data-look="vignetta"] .bench .todo { background: var(--sun); color: var(--ink); }
+html[data-look="vignetta"] .card-detail .btn[aria-expanded="true"] { background: var(--ink); color: var(--sheet); }
+
+/* carte: ogni famiglia ha il suo personaggio */
+html[data-look="vignetta"] .card, html[data-look="vignetta"] .card.selected, html[data-look="vignetta"] .card.clickable:hover { border: 0; border-radius: 9px; box-shadow: inset 0 0 0 3px var(--ink), 3px 4px 0 rgb(23 19 15 / .32); }
+html[data-look="vignetta"] .card { --fam: var(--ink); padding: 3px 3px 5px; }
+html[data-look="vignetta"] .card.guadagno { --fam: #8fb573; --on: var(--ink); --art: var(--art-guadagno); }
+html[data-look="vignetta"] .card.attacco { --fam: #b23a26; --art: var(--art-attacco); }
+html[data-look="vignetta"] .card.mercato { --fam: #17130f; --art: var(--art-mercato); }
+html[data-look="vignetta"] .card.furbata { --fam: #e8d9a8; --on: var(--ink); --art: var(--art-furbata); }
+html[data-look="vignetta"] .card.legge { --fam: #17130f; --art: var(--art-legge); }
+html[data-look="vignetta"] .card::before { content: ''; flex: 1 1 0; min-height: 34px; margin: 6px 6px 0; opacity: 1; background: var(--art) 50% 100% / contain no-repeat; border-bottom: 2.5px solid var(--ink); }
+html[data-look="vignetta"] .card .cname { color: var(--on); background: var(--fam); font: 400 1.25rem/1.05 var(--display); letter-spacing: .01em; padding-block: 7px; border-radius: 6px 6px 0 0; border-bottom: 2.5px solid var(--ink); }
+html[data-look="vignetta"] .card.selected { box-shadow: inset 0 0 0 3px var(--ink), 0 0 0 4px var(--sun), 0 0 0 6.5px var(--ink); }
+
+/* monete e 7 */
+html[data-look="vignetta"] .tiles i { color: #b9ae96; border-color: #b9ae96; font-family: var(--display); font-weight: 900; }
+html[data-look="vignetta"] .tiles i.full { color: var(--ink); background: var(--sheet); border: 2.5px solid var(--ink); box-shadow: 2px 3px 0 var(--ink); }
+html[data-look="vignetta"] .tiles i.plus { background: var(--sun); }
+html[data-look="vignetta"] .loot-item svg { filter: none; }
+html[data-look="vignetta"] .loot-item[aria-pressed="true"] { color: var(--ink); }
+html[data-look="vignetta"] .loot-item[aria-pressed="true"] :is(svg, .tiles) { filter: drop-shadow(0 0 5px #6fa04e); }
+
+/* mani */
+html[data-look="vignetta"] .mano.dietro { background-image: url(../giocatore/mano-dietro-ink.svg); }
+html[data-look="vignetta"] .mano.davanti { background-image: url(../giocatore/mano-davanti-ink.svg); }
+html[data-look="vignetta"] .play .mano.dietro::after { background: var(--ink); border-color: var(--ink); }
+
+/* Mercato */
+html[data-look="vignetta"] .market svg { filter: none; }
+html[data-look="vignetta"] .quote-now { font: 900 58px/1 var(--display); fill: var(--ink); }
+html[data-look="vignetta"] .market-text h3 { font: 900 1.375rem/1 var(--display); }
+
+/* scena */
+html[data-look="vignetta"] .scene .caption { background: var(--ink); color: #fffdf6; border-radius: var(--wobble); font: 400 1.375rem/1.1 var(--display); }
+html[data-look="vignetta"] .scene .card { box-shadow: inset 0 0 0 4px var(--ink), 9px 10px 0 rgb(23 19 15 / .4); }
+html[data-look="vignetta"] .big-die { background: #fffdf6; border: 4px solid var(--ink); border-radius: 18px 14px 20px 15px; box-shadow: 6px 7px 0 rgb(23 19 15 / .35); }
+html[data-look="vignetta"] .big-die i.on { background: var(--ink); }
+html[data-look="vignetta"] .newspaper { background: #fffdf6; border: 5px solid var(--ink); border-radius: var(--wobble); box-shadow: 10px 11px 0 rgb(23 19 15 / .4); }
+html[data-look="vignetta"] .newspaper h2 { font-weight: 900; }
+html[data-look="vignetta"] .stamp { font-weight: 900; background: var(--sun); color: var(--ink); border: 6px solid var(--ink); border-radius: 22px 8px 26px 10px / 10px 24px 8px 22px; box-shadow: 8px 9px 0 rgb(23 19 15 / .4); }
+html[data-look="vignetta"] .float.up { background: var(--sun); color: var(--ink); box-shadow: 0 0 0 2.5px var(--ink); }
+html[data-look="vignetta"] .float.down { background: var(--down); box-shadow: 0 0 0 2.5px var(--ink); }
+html[data-look="vignetta"] .confetto { width: 2.1em; height: 1.2em; background: var(--sun); color: var(--ink) !important; border: .12em solid var(--ink); border-radius: 2px; }
+html[data-look="vignetta"] .modal-box.end h2 { font-weight: 900; color: var(--ink); }
+html[data-look="vignetta"] .rotate { background: var(--sheet); }
+html[data-look="vignetta"] .rotate h2, html[data-look="vignetta"] .rotate-note { color: var(--ink); }
+html[data-look="vignetta"] .rotate svg rect { fill: var(--sun); stroke: var(--ink); }
+html[data-look="vignetta"] .rotate svg text { fill: var(--ink); }
+
+@media (max-width: 1199px), (max-height: 559px) {
+  html[data-look="vignetta"] .open .chronicle { background: var(--sheet); border-color: var(--ink); box-shadow: -8px 0 0 rgb(23 19 15 / .3); }
+  html[data-look="vignetta"] .log-toggle { background: none; color: #fffdf6; border-color: #fffdf6; }
+}
+@media (max-width: 899px), (max-height: 559px) {
+  html[data-look="vignetta"] .board::before { border-width: 3px; border-radius: 14px 6px 16px 7px / 7px 15px 6px 14px; }
+  html[data-look="vignetta"] .headline { box-shadow: none; border: 2.5px solid var(--ink); border-radius: var(--wobble); padding: 6px 9px; }
+  html[data-look="vignetta"] .prow { border-width: 2px; }
+  html[data-look="vignetta"] .stats .listino .prow > .coins.coins { border-width: 2px; box-shadow: none; }
+  html[data-look="vignetta"] .pending .box, html[data-look="vignetta"] .card-detail { box-shadow: 4px 4px 0 var(--ink); }
+  html[data-look="vignetta"] .testing.open .bench { background: var(--sheet); }
+  html[data-look="vignetta"] .hand .card .cname { font-size: .875rem; padding-block: 4px; }
+  html[data-look="vignetta"] .hand .card::before { min-height: 20px; margin: 3px 3px 0; }
+  html[data-look="vignetta"] .scene .card::before { min-height: 46px; }
+}

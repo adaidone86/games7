@@ -2,7 +2,7 @@
 // blocchi e che le invarianti (monete, Setteh™, conservazione delle carte) reggano.
 import test from 'node:test';
 import assert from 'node:assert';
-import { createGame, apply, projectPublic, projectPrivate, GameError } from '../js/engine.js';
+import { createGame, apply, projectPublic, projectPrivate, GameError } from '../gioco/motore/engine.js';
 
 function rng(seed) {
   let a = seed >>> 0;

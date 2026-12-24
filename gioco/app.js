@@ -1,15 +1,18 @@
 // Interfaccia di SETTEH™: disegna la partita e trasforma i tocchi in mosse.
-import { connect, IS_LOCALHOST } from './net.js';
-import { createGame } from './host.js';
-import { Session } from './session.js';
-import { ACTION_CARDS, MARKET_CARDS } from './cards.js';
-import * as effects from './effects.js';
-import { logEntry } from './activity.js';
-import { LOOKS, look, setLook, paintLook, holds, setHolds } from './look.js';
-import { followPrice, marketHTML } from './tycoon.js';
-import { lootHTML } from './loot.js';
-import { seatsHTML } from './seats.js';
-import { ANIMATIONS, TestBench, benchHTML, paintBench } from './testbench.js';
+import { connect, IS_LOCALHOST } from './rete/net.js';
+import { createGame } from './rete/host.js';
+import { Session } from './rete/session.js';
+import { ACTION_CARDS, MARKET_CARDS } from './motore/cards.js';
+import * as effects from './giocatore/effects.js';
+import { logEntry } from './admin/activity.js';
+import { LOOKS, look, setLook, paintLook, holds, setHolds } from './aspetto/look.js';
+import { followPrice, marketHTML } from './tavolo/tycoon.js';
+import { lootHTML } from './tavolo/loot.js';
+import { seatsHTML } from './tavolo/seats.js';
+import { figure, marketFace } from './personaggi/cast.js';
+import { figureOf } from './personaggi/roster.js';
+import { myFigure, setFigure, pickerHTML } from './personaggi/picker.js';
+import { ANIMATIONS, TestBench, benchHTML, paintBench } from './admin/testbench.js';
 
 // ------------------------------------------------------------------ stato
 
@@ -91,7 +94,7 @@ function openSession(code) {
 async function enter(code, { join = false } = {}) {
   const s = openSession(code);
   try {
-    if (join) await s.send('join');
+    if (join) await s.send('join', { figure: myFigure() });
     await s.open();
   } catch (e) {
     if (session === s) { s.close(); session = null; }
@@ -125,6 +128,7 @@ const FAMILIES = {
 };
 const familyOf = k => Object.keys(FAMILIES).find(f => FAMILIES[f].includes(k)) || 'mercato';
 
+// `data-key` permette di dare a una singola carta un disegno suo: .card[data-key="querela"] { --art: url(…) }
 function cardHTML(kind, k, { cls = '', id = '', i = 0 } = {}) {
   const def = kind === 'action' ? ACTION[k] : MARKET[k];
   if (!def) return '';
@@ -132,7 +136,7 @@ function cardHTML(kind, k, { cls = '', id = '', i = 0 } = {}) {
   const label = kind === 'action' ? FAMILIES[family][0] : 'Legge';
   const notes = [label, def.outOfTurn && '⚡', def.draws && '+1 carta', def.auto && 'automatica'].filter(Boolean).join(' · ');
   const tag = id ? 'button' : 'div';
-  return `<${tag} class="card ${kind} ${family} ${cls}" ${id ? `style="--i:${i}" data-card="${esc(id)}" aria-pressed="${cls.includes('selected')}"` : ''}>
+  return `<${tag} class="card ${kind} ${family} ${cls}" data-key="${k}" ${id ? `style="--i:${i}" data-card="${esc(id)}" aria-pressed="${cls.includes('selected')}"` : ''}>
     <span class="cname">${esc(def.name)}</span><span class="ctext">${esc(def.text)}</span><span class="cfoot">${notes}</span></${tag}>`;
 }
 
@@ -162,6 +166,7 @@ function render(force) {
   if (!pub) {
     $('testBtn').hidden = !isAdmin;
     $('hello').textContent = `Ciao, ${net.name}`;
+    patch($('homeFigure'), myFigure(), () => pickerHTML(myFigure()));
     return show('home');
   }
   if (pub.status === 'lobby') { show('lobby'); return renderLobby(); }
@@ -171,17 +176,22 @@ function render(force) {
 
 // Avversari dietro il tavolo: si ridisegnano solo quando cambia qualcosa che si vede.
 function renderSeats(el) {
-  const sig = JSON.stringify([uid, pub.status, pub.turn.uid, pub.seats.map(u => { const p = pub.players[u]; return [u, p.name, p.handCount, p.left, p.bankrupt]; })]);
+  const sig = JSON.stringify([look(), uid, pub.status, pub.turn.uid, pub.superUid, pub.seats.map(u => { const p = pub.players[u]; return [u, p.name, p.figure, p.handCount, p.left, p.bankrupt]; })]);
   patch(el, sig, () => seatsHTML(pub, uid));
 }
 
+// Il volto di un giocatore, accanto al nome.
+const face = u => `<i class="face" style="background-image:url(${figure(figureOf(pub, u))})" aria-hidden="true"></i>`;
+
 function renderLobby() {
   renderSeats($('lobbySeats'));
+  const taken = Object.fromEntries(pub.seats.filter(u => u !== uid).map(u => [figureOf(pub, u), esc(pub.players[u].name)]));
+  patch($('lobbyFigure'), JSON.stringify([figureOf(pub, uid), taken]), () => pickerHTML(figureOf(pub, uid), taken));
   $('lobbyCode').textContent = pub.code;
   $('lobbyCount').textContent = `(${pub.seats.length}/7)`;
   const hosting = pub.hostUid === uid;
-  $('lobbyPlayers').innerHTML = pub.seats.map((u, i) => `<li>
-      <span>${i + 1}. ${esc(pub.players[u].name)}${u === uid ? ' <span class="muted">(tu)</span>' : ''}</span>
+  $('lobbyPlayers').innerHTML = pub.seats.map(u => `<li>
+      <span>${face(u)}${esc(pub.players[u].name)}${u === uid ? ' <span class="muted">(tu)</span>' : ''}</span>
       ${u === pub.hostUid ? '<span class="muted">ospita</span>' : hosting ? `<button class="link" data-act="kick" data-uid="${esc(u)}">Togli</button>` : ''}</li>`).join('');
   const host = pub.hostUid === uid;
   const seven = pub.seats.length === 7;
@@ -204,7 +214,7 @@ function renderLobby() {
 
 function openBench() {
   if (!isAdmin || session) return;
-  session = new TestBench(net.name, { now: net.now, onChange: showBench });
+  session = new TestBench(net.name, { figure: myFigure(), now: net.now, onChange: showBench });
   $('benchPanel').innerHTML = benchHTML();
   showBench();
 }
@@ -244,7 +254,7 @@ async function playAllFx(key) {
   for (const name of Object.keys(ANIMATIONS)) {
     if (run !== fxRun || !session) return;
     if (name === 'deal' && !priv?.hand?.length) continue;
-    if (name.startsWith('market') && look() !== 'tavolo') continue;
+    if (name.startsWith('market') && look() === 'giornale') continue;
     await playFx(name, key);
   }
 }
@@ -453,13 +463,13 @@ function renderGame() {
     die.classList.remove('rolled'); void die.offsetWidth; die.classList.add('rolled');
   }
 
-  patch($('players'), JSON.stringify([pub.players, pub.turn.uid, pub.seats]), renderPlayers);
+  patch($('players'), JSON.stringify([uid, pub.players, pub.turn.uid, pub.seats]), renderPlayers);
   patch($('marketCard'), String(pub.market.active), renderHeadline);
   $('quitBtn').hidden = session instanceof TestBench;
   $('quitBtn').textContent = pub.status === 'finished' ? 'Torna alla home' : 'Lascia la partita';
   renderSeats($('seats'));
   followPrice(pub);
-  patch($('market'), JSON.stringify([pub.code, pub.giro, pub.market, pub.superUid]), () => marketHTML(pub));
+  patch($('market'), JSON.stringify([look(), pub.code, pub.giro, pub.market, pub.superUid]), () => marketHTML(pub));
   const hostGone = pub.status === 'playing' && !session.hostOnline;
   $('hostBanner').hidden = !hostGone;
   $('hostBanner').textContent = hostGone ? `${pname(session.hostUid)} ospita la partita ma non è in linea: si riprende al suo rientro.` : '';
@@ -467,8 +477,8 @@ function renderGame() {
   patch($('actionPanel'), JSON.stringify([pub.turn, !!pub.pending, p, pub.market, ui.form, priv?.futureLeft, aliveCaps(), look()]), renderActions);
   $('actionPanel').hidden = p.bankrupt;
   $('handWrap').hidden = isSuper || p.bankrupt;
-  if (look() !== 'tavolo' || isSuper || p.bankrupt) ui.grab = null;
-  const grabSig = JSON.stringify([p.coins, p.setteh, p.plus, ui.grab]);
+  if (look() === 'giornale' || isSuper || p.bankrupt) ui.grab = null;
+  const grabSig = JSON.stringify([look(), p.coins, p.setteh, p.plus, ui.grab]);
   const handSig = JSON.stringify([priv?.hand, ui.selected, pub.pending, pub.turn, p.front, p.oot, aliveCaps()]);
   const lootMoved = patch($('loot'), grabSig, () => lootHTML(p, ui.grab));
   if (patch($('hand'), handSig, renderHand) || lootMoved) effects.placeHands();
@@ -512,7 +522,7 @@ function renderPlayers() {
     if (f.massetteria) tags.push(`<span class="seal">MasSETTEria: ${coins(f.massetteria.coins)}, ancora ${f.massetteria.left} turni</span>`);
     const isCap = p.role === 'cap';
     return `<div class="prow ${pub.turn.uid === u ? 'turn' : ''} ${u === uid ? 'me' : ''} ${p.bankrupt ? 'bankrupt' : ''}" data-uid="${esc(u)}">
-      <span class="pname">${esc(p.name)}</span><span class="coins">${isCap ? p.coins : '∞'}</span>
+      <span class="pname">${face(u)}${esc(p.name)}</span><span class="coins">${isCap ? p.coins : '∞'}</span>
       ${isCap ? sevens(p) : '<span></span>'}<span>${isCap ? p.handCount : ''}</span>
       ${tags.length ? `<div class="tags">${tags.join('')}</div>` : ''}</div>`;
   });
@@ -528,7 +538,7 @@ function renderPending() {
   const pd = pub.pending;
   if (!pd) {
     if (pub.status !== 'playing') return '';
-    if (pub.turn.uid === uid || look() === 'tavolo') return ''; // sul tavolo lo dice la riga delle azioni
+    if (pub.turn.uid === uid || look() !== 'giornale') return ''; // sul tavolo lo dice la riga delle azioni
     const who = pub.turn.uid === 'market' ? 'il Mercato' : pname(pub.turn.uid);
     return `<div class="box calm"><div class="title">Turno di ${esc(who)}</div>
       <div class="muted">Azioni rimaste: ${pub.turn.actionsLeft}</div></div>`;
@@ -656,7 +666,7 @@ function renderActions() {
   const afk = pub.status === 'playing' && serverNow() - pub.lastActivity > pub.afkMs && t.uid !== uid;
   const afkBtn = afk ? `<button class="btn small ghost" data-act="skipAfk">Salta il giocatore inattivo</button>` : '';
   if (!mine) {
-    const whose = look() === 'tavolo' && t.uid !== uid && pub.status === 'playing'
+    const whose = look() !== 'giornale' && t.uid !== uid && pub.status === 'playing'
       ? `Turno di ${esc(t.uid === 'market' ? 'il Mercato' : pname(t.uid))}, azioni rimaste: ${t.actionsLeft}` : 'Azioni';
     return `<div class="head"><h3>${whose}</h3>${afkBtn}</div>
       <div class="muted">${t.uid === uid ? 'Attendi la risoluzione in corso…' : 'Non è il tuo turno.'}${p.role === 'cap' && !p.bankrupt && !p.oot ? ' Puoi comunque giocare una carta ⚡ (Querela, Denuncia, Difesa Legale) dalla tua mano.' : ''}</div>`;
@@ -676,7 +686,7 @@ function renderActions() {
 
   const a = pub.market.active;
   const price = pub.market.price;
-  const onTable = look() === 'tavolo'; // le azioni si trovano afferrando monete e 7
+  const onTable = look() !== 'giornale'; // le azioni si trovano afferrando monete e 7
   if (priv?.futureLeft) {
     return `${head}<div class="notice">Il 7 è il Futuro: prima di tutto devi offrire 2 monete per 1 Setteh™ a <b>${esc(pname(priv.futureLeft))}</b>.${onTable ? ' Afferra le monete per farlo.' : ''}</div>
       ${onTable ? '' : futureForm}`;
@@ -784,7 +794,7 @@ function renderEnd() {
   if (el.hidden) return;
   const w = pub.winner;
   patch(el, `${w}:${pub.result}`, () => `<div class="modal-box end"><p class="kicker">${look() === 'giornale' ? 'Edizione straordinaria' : 'Fine della partita'}</p>
-    <h2>${!w ? 'Non vince nessuno' : w === uid ? 'Hai vinto!' : `Vince ${esc(pname(w))}`}</h2><p>${esc(pub.result)}</p>
+    ${w ? `<img class="winner" src="${figure(figureOf(pub, w))}" alt="">` : ''}<h2>${!w ? 'Non vince nessuno' : w === uid ? 'Hai vinto!' : `Vince ${esc(pname(w))}`}</h2><p>${esc(pub.result)}</p>
     <div class="row"><button class="btn" data-act="closeEnd">Guarda il tavolo</button>
     <button class="btn primary" data-act="home">Torna alla home</button></div></div>`);
 }
@@ -884,6 +894,11 @@ const HANDLERS = {
   kick: el => guarded(async () => session.host?.remove(el.dataset.uid)),
   admin: () => { adminOpen = true; },
   look: el => setLook(el.dataset.lookId),
+  figure: el => {
+    const id = el.dataset.figure;
+    if (!pub) return setFigure(id);
+    return guarded(async () => { await session.send('figure', { figure: id }); setFigure(id); });
+  },
   holds: el => setHolds(el.dataset.holds),
   swapHands: () => { setHolds(holds() === 'destra' ? 'sinistra' : 'destra'); effects.placeHands(); },
   toggleLog: () => { $('game').classList.toggle('open'); },
@@ -929,7 +944,7 @@ document.addEventListener('click', e => {
 const CODE = /^[A-HJ-NP-Z2-9]{5}$/;
 
 $('createBtn').onclick = () => guarded(async () => {
-  const code = await createGame(net, net.name);
+  const code = await createGame(net, net.name, myFigure());
   // La partita precedente creata da qui non serve più: non resta nel database.
   const old = store.getItem('setteh.hosted');
   if (old) net.update({ [`games/${old}`]: null, [`tables/${old}`]: null }).catch(() => {});
@@ -984,6 +999,13 @@ document.addEventListener('click', keepAwake);
 
 // ------------------------------------------------------------------ avvio
 
+// Personaggi che servono allo stile: uno per famiglia di carte, e la compagnia nella prima pagina.
+const ART = { guadagno: 'bonus-f', attacco: 'cambiale-m', mercato: 'barone-m', furbata: 'plusvalenza-f' };
+for (const [family, id] of Object.entries(ART)) document.documentElement.style.setProperty(`--art-${family}`, `url(${figure(id)})`);
+document.documentElement.style.setProperty('--art-legge', `url(${marketFace('flat', false, false)})`);
+document.querySelectorAll('.troupe').forEach(el => {
+  el.innerHTML = ['startup-m', 'plusvalenza-f', 'barone-m', 'rendita-f'].map(id => `<img src="${figure(id)}" alt="">`).join('');
+});
 paintLook();
 const linked = (new URLSearchParams(location.search).get('g') || '').toUpperCase();
 if (CODE.test(linked)) {

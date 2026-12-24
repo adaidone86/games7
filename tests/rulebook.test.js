@@ -1,8 +1,8 @@
 // Le regole dell'8 ottobre 2026, una per una, sul banco di prova: T1 gioca, T2 è alla sua sinistra, poi T3.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TestBench } from '../js/testbench.js';
-import * as E from '../js/engine.js';
+import { TestBench } from '../gioco/admin/testbench.js';
+import * as E from '../gioco/motore/engine.js';
 
 // Bustarella e Capo in fondo al mazzo: pescati per caso cambierebbero l'esito della prova.
 function noSurprises(s) {

@@ -1,8 +1,8 @@
 // Banco di prova: ogni carta si deve poter preparare, giocare e annullare.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TestBench } from '../js/testbench.js';
-import { ACTION_CARDS, MARKET_CARDS } from '../js/cards.js';
+import { TestBench } from '../gioco/admin/testbench.js';
+import { ACTION_CARDS, MARKET_CARDS } from '../gioco/motore/cards.js';
 
 const bench = () => new TestBench('Anna', { now: () => Date.now(), onChange() {} });
 

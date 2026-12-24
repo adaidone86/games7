@@ -13,7 +13,7 @@
 //   newId(path)             nuovo id, ordinato nel tempo
 //   onLast(path, n, cb)     gli ultimi n figli, in tempo reale
 //   presence(path, seen)    segna il percorso finché la scheda è collegata; in seen resta l'ultimo orario
-import { APP_CONFIG } from '../config.js';
+import { APP_CONFIG } from '../../config.js';
 
 export const IS_LOCALHOST = ['localhost', '127.0.0.1'].includes(globalThis.location?.hostname);
 

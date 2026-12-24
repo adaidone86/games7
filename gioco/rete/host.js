@@ -6,8 +6,8 @@
 //   games/{codice}/hands/{uid}      mano privata del giocatore
 //   games/{codice}/inbox/{id}       mosse in arrivo (il nome è garantito dalle regole del database)
 //   games/{codice}/replies/{uid}    esito delle mosse
-import * as E from './engine.js';
-import { track, tableEntry } from './activity.js';
+import * as E from '../motore/engine.js';
+import { track, tableEntry } from '../admin/activity.js';
 
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const COMMAND_TTL = 20_000;
@@ -31,13 +31,13 @@ function views(base, s) {
   return patch;
 }
 
-export async function createGame(net, name) {
+export async function createGame(net, name, figure) {
   name = cleanName(name);
   for (let attempt = 0; attempt < 5; attempt++) {
     const code = Array.from({ length: 5 }, () => CODE_CHARS[randomInt(CODE_CHARS.length)]).join('');
     const base = `games/${code}`;
     if (await net.get(`${base}/host`)) continue;
-    const s = E.withCtx({ now: net.now }, () => E.createGame(net.uid, name, code));
+    const s = E.withCtx({ now: net.now }, () => E.createGame(net.uid, name, code, figure));
     await net.update({ [`${base}/host`]: net.uid, [`${base}/createdAt`]: net.stamp(), ...views(base, s), ...track(net, code, null, s) });
     return code;
   }
@@ -71,7 +71,7 @@ export class Host {
   // Applica la mossa su una copia: se viene rifiutata a metà, lo stato vero resta intatto.
   apply(uid, type, params) {
     const s = structuredClone(this.s);
-    E.apply(s, uid, type, type === 'join' ? { name: cleanName(params.name) } : params, this.ctx);
+    E.apply(s, uid, type, type === 'join' ? { name: cleanName(params.name), figure: params.figure } : params, this.ctx);
     const patch = { ...views(this.base, s), ...track(this.net, this.code, this.s, s) };
     for (const u of this.s.seats) if (!s.players[u]) patch[`${this.base}/hands/${u}`] = null;
     this.s = s;
@@ -114,7 +114,7 @@ export class Host {
     try {
       if (this.net.now() - cmd.at > COMMAND_TTL) throw new E.GameError('Mossa arrivata troppo tardi, riprova.');
       const params = JSON.parse(cmd.params || '{}');
-      patch = this.apply(cmd.uid, String(cmd.type), cmd.type === 'join' ? { name: cmd.name } : params && typeof params === 'object' ? params : {});
+      patch = this.apply(cmd.uid, String(cmd.type), cmd.type === 'join' ? { name: cmd.name, figure: params?.figure } : params && typeof params === 'object' ? params : {});
     } catch (e) {
       if (!(e instanceof E.GameError)) console.error(e);
       reply = { error: e instanceof E.GameError ? e.message : 'Mossa non valida.' };

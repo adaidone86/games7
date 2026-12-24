@@ -1,4 +1,7 @@
-// Il Mercato in persona, a destra del tavolo: banca, magnate, prezzo e Tesoro. Solo in "Tavolo da gioco".
+// Il Mercato in persona, a destra del tavolo: banca, magnate, prezzo e Tesoro. Non c'è nel Giornale.
+import { marketFace } from '../personaggi/cast.js';
+import { look } from '../aspetto/look.js';
+
 const esc = t => String(t).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 const LINE = 'stroke="#1c1712" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"';
 const MAX_POINTS = 14;
@@ -45,19 +48,19 @@ function treasure(n) {
   const shown = Math.min(n, MAX_COINS);
   return Array.from({ length: shown }, (_, i) => {
     const pile = Math.floor(i / 8);
-    return `<ellipse cx="${[266, 292, 240][pile]}" cy="${221 - (i % 8) * 6}" rx="13" ry="5" fill="#f0c14b" stroke="#1c1712" stroke-width="1.6"/>`;
+    return `<ellipse cx="${[266, 292, 240][pile]}" cy="${221 - (i % 8) * 6}" rx="13" ry="5" fill="${look() === 'vignetta' ? '#8fb573' : '#f0c14b'}" stroke="#1c1712" stroke-width="1.6"/>`;
   }).join('');
 }
 
-function chart(mood) {
+function chart(mood, ink) {
   const prices = track.points.map(p => p.price);
   const min = Math.min(...prices, 1);
   const max = Math.max(...prices, min + 5);
   const at = (p, i) => [34 + (prices.length > 1 ? i * 148 / (prices.length - 1) : 148), 292 - (p - min) / (max - min) * 44];
   const line = prices.map((p, i) => at(p, i).map(v => v.toFixed(1)).join(' '));
-  const color = { up: '#b4e79a', flat: '#f0c14b', down: '#ffb3a1' }[mood];
+  const color = ink ? { up: '#3f7a2c', flat: '#17130f', down: '#b23a26' }[mood] : { up: '#b4e79a', flat: '#f0c14b', down: '#ffb3a1' }[mood];
   const [x, y] = at(prices.at(-1), prices.length - 1);
-  return `<rect x="20" y="238" width="176" height="64" rx="6" fill="#0a2c1d" ${LINE}/><path d="M28 254H188M28 270H188M28 286H188" stroke="#1f5a41" stroke-width="1.5"/>
+  return `<rect x="20" y="238" width="176" height="64" rx="6" fill="${ink ? '#fffdf6' : '#0a2c1d'}" ${LINE}/><path d="M28 254H188M28 270H188M28 286H188" stroke="${ink ? '#d5cdbb' : '#1f5a41'}" stroke-width="1.5"/>
     ${line.length > 1 ? `<path d="M${line.join('L')}" fill="none" stroke="${color}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>` : ''}<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5" fill="${color}"/>`;
 }
 
@@ -70,9 +73,12 @@ export function marketHTML(pub, preview) {
   const boss = pub.superUid && pub.players[pub.superUid];
   const arrow = { up: '▲', flat: '', down: '▼' }[mood];
   const trend = { up: `era ${before}: sale`, flat: 'prezzo stabile', down: `era ${before}: scende` }[mood];
-  return `<svg viewBox="0 0 320 312" aria-hidden="true">${BANK}<g class="tycoon">${tycoon(worried ? 'down' : mood, worried, !!boss)}</g>
-    <rect x="4" y="224" width="312" height="86" rx="6" fill="#5a2a14" ${LINE}/><rect x="4" y="224" width="312" height="9" fill="#d9b65a" ${LINE}/>
-    ${treasure(m.tesoro)}${chart(mood)}
+  const ink = look() === 'vignetta';
+  const scene = ink ? `<image href="${marketFace(worried ? 'down' : mood, !!worried, !!boss)}" width="320" height="312"/>`
+    : `${BANK}<g class="tycoon">${tycoon(worried ? 'down' : mood, worried, !!boss)}</g>`;
+  return `<svg viewBox="0 0 320 312" aria-hidden="true">${scene}
+    <rect x="4" y="224" width="312" height="86" rx="${ink ? 2 : 6}" fill="${ink ? '#fffdf6' : '#5a2a14'}" ${LINE}/><rect x="4" y="224" width="312" height="9" fill="${ink ? '#17130f' : '#d9b65a'}" ${LINE}/>
+    ${treasure(m.tesoro)}${chart(mood, ink)}
     <text x="256" y="292" text-anchor="middle" class="quote-now ${mood}">${m.price ?? '–'}<tspan class="arrow" dx="4">${arrow}</tspan></text></svg>
     <div class="market-text"><h3>Il Mercato</h3>
       <p>Un 7 costa <b>${m.price ?? '–'}</b> <span class="muted">(${trend})</span></p>
