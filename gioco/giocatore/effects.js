@@ -1,6 +1,6 @@
 // Animazioni della partita: confronta la situazione nuova con la precedente e mette in scena
 // ciò che è cambiato. Solo grafica: non blocca i tocchi e non modifica la partita.
-import { look, lookInfo, holds } from '../aspetto/look.js';
+import { holds } from './holds.js';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const $ = id => document.getElementById(id);
@@ -47,9 +47,9 @@ async function tumble(el, times, ms, start) {
   }
 }
 
-// Nel Tavolo da gioco il dado lo tira una mano: lo prende dal tavolo, lo agita e lo lancia.
+// Il dado lo tira una mano: lo prende dal tavolo, lo agita e lo lancia.
 // La mia arriva dal basso, quella dei rivali e del Mercato dall'alto.
-function thrownByHand(value, purpose, mine) {
+function dice(value, purpose, mine) {
   const mano = parte => `<i class="mano gioca ${parte}" aria-hidden="true"></i>`;
   enqueue({
     html: `<div class="play throw ${mine ? '' : 'rival'}">${mano('dietro')}${dieHTML(1 + value % 7)}${mano('davanti')}</div><p class="caption"></p>`,
@@ -99,30 +99,8 @@ function thrownByHand(value, purpose, mine) {
   });
 }
 
-function dice(value, purpose, mine) {
-  if (look() !== 'giornale') { thrownByHand(value, purpose, mine); return; }
-  enqueue({
-    html: `${dieHTML(1)}<p class="caption"></p>`,
-    async run(el) {
-      const caption = el.querySelector('.caption');
-      caption.textContent = purpose || '';
-      el.firstElementChild.animate(
-        { transform: ['translate(-40vw, -20vh) rotate(-540deg) scale(.5)', 'translate(4vw, 0) rotate(20deg) scale(1.08)', 'none'] },
-        { duration: 620, easing: 'cubic-bezier(.2,.7,.3,1)' });
-      for (let i = 0; i < 7; i++) {
-        await wait(80);
-        el.firstElementChild.innerHTML = pipsHTML(1 + (value + i) % 7);
-      }
-      el.firstElementChild.outerHTML = dieHTML(value);
-      caption.textContent = `${purpose ? `${purpose}: ` : ''}${value}`;
-      await wait(650);
-      await leave(el);
-    },
-  });
-}
-
-// Nel Tavolo da gioco la carta la porta la mano libera: la mia dal basso, quella dei rivali dall'alto.
-function playedByHand(html, who, mine) {
+// La carta la porta la mano libera: la mia dal basso, quella dei rivali dall'alto.
+function card(html, who, mine) {
   const mano = parte => `<i class="mano gioca ${parte}" aria-hidden="true"></i>`;
   enqueue({
     html: `<div class="play ${mine ? '' : 'rival'}">${mano('dietro')}${html}${mano('davanti')}</div><p class="caption"></p>`,
@@ -167,7 +145,7 @@ addEventListener('resize', placeHands);
 // e senza salire sul testo. Una carta scelta ha la precedenza (classe "holding").
 let mouse = null;
 addEventListener('pointermove', e => {
-  if (e.pointerType !== 'mouse' || calm.matches || look() === 'giornale') return;
+  if (e.pointerType !== 'mouse' || calm.matches) return;
   if (!mouse) requestAnimationFrame(followMouse);
   mouse = { x: e.clientX, y: e.clientY };
 });
@@ -188,28 +166,12 @@ function followMouse() {
   hands.classList.add('following');
 }
 
-function card(html, who, mine) {
-  if (look() !== 'giornale') { playedByHand(html, who, mine); return; }
-  enqueue({
-    html: `${html}<p class="caption"></p>`,
-    async run(el) {
-      el.querySelector('.caption').textContent = who;
-      el.firstElementChild.animate(
-        { transform: ['translateY(45vh) rotate(-14deg) scale(.6)', 'translateY(-10px) rotate(3deg) scale(1.04)', 'rotate(-2deg)'] },
-        { duration: 420, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'forwards' });
-      await wait(1350);
-      await leave(el);
-    },
-  });
-}
-
 function news(html) {
   enqueue({
-    html: `<div class="newspaper"><p class="masthead-line">SETTEH™ · ${lookInfo().news}</p>${html}</div>`,
+    html: `<div class="newspaper"><p class="masthead-line">SETTEH™ · Ultim'ora dal Mercato</p>${html}</div>`,
     async run(el) {
       await done(el.firstElementChild.animate(
-        { transform: look() === 'giornale' ? ['rotate(-1080deg) scale(.05)', 'rotate(-3deg) scale(1)']
-          : ['perspective(900px) translateY(-60vh) rotateY(-540deg) scale(.6)', 'perspective(900px) translateY(0) rotateY(0) scale(1)'] },
+        { transform: ['perspective(900px) translateY(-60vh) rotateY(-540deg) scale(.6)', 'perspective(900px) translateY(0) rotateY(0) scale(1)'] },
         { duration: 700, easing: 'cubic-bezier(.15,.7,.3,1)', fill: 'forwards' }), 800);
       await wait(1100);
       await leave(el);

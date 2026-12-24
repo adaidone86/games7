@@ -8,6 +8,7 @@
 //   games/{codice}/replies/{uid}    esito delle mosse
 import * as E from '../motore/engine.js';
 import { track, tableEntry } from '../admin/activity.js';
+import { Bots } from '../bot/players.js';
 
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const COMMAND_TTL = 20_000;
@@ -31,13 +32,15 @@ function views(base, s) {
   return patch;
 }
 
-export async function createGame(net, name, figure) {
+// `bots`: quanti giocatori automatici far sedere subito, per giocare da soli.
+export async function createGame(net, name, figure, bots = 0) {
   name = cleanName(name);
   for (let attempt = 0; attempt < 5; attempt++) {
     const code = Array.from({ length: 5 }, () => CODE_CHARS[randomInt(CODE_CHARS.length)]).join('');
     const base = `games/${code}`;
     if (await net.get(`${base}/host`)) continue;
     const s = E.withCtx({ now: net.now }, () => E.createGame(net.uid, name, code, figure));
+    for (let i = 0; i < bots; i++) E.apply(s, net.uid, 'addBot', {}, { now: net.now, rand: randomInt });
     await net.update({ [`${base}/host`]: net.uid, [`${base}/createdAt`]: net.stamp(), ...views(base, s), ...track(net, code, null, s) });
     return code;
   }
@@ -51,6 +54,7 @@ export class Host {
     this.base = `games/${code}`;
     this.onError = onError;
     this.ctx = { now: net.now, rand: randomInt };
+    this.bots = new Bots();
   }
 
   // `takeover`: subentra a chi ospitava prima.
@@ -74,6 +78,8 @@ export class Host {
     E.apply(s, uid, type, type === 'join' ? { name: cleanName(params.name), figure: params.figure } : params, this.ctx);
     const patch = { ...views(this.base, s), ...track(this.net, this.code, this.s, s) };
     for (const u of this.s.seats) if (!s.players[u]) patch[`${this.base}/hands/${u}`] = null;
+    this.bots.watch(this.s, s, uid);
+    this.bots.rest(this.s, s, this.net.now());
     this.s = s;
     return patch;
   }
@@ -91,7 +97,7 @@ export class Host {
   async handOver(online = {}) {
     const me = this.net.uid;
     const before = this.s;
-    const others = before.seats.filter(u => u !== me && !before.players[u].left);
+    const others = before.seats.filter(u => u !== me && !before.players[u].left && !before.players[u].bot);
     const heir = others.find(u => online[u]) ?? others[0];
     const patch = this.apply(me, 'leave', { heir });
     patch[`${this.base}/host`] = heir;
@@ -122,9 +128,13 @@ export class Host {
     this.publish({ ...patch, [`${this.base}/inbox/${id}`]: null, [`${this.base}/replies/${cmd.uid}/${id}`]: reply });
   }
 
-  // Chiude finestre di reazione, proposte e aste scadute.
+  // Al tavolo c'è un'altra persona che può ospitare?
+  get alone() { return !this.s.seats.some(u => u !== this.net.uid && !this.s.players[u].left && !this.s.players[u].bot); }
+
+  // Chiude finestre di reazione e proposte scadute, poi fa muovere i bot.
   tick() {
     const deadline = this.s.pending?.deadline;
     if (deadline && this.net.now() >= deadline) this.publish(this.apply(this.net.uid, 'tick', {}));
+    else if (this.net.now() >= this.bots.at) this.bots.step(this.s, (uid, type, params) => this.publish(this.apply(uid, type, params)));
   }
 }

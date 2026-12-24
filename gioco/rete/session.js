@@ -86,16 +86,19 @@ export class Session {
     }
   }
 
-  // A partita iniziata: esce in bancarotta e gli altri continuano.
+  // A partita iniziata: esce in bancarotta e gli altri continuano. Se restano solo bot, la partita si chiude.
   async quit() {
     if (this.hostUid !== this.net.uid) return this.send('leave');
-    if (!this.host) throw new Error('Stai ospitando la partita da un\'altra scheda: esci da lì.');
+    const { seats, players } = this.pub;
+    if (seats.every(u => u === this.net.uid || players[u].bot || players[u].left)) return this.leave();
+    if (!this.host) return; // l'arbitro è in un'altra scheda, che continua: questa torna alla home
     await this.host.handOver(this.online);
   }
 
   // In sala d'attesa: chi ospita chiude la partita, gli altri escono.
   async leave() {
     if (this.hostUid !== this.net.uid) return this.send('leave');
+    this.host?.stop(); // un bot non deve riscrivere una partita appena cancellata
     this.stops.splice(0).forEach(stop => stop());
     await this.net.update({ [this.base]: null, [`tables/${this.code}`]: null });
   }

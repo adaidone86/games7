@@ -54,9 +54,10 @@ Il gioco sta in `gioco/`, una cartella per argomento.
 | `gioco/motore/` | Le regole, senza rete né grafica | `engine.js` turni, tasse, effetti delle carte, vittorie · `cards.js` nomi, testi e copie delle carte |
 | `gioco/rete/` | Partite online | `net.js` Firebase, oppure `localStorage` in modalità `LOCAL` · `host.js` l'arbitro, nel browser di chi crea la partita · `session.js` la partita vista da un giocatore |
 | `gioco/personaggi/` | I Capitalisti | `roster.js` nomi e motti, si cambiano solo qui · `cast.js` i disegni, anche di sedia e Mercato · `ink.js` la penna che li traccia · `picker.js` la scelta · `personaggi.css` |
+| `gioco/bot/` | I giocatori automatici | `characters.js` il carattere di ogni personaggio, si ritocca solo qui · `brain.js` come decidono, vedendo solo tavolo e propria mano · `players.js` quando muovono, nel browser di chi ospita |
 | `gioco/tavolo/` | Ciò che sta sul tavolo e intorno | `seats.js` avversari seduti · `tycoon.js` il Mercato, con prezzo e Tesoro · `loot.js` monete e 7 |
-| `gioco/giocatore/` | Le mani e i movimenti | `effects.js` mani che seguono il mouse, dado, carte e animazioni · `mano-*.svg` |
-| `gioco/aspetto/` | Le grafiche e gli sfondi | `look.js` scelta di grafica e mano · `style.css` base e Giornale · `tavolo.css` disposizione del tavolo e Tavolo da gioco · `vignetta.css` · `ventaglio.svg` |
+| `gioco/giocatore/` | Le mani e i movimenti | `effects.js` mani che seguono il mouse, dado, carte e animazioni · `cardview.js` la carta in 3D · `holds.js` scelta della mano · `mano-*.svg` |
+| `gioco/aspetto/` | Grafica e sfondo | `style.css` base comune · `tavolo.css` disposizione del tavolo, misure per PC e telefono · `vignetta.css` colori e tratto a inchiostro · `schermate.css` accesso, home, sala e amministrazione su PC |
 | `gioco/admin/` | Solo per l'amministratore | `testbench.js` test delle carte · `activity.js` registro attività |
 
 `gioco/app.js` mette insieme le parti e gestisce le schermate.
@@ -72,7 +73,7 @@ Il gioco sta in `gioco/`, una cartella per argomento.
 
 Non c'è un server: chi crea la partita fa da arbitro. Quindi:
 
-- se preme **Lascia la partita** l'arbitro passa a un altro giocatore, meglio se in linea, e gli altri continuano;
+- se preme **Esci** l'arbitro passa a un altro giocatore, meglio se in linea, e gli altri continuano;
 - se chiude la pagina o blocca il telefono la partita si ferma, e riprende quando rientra dallo stesso browser;
 - mazzi e mani passano dal suo browser, quindi se è esperto può leggerli. Gli altri vedono solo la propria mano.
 

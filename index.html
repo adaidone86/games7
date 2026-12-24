@@ -1,42 +1,47 @@
 <!doctype html>
-<html lang="it" data-look="vignetta" data-holds="destra">
+<html lang="it" data-holds="destra">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>SETTEH™</title>
   <meta name="description" content="SETTEH™, il gioco di carte per Capitalisti senza scrupoli. Live, da 2 a 7 giocatori.">
-  <meta name="theme-color" content="#14171f">
+  <meta name="theme-color" content="#17130f">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='18' fill='%23c8102e'/><text x='50' y='80' font-family='Georgia' font-weight='900' font-size='84' text-anchor='middle' fill='%23ffffff'>7</text></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..800&family=Bodoni+Moda:ital,opsz,wght@0,6..96,500..900;1,6..96,500..900&family=Limelight&family=Londrina+Solid:wght@400;900&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..800&family=Londrina+Solid:wght@400;900&display=swap">
   <!-- Ogni file porta il numero di versione: a ogni versione nuova i browser riscaricano tutto. npm test controlla che siano allineati. -->
   <script type="importmap">
   { "imports": {
-    "./config.js": "./config.js?v=0.0.6",
-    "./gioco/admin/activity.js": "./gioco/admin/activity.js?v=0.0.6",
-    "./gioco/admin/testbench.js": "./gioco/admin/testbench.js?v=0.0.6",
-    "./gioco/aspetto/look.js": "./gioco/aspetto/look.js?v=0.0.6",
-    "./gioco/giocatore/effects.js": "./gioco/giocatore/effects.js?v=0.0.6",
-    "./gioco/motore/cards.js": "./gioco/motore/cards.js?v=0.0.6",
-    "./gioco/motore/engine.js": "./gioco/motore/engine.js?v=0.0.6",
-    "./gioco/personaggi/cast.js": "./gioco/personaggi/cast.js?v=0.0.6",
-    "./gioco/personaggi/ink.js": "./gioco/personaggi/ink.js?v=0.0.6",
-    "./gioco/personaggi/picker.js": "./gioco/personaggi/picker.js?v=0.0.6",
-    "./gioco/personaggi/roster.js": "./gioco/personaggi/roster.js?v=0.0.6",
-    "./gioco/rete/host.js": "./gioco/rete/host.js?v=0.0.6",
-    "./gioco/rete/net.js": "./gioco/rete/net.js?v=0.0.6",
-    "./gioco/rete/session.js": "./gioco/rete/session.js?v=0.0.6",
-    "./gioco/tavolo/loot.js": "./gioco/tavolo/loot.js?v=0.0.6",
-    "./gioco/tavolo/seats.js": "./gioco/tavolo/seats.js?v=0.0.6",
-    "./gioco/tavolo/tycoon.js": "./gioco/tavolo/tycoon.js?v=0.0.6"
+    "./config.js": "./config.js?v=0.0.7",
+    "./gioco/admin/activity.js": "./gioco/admin/activity.js?v=0.0.7",
+    "./gioco/admin/testbench.js": "./gioco/admin/testbench.js?v=0.0.7",
+    "./gioco/bot/brain.js": "./gioco/bot/brain.js?v=0.0.7",
+    "./gioco/bot/characters.js": "./gioco/bot/characters.js?v=0.0.7",
+    "./gioco/bot/players.js": "./gioco/bot/players.js?v=0.0.7",
+    "./gioco/giocatore/cardview.js": "./gioco/giocatore/cardview.js?v=0.0.7",
+    "./gioco/giocatore/effects.js": "./gioco/giocatore/effects.js?v=0.0.7",
+    "./gioco/giocatore/holds.js": "./gioco/giocatore/holds.js?v=0.0.7",
+    "./gioco/motore/cards.js": "./gioco/motore/cards.js?v=0.0.7",
+    "./gioco/motore/engine.js": "./gioco/motore/engine.js?v=0.0.7",
+    "./gioco/personaggi/cast.js": "./gioco/personaggi/cast.js?v=0.0.7",
+    "./gioco/personaggi/ink.js": "./gioco/personaggi/ink.js?v=0.0.7",
+    "./gioco/personaggi/picker.js": "./gioco/personaggi/picker.js?v=0.0.7",
+    "./gioco/personaggi/roster.js": "./gioco/personaggi/roster.js?v=0.0.7",
+    "./gioco/rete/host.js": "./gioco/rete/host.js?v=0.0.7",
+    "./gioco/rete/net.js": "./gioco/rete/net.js?v=0.0.7",
+    "./gioco/rete/session.js": "./gioco/rete/session.js?v=0.0.7",
+    "./gioco/tavolo/loot.js": "./gioco/tavolo/loot.js?v=0.0.7",
+    "./gioco/tavolo/seats.js": "./gioco/tavolo/seats.js?v=0.0.7",
+    "./gioco/tavolo/tycoon.js": "./gioco/tavolo/tycoon.js?v=0.0.7"
   } }
   </script>
-  <link rel="stylesheet" href="gioco/aspetto/style.css?v=0.0.6">
-  <link rel="stylesheet" href="gioco/personaggi/personaggi.css?v=0.0.6">
-  <link rel="stylesheet" href="gioco/aspetto/tavolo.css?v=0.0.6">
-  <link rel="stylesheet" href="gioco/aspetto/vignetta.css?v=0.0.6">
-  <script>try { document.documentElement.dataset.look = localStorage.getItem('setteh.veste') || 'vignetta'; document.documentElement.dataset.holds = localStorage.getItem('setteh.holds') || 'destra'; } catch {}</script>
+  <link rel="stylesheet" href="gioco/aspetto/style.css?v=0.0.7">
+  <link rel="stylesheet" href="gioco/personaggi/personaggi.css?v=0.0.7">
+  <link rel="stylesheet" href="gioco/aspetto/tavolo.css?v=0.0.7">
+  <link rel="stylesheet" href="gioco/aspetto/vignetta.css?v=0.0.7">
+  <link rel="stylesheet" href="gioco/aspetto/schermate.css?v=0.0.7">
+  <script>try { document.documentElement.dataset.holds = localStorage.getItem('setteh.holds') || 'destra'; } catch {}</script>
 </head>
 <body>
   <!-- ACCESSO -->
@@ -84,20 +89,25 @@
       <h1>SETTEH<sup>™</sup></h1>
       <p>“Inutile, ma è FIGO e soprattutto profittevole.”</p>
     </header>
-    <section class="sheet">
-      <div class="hello-row"><h2 id="hello"></h2><button class="btn small" data-act="signOut">Scollegati</button></div>
-      <button id="createBtn" class="btn primary wide">Crea una partita</button>
-      <p class="or">oppure entra con un codice</p>
-      <div class="join-row">
-        <input id="codeInput" maxlength="5" placeholder="CODICE" aria-label="Codice partita" autocapitalize="characters" autocomplete="off" spellcheck="false">
-        <button id="joinBtn" class="btn">Entra</button>
+    <section class="sheet pair">
+      <div class="half">
+        <div class="hello-row"><h2 id="hello"></h2><button class="btn small" data-act="signOut">Scollegati</button></div>
+        <button id="createBtn" class="btn primary wide">Crea una partita</button>
+        <button id="soloBtn" class="btn wide">Gioca da solo contro i bot</button>
+        <p class="or">oppure entra con un codice</p>
+        <div class="join-row">
+          <input id="codeInput" maxlength="5" placeholder="CODICE" aria-label="Codice partita" autocapitalize="characters" autocomplete="off" spellcheck="false">
+          <button id="joinBtn" class="btn">Entra</button>
+        </div>
+        <button class="btn wide admin-btn" data-act="admin" hidden></button>
+        <button id="testBtn" class="btn wide" data-act="test" hidden>Test delle carte</button>
+        <button class="link" data-act="rules">Come si gioca</button>
       </div>
-      <div id="homeFigure" class="cast-pick"></div>
-      <button class="btn wide admin-btn" data-act="admin" hidden></button>
-      <button id="testBtn" class="btn wide" data-act="test" hidden>Test delle carte</button>
+      <div class="half">
+        <div id="homeFigure" class="cast-pick"></div>
+        <div class="holds-pick" role="group" aria-label="Mano che tiene le carte"></div>
+      </div>
     </section>
-    <div class="look-pick" role="group" aria-label="Grafica"></div>
-    <div class="row"><button class="link" data-act="rules">Come si gioca</button></div>
   </main>
 
   <!-- AMMINISTRAZIONE -->
@@ -112,27 +122,35 @@
 
   <!-- SALA D'ATTESA -->
   <main id="lobby" class="screen front" hidden>
-    <section class="sheet">
-      <p class="kicker">Codice partita</p>
-      <div class="code-row">
-        <div id="lobbyCode" class="big-code">-----</div>
-        <button id="copyLinkBtn" class="btn small">Copia link</button>
+    <section class="sheet pair">
+      <div class="half">
+        <p class="kicker">Codice partita</p>
+        <div class="code-row">
+          <div id="lobbyCode" class="big-code">-----</div>
+          <button id="copyLinkBtn" class="btn small">Copia link</button>
+        </div>
+        <h2>Capitalisti in sala <span id="lobbyCount" class="muted"></span></h2>
+        <div id="lobbySeats" class="seats" aria-hidden="true"></div>
+        <ol id="lobbyPlayers" class="lobby-list"></ol>
+        <div id="botRow" class="join-row" hidden>
+          <select id="botSelect" aria-label="Personaggio del bot"></select>
+          <button class="btn" data-act="addBot">Aggiungi bot</button>
+        </div>
       </div>
-      <h2>Capitalisti in sala <span id="lobbyCount" class="muted"></span></h2>
-      <div id="lobbySeats" class="seats" aria-hidden="true"></div>
-      <ol id="lobbyPlayers" class="lobby-list"></ol>
-      <div id="lobbyFigure" class="cast-pick"></div>
-      <label id="superPick" class="field" hidden><span>Con 7 giocatori uno diventa il S.U.P.e.R. Mercato</span>
-        <select id="superSelect"></select></label>
-      <p id="lobbyHint" class="muted"></p>
-      <p class="rotate-note">Per giocare, gira il telefono in orizzontale.</p>
-      <button class="btn admin-btn" data-act="admin" hidden></button>
-      <div class="row spread">
-        <button id="leaveBtn" class="btn ghost">Esci</button>
-        <button id="startBtn" class="btn primary">Avvia la partita</button>
+      <div class="half">
+        <div id="lobbyFigure" class="cast-pick"></div>
+        <div class="holds-pick" role="group" aria-label="Mano che tiene le carte"></div>
+        <label id="superPick" class="field" hidden><span>Con 7 giocatori uno diventa il S.U.P.e.R. Mercato</span>
+          <select id="superSelect"></select></label>
+        <p id="lobbyHint" class="muted"></p>
+        <p class="rotate-note">Per giocare, gira il telefono in orizzontale.</p>
+        <button class="btn admin-btn" data-act="admin" hidden></button>
+        <div class="row spread">
+          <button id="leaveBtn" class="btn ghost">Esci</button>
+          <button id="startBtn" class="btn primary">Avvia la partita</button>
+        </div>
       </div>
     </section>
-    <div class="look-pick" role="group" aria-label="Grafica"></div>
   </main>
 
   <!-- PARTITA -->
@@ -146,6 +164,7 @@
         <div><dt>Dado</dt><dd><span id="statDice" class="die">·</span></dd></div>
       </dl>
       <button class="btn small log-toggle" data-act="toggleLog">Cronaca</button>
+      <button id="quitBtn" class="btn small" data-act="askQuit">Esci</button>
     </header>
     <p id="hostBanner" class="host-banner" hidden></p>
 
@@ -175,7 +194,7 @@
         <div class="chronicle">
         <div class="section-head"><h3>Cronaca</h3><span id="statDecks" class="muted"></span></div>
         <div id="log" class="log"></div>
-        <div class="row"><button class="link" data-act="rules">Come si gioca</button><button class="link" data-act="nextLook">Cambia grafica</button><button class="link swap-hands" data-act="swapHands">Cambia mano</button><button id="quitBtn" class="link" data-act="askQuit">Lascia la partita</button><button class="btn small admin-btn" data-act="admin" hidden></button></div>
+        <div class="row"><button class="link" data-act="rules">Come si gioca</button><button class="link swap-hands" data-act="swapHands">Cambia mano</button><button class="btn small admin-btn" data-act="admin" hidden></button></div>
         </div>
       </aside>
     </div>
@@ -183,7 +202,7 @@
       <svg viewBox="0 0 120 120" aria-hidden="true"><rect x="38" y="16" width="44" height="88" rx="9" fill="#fffaf0" stroke="#f0c14b" stroke-width="5"/><text x="60" y="72" text-anchor="middle" font-size="36" font-weight="800" fill="#b3202c">7</text></svg>
       <h2>Gira il telefono</h2>
       <p>Il tavolo si vede in orizzontale. Se lo schermo non ruota, togli il blocco della rotazione.</p>
-      <button class="btn" data-act="look" data-look-id="giornale">Resta in verticale con il Giornale</button>
+      <button class="btn" data-act="askQuit">Esci dalla partita</button>
     </div>
     <div id="endBanner" class="overlay" hidden></div>
   </main>
@@ -193,7 +212,7 @@
     <span>Conceived by <b>Giuseppe Daidone</b></span> ·
     <span>Created in December 2026</span> ·
     <span>AI Technologies</span> ·
-    <button type="button" class="version" data-act="notes" lang="it" title="Vedi le novità di questa versione">Version <span id="version">0.0.6</span></button>
+    <button type="button" class="version" data-act="notes" lang="it" title="Vedi le novità di questa versione">Version <span id="version">0.0.7</span></button>
   </footer>
 
   <div id="modal" class="overlay" hidden>
@@ -214,7 +233,7 @@
     <h3>Nel tuo turno hai 3 azioni</h3>
     <ul>
       <li><b>Compravendita</b> con il Mercato, al prezzo del giro, o con un altro Capitalista: un Setteh™ per azione.</li>
-      <li><b>Giocare in Borsa</b>: punti e tiri il dado. con 1, 3 o 5 perdi, con 2, 4 o 6 raddoppi, con 7 riprendi la posta e vinci 7 monete.</li>
+      <li><b>Giocare in Borsa</b>: punti e tiri il dado: con 1, 3 o 5 perdi, con 2, 4 o 6 raddoppi, con 7 riprendi la posta e vinci 7 monete.</li>
       <li><b>Giocare una carta</b>, oppure <b>scartarla</b> per 1 moneta. Lobbying non si può scartare.</li>
     </ul>
     <p>A ogni giro il Mercato riscuote 1 moneta di tasse per ogni Setteh™ posseduto (2 dal settimo giro), poi tira il prezzo con un dado a 7 facce.</p>
@@ -228,6 +247,6 @@
   <div id="stage" aria-hidden="true"></div>
   <div id="toast" class="toast" role="status" hidden></div>
   <div id="loading" class="loading" hidden>Attendi…</div>
-  <script type="module" src="gioco/app.js?v=0.0.6"></script>
+  <script type="module" src="gioco/app.js?v=0.0.7"></script>
 </body>
 </html>

@@ -14,8 +14,8 @@ export function track(net, code, before, now) {
   const add = (type, who) => Object.assign(patch, logEntry(net, type, who ? { code, who } : { code }));
   if (!before) add('crea');
   else {
-    for (const u of now.seats) if (!before.players[u]) add('entra', u);
-    for (const u of before.seats) if (!now.players[u] || (now.players[u].left && !before.players[u].left)) add('esce', u);
+    for (const u of now.seats) if (!before.players[u] && !now.players[u].bot) add('entra', u);
+    for (const u of before.seats) if (!before.players[u].bot && (!now.players[u] || (now.players[u].left && !before.players[u].left))) add('esce', u);
     if (before.status !== now.status) {
       if (now.status === 'playing') add('avvia');
       else add('fine', typeof now.winner === 'string' ? now.winner : null);

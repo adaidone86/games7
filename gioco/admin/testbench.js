@@ -231,7 +231,7 @@ export const ANIMATIONS = {
   price: 'Prezzo che cambia', bankrupt: 'Bancarotta', win: 'Vittoria',
   marketUp: 'Mercato felice', marketDown: 'Mercato triste', marketWorried: 'Mercato che suda',
 };
-const fxButton = ([id, text]) => `<button class="btn small ${id.startsWith('market') ? 'only-table' : ''}" data-act="bench" data-cmd="fx" data-fx="${id}">${text}</button>`;
+const fxButton = ([id, text]) => `<button class="btn small" data-act="bench" data-cmd="fx" data-fx="${id}">${text}</button>`;
 
 export function benchHTML() {
   return `<div class="section-head"><h2>Banco di prova</h2>${button('exit', 'Esci dal test')}</div>

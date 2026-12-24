@@ -4,7 +4,7 @@
 // una coda di task (`s.queue`) che si ferma quando serve un input (`s.pending`).
 
 import { ACTION_CARDS, MARKET_CARDS, ACTION_BY_KEY, MARKET_BY_KEY } from './cards.js';
-import { FIGURES, freeFigure } from '../personaggi/roster.js';
+import { FIGURES, freeFigure, nameOf } from '../personaggi/roster.js';
 
 const MAX_PLAYERS = 7;
 const START_COINS = 14;
@@ -712,6 +712,25 @@ function join(s, uid, playerName, figure) {
   log(s, `${playerName} entra nella partita.`);
 }
 
+// In sala d'attesa chi ospita può aggiungere giocatori automatici: portano il nome del loro personaggio.
+function addBot(s, uid, wanted) {
+  check(s.status === 'lobby', 'La partita è già iniziata.');
+  check(uid === s.hostUid, 'Solo chi ha creato la partita può aggiungere un bot.');
+  check(s.seats.length < MAX_PLAYERS, 'La partita è piena (7 giocatori).');
+  const taken = figuresTaken(s);
+  check(!wanted || !taken.includes(wanted), 'Questo personaggio è già preso.');
+  const free = FIGURES.filter(f => !taken.includes(f));
+  // A caso, meglio un carattere che al tavolo non c'è ancora.
+  const fresh = free.filter(f => !taken.some(t => t.split('-')[0] === f.split('-')[0]));
+  const pool = fresh.length ? fresh : free;
+  const figure = FIGURES.includes(wanted) ? wanted : pool[CTX.rand(pool.length)];
+  const id = `bot-${figure}`;
+  s.players[id] = { ...newPlayer(id, nameOf(figure), figure), bot: true };
+  s.seats.push(id);
+  s.priv[id] = { log: [], reveal: null };
+  log(s, `${nameOf(figure)} si siede al tavolo (bot).`);
+}
+
 // In sala d'attesa si può cambiare personaggio; ognuno è di un solo giocatore.
 function chooseFigure(s, uid, figure) {
   check(s.status === 'lobby' && s.players[uid], 'Il personaggio si sceglie prima di iniziare.');
@@ -725,7 +744,7 @@ function quit(s, uid, heir) {
   const p = s.players[uid];
   check(s.status === 'playing' && p && !p.left, 'Non sei in gioco.');
   if (uid === s.hostUid) {
-    check(s.players[heir] && heir !== uid && !s.players[heir].left, 'Scegli chi ospita al tuo posto.');
+    check(s.players[heir] && heir !== uid && !s.players[heir].left && !s.players[heir].bot, 'Scegli chi ospita al tuo posto.');
     s.hostUid = heir;
   }
   p.left = true;
@@ -1247,6 +1266,7 @@ function apply(s, uid, type, params = {}, ctx) {
   try {
     if (type === 'join') join(s, uid, params.name, params.figure);
     else if (type === 'figure') chooseFigure(s, uid, params.figure);
+    else if (type === 'addBot') addBot(s, uid, params.figure);
     else if (type === 'leave') leave(s, uid, params);
     else if (type === 'start') start(s, uid, params);
     else {
@@ -1277,7 +1297,7 @@ function projectPublic(s) {
     const p = s.players[uid];
     players[uid] = {
       name: p.name, figure: p.figure, role: p.role, coins: p.coins, setteh: p.setteh, plus: p.plus,
-      bankrupt: p.bankrupt, left: !!p.left, handCount: p.hand.length, oot: p.oot, front: p.front,
+      bankrupt: p.bankrupt, left: !!p.left, bot: !!p.bot, handCount: p.hand.length, oot: p.oot, front: p.front,
     };
   }
   let pending = null;
