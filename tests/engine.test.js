@@ -37,6 +37,10 @@ function invariants(s) {
   if (s.pending?.type === 'choice' && s.pending.card) add(s.pending.card, 'insider');
   if (s.pending?.type === 'choice' && s.pending.cards) s.pending.cards.forEach(id => add(id, 'manipolazione'));
   assert.strictEqual(ids.size, Object.keys(s.cards).length, 'carte perse');
+  // Le carte a terra sono uscite dalla mano e non sono tornate nel mazzo.
+  for (const { id } of s.ground?.cards || []) {
+    assert.ok(!s.actionDeck.includes(id) && !s.seats.some(u => s.players[u].hand.includes(id)), `carta ${id} a terra e altrove`);
+  }
 }
 
 function randomCommand(s, uid, r) {
@@ -50,6 +54,7 @@ function randomCommand(s, uid, r) {
     if (me.react.length && r() < 0.5) return ['play', { card: pick(me.react).id, delta: r() < 0.5 ? 1 : -1 }];
     return ['windowPass'];
   }
+  if (pd?.type === 'draw') return ['draw'];
   if (pd?.type === 'trade') return ['respond', { accept: r() < 0.5 }];
   if (pd?.type === 'choice') {
     if (pd.kind === 'austerity') return ['choose', { option: pick(['pay', 'skip']) }];
@@ -128,3 +133,16 @@ for (const n of process.env.PLAYERS ? [Number(process.env.PLAYERS)] : [2, 3, 4, 
     console.log(`  ${n} giocatori:`, results);
   });
 }
+
+test('dei mazzi si vede quante carte restano, degli scarti anche l\'ultima, mai l\'ordine', () => {
+  const s = createGame('a', 'A', 'AAAAA');
+  apply(s, 'b', 'join', { name: 'B' });
+  apply(s, 'a', 'start');
+  s.actionDiscard.push(s.actionDeck.pop());
+  const top = s.actionDiscard.at(-1);
+  const pub = projectPublic(s);
+  assert.equal(pub.actionDeckCount, s.actionDeck.length);
+  assert.deepEqual(pub.actionDiscard, { count: s.actionDiscard.length, top: s.cards[top] });
+  assert.equal(pub.market.discard.count, s.market.discard.length);
+  assert.ok(!JSON.stringify(pub).includes(s.actionDeck.at(-1) + '"'), 'la prossima carta non si deve vedere');
+});

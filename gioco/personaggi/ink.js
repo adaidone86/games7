@@ -39,7 +39,7 @@ export function pen(id, seed=1){
   function limbs(list,{fill=W,line=K,w=2.6}={}){ const one=([p,t],c,e)=>`<path d="${d(sample(p,false,4),false)}" fill="none" stroke="${c}" stroke-width="${f(t+e)}" stroke-linecap="round" stroke-linejoin="round"/>`;
     out.push(list.map(l=>one(l,line,w*2)).join('')+list.map(l=>one(l,fill,0)).join('')); }
   // ventaglio di carte coperte, con il perno in basso
-  function fan(x,y,rot,n){ for(let i=0;i<n;i++)out.push(`<g transform="translate(${x} ${y}) rotate(${f(rot+(i-(n-1)/2)*Math.min(17,78/n))})"><rect x="-17" y="-74" width="34" height="50" rx="4" fill="${W}" stroke="${K}" stroke-width="2.6"/><rect x="-12.5" y="-69.5" width="25" height="41" rx="2" fill="${K}"/><path d="M-6 -58H6L-1 -40" fill="none" stroke="${W}" stroke-width="3.6"/></g>`); }
+  function fan(x,y,rot,n){ for(let i=0;i<n;i++)out.push(`<g transform="translate(${x} ${y}) rotate(${f(rot+(i-(n-1)/2)*Math.min(17,78/n))})"><rect x="-17" y="-74" width="34" height="50" rx="4" fill="${W}" stroke="${K}" stroke-width="2.6"/><rect x="-12.5" y="-69.5" width="25" height="41" rx="2" fill="${K}"/><text transform="translate(0 -49) rotate(-90)" y="4.6" text-anchor="middle" textLength="34" lengthAdjust="spacingAndGlyphs" font-size="13" font-weight="800" fill="${W}">AZIONE</text></g>`); }
   const dot=(x,y,q=2.4,c=K)=>out.push(`<ellipse cx="${x}" cy="${y}" rx="${q}" ry="${q*1.15}" fill="${c}"/>`);
   // mano: palmo + dita, in coordinate locali; m=[x,y,scala,rotazione gradi,specchio]
   function hand(m,parts,creases=[],o){ const [x,y,s=1,rot=0,fl=1]=m,c=Math.cos(rot*Math.PI/180),q=Math.sin(rot*Math.PI/180);

@@ -26,11 +26,16 @@ async function play(b, k, params = {}, uid = 'T1') {
   b.change(s => b.give(s, uid, k));
   await b.send('play', { card: b.priv.hand.at(-1).id, ...params });
 }
-const endTurn = async b => { b.uid = 'T1'; await b.send('pass'); };
+// Pesca tutte le carte che spettano a chi ha finito il turno.
+async function drawAll(b) {
+  while (b.s.pending?.type === 'draw') { b.uid = b.s.pending.uid; await b.send('draw'); }
+}
+const endTurn = async b => { b.uid = 'T1'; await b.send('pass'); await drawAll(b); };
 
 test('tre azioni a turno', async () => {
   const b = table({ T1: { coins: 30 } });
   for (let i = 0; i < 3; i++) { assert.equal(b.s.turn.uid, 'T1'); await b.send('buy'); }
+  await drawAll(b);
   assert.equal(b.s.turn.uid, 'T2');
   assert.equal(b.s.turn.actionsLeft, 3);
 });
@@ -233,6 +238,7 @@ test('carte ⚡: fuori turno una sola per giro, nel proprio turno costano un\'az
   assert.equal(b.s.pending, null, 'T2 non può più reagire');
   await play(b, 'querela', { target: 'T3' });
   await play(b, 'denuncia', { target: 'T3' });
+  await drawAll(b);
   assert.equal(b.s.turn.uid, 'T2', 'tre azioni usate: due erano carte ⚡');
   b.nextRound(); // giro nuovo: T2 può reagire al dado del prezzo
   assert.deepEqual(b.waitingFor(), ['T2']);
@@ -275,4 +281,53 @@ test('debito: con Congelamento Asset i Setteh™+ non si vendono', () => {
   b.edit('giro', 6); // tasse 2 sul Setteh™ normale, che ne vale 1
   b.nextRound();
   assert.ok(P(b).T1.bankrupt);
+});
+
+test('le carte giocate restano a terra finché chi gioca non passa il turno', async () => {
+  const b = table();
+  const before = b.pub.actionDiscard.count; // il Capo, se è uscito nella prima mano
+  const ground = () => b.pub.ground.map(c => [c.uid, c.key]);
+  await play(b, 'rebranding');
+  await play(b, 'paradiso');
+  assert.deepEqual(ground(), [['T1', 'rebranding'], ['T1', 'paradiso']]);
+  assert.equal(b.pub.actionDiscard.count, before, 'finché è a terra non si vede tra gli scarti');
+  await endTurn(b);
+  assert.deepEqual(ground(), []);
+  assert.equal(b.pub.actionDiscard.top, 'rebranding');
+});
+
+test('finite le azioni, le carte restano a terra fino alla mossa successiva', async () => {
+  const b = table();
+  for (let i = 0; i < 3; i++) await play(b, 'rebranding');
+  await drawAll(b);
+  assert.equal(b.s.turn.uid, 'T2');
+  assert.equal(b.pub.ground.length, 3);
+  await play(b, 'rebranding', {}, 'T2');
+  assert.deepEqual(b.pub.ground.map(c => c.uid), ['T2']);
+});
+
+test('a fine turno si pesca una carta alla volta, fino a 3, e solo dopo tocca al prossimo', async () => {
+  const b = table();
+  b.uid = 'T1';
+  await b.send('pass');
+  for (const left of [3, 2, 1]) {
+    assert.equal(b.s.turn.uid, 'T1');
+    assert.equal(b.pub.pending.left, left);
+    await b.send('draw');
+  }
+  assert.equal(P(b).T1.hand.length, 3);
+  assert.equal(b.s.turn.uid, 'T2');
+  await assert.rejects(b.send('draw'), E.GameError);
+});
+
+test('chi non pesca in tempo riceve le carte da solo', async () => {
+  const b = table();
+  b.uid = 'T1';
+  await b.send('pass');
+  b.uid = 'T2';
+  await assert.rejects(b.send('draw'), E.GameError, 'non può pescare un altro');
+  const late = b.s.pending.deadline + 1;
+  b.change(s => E.apply(s, 'T1', 'tick', {}, { ...b.ctx, now: () => late }));
+  assert.equal(P(b).T1.hand.length, 3);
+  assert.equal(b.s.turn.uid, 'T2');
 });

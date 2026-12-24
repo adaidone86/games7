@@ -92,6 +92,7 @@ export class TestBench {
   }
 
   turnTo(s, uid) {
+    if (s.ground) s.ground.over = true;
     s.turnIndex = s.order.indexOf(uid);
     s.turn = { uid, actionsLeft: tools.ACTIONS, traded: false, futureDone: false, startedAt: this.now() };
   }
@@ -112,7 +113,10 @@ export class TestBench {
   take(s, k) {
     for (const pile of [s.actionDeck, s.actionDiscard, s.market.deck, s.market.discard]) {
       const i = pile.findIndex(id => s.cards[id] === k);
-      if (i >= 0) return pile.splice(i, 1)[0];
+      if (i < 0) continue;
+      const [id] = pile.splice(i, 1);
+      if (s.ground) s.ground.cards = s.ground.cards.filter(c => c.id !== id); // non è più a terra
+      return id;
     }
     const id = `T${Object.keys(s.cards).length + 1}`;
     s.cards[id] = k;
@@ -226,8 +230,8 @@ const number = (field, label, min, max) =>
 const button = (cmd, text, cls = '') => `<button class="btn small ${cls}" data-act="bench" data-cmd="${cmd}">${text}</button>`;
 
 export const ANIMATIONS = {
-  dice: 'Dado', diceRival: 'Dado di un rivale', mine: 'Carta giocata da te', rival: 'Carta di un rivale', news: 'Nuova legge', turn: 'Tocca a te',
-  deal: 'Carte pescate', coinsUp: 'Monete +3', coinsDown: 'Monete −2', settehUp: 'Un 7 in più', settehDown: 'Un 7 in meno',
+  dice: 'Dado', diceRival: 'Dado di un rivale', mine: 'Carta giocata da te', rival: 'Carta di un rivale', news: 'Nuova legge', turn: 'Tocca a te', cheque: 'Azione usata', chequesLost: 'Azioni perse',
+  deal: 'Carte pescate', drawn: 'Un rivale pesca', discard: 'Carta scartata', shuffle: 'Mazzo rimescolato', coinsUp: 'Monete +3', coinsDown: 'Monete −2', settehUp: 'Un 7 in più', settehDown: 'Un 7 in meno',
   price: 'Prezzo che cambia', bankrupt: 'Bancarotta', win: 'Vittoria',
   marketUp: 'Mercato felice', marketDown: 'Mercato triste', marketWorried: 'Mercato che suda',
 };

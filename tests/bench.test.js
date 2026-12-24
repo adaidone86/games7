@@ -23,6 +23,7 @@ async function settle(b) {
     const { pending: d } = b.s;
     b.uid = b.waitingFor()[0];
     if (d.type === 'window') await b.send('windowPass');
+    else if (d.type === 'draw') await b.send('draw');
     else if (d.type === 'trade') await b.send('respond', { accept: true });
     else if (d.kind === 'austerity') await b.send('choose', { option: 'pay' });
     else return; // Insider Trading: la scelta si prova dal tavolo

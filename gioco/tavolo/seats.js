@@ -18,7 +18,7 @@ export function seatsHTML(pub, uid) {
     const p = u && pub.players[u];
     const here = p && !p.left && !p.bankrupt;
     const far = Math.abs(i - (places.length - 1) / 2);
-    return `<div class="seat ${here ? '' : 'empty'} ${u && pub.turn.uid === u ? 'turn' : ''}" style="--far:${far}">
+    return `<div class="seat ${here ? '' : 'empty'} ${u && pub.turn.uid === u ? 'turn' : ''}" ${u ? `data-uid="${esc(u)}"` : ''} style="--far:${far}">
       <img class="chair" src="${prop('chair')}" alt="">${here
         ? `<img class="figure" src="${figure(figureOf(pub, u), pub.status === 'lobby' ? 0 : p.handCount)}" alt="">${u === pub.superUid ? CROWN : ''}` : ''}</div>`;
   }).join('')}<div class="table-edge">${places.map(u => {

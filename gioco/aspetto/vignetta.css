@@ -63,9 +63,10 @@ input, select { background: #fff; border: 2px solid var(--ink); border-radius: 4
 /* il tavolo */
 .board::before { background: var(--sheet); border: 5px solid var(--ink); border-radius: 26px 9px 30px 12px / 12px 28px 10px 26px; box-shadow: none; }
 .headline, .card, .newspaper { --down: #b23a26; --up: #3f7a2c; --seal: #3a4a6b; }
-.headline { background: none; border: 0; border-bottom: var(--line); border-radius: 0; box-shadow: none; padding: 2px 4px 10px; }
-.headline h2 { font-weight: 900; }
-.headline .kicker { color: var(--down); }
+.headline h2 { border-radius: 10px 12px 0 0; background: var(--ink); color: #fffdf6; font-family: var(--display); font-weight: 400; }
+.headline h2 small { color: #b7dc9b; }
+.headline h2 button:hover span { color: #b7dc9b; }
+.headline p { background: #fffdf6; border: solid var(--ink); border-width: 0 2.5px 2.5px; border-radius: 0 0 12px 10px; }
 
 .prow { background: none; border: 2.5px solid var(--ink); border-radius: var(--wobble); }
 .prow.turn { background: #dcebcd; border-color: var(--ink); box-shadow: 4px 4px 0 var(--ink); }
@@ -91,7 +92,7 @@ input, select { background: #fff; border: 2px solid var(--ink); border-radius: 4
 .pending .box, .card-detail { box-shadow: 7px 7px 0 var(--ink); }
 .pending, .card-detail { scrollbar-width: thin; padding-bottom: 12px; }
 .pending { padding: 0 9px 9px 0; }
-.bar i, .pips i { background: var(--ink); }
+.bar i { background: var(--ink); }
 .col-log { border-color: var(--rule); }
 .log p.giro { font-weight: 900; font-size: 1.25rem; color: var(--ink); }
 .bench-hint { background: #dcebcd; border: 2px solid var(--ink); }
@@ -124,7 +125,7 @@ input, select { background: #fff; border: 2px solid var(--ink); border-radius: 4
 .play .mano.dietro::after { background: var(--ink); border-color: var(--ink); }
 
 /* Mercato */
-.market svg { filter: none; }
+.bank svg { filter: none; }
 .quote-now { font: 900 58px/1 var(--display); fill: var(--ink); }
 .market-text h3 { font: 900 1.375rem/1 var(--display); }
 
@@ -150,7 +151,6 @@ input, select { background: #fff; border: 2px solid var(--ink); border-radius: 4
 }
 @media (max-width: 899px), (max-height: 559px) {
   .board::before { border-width: 3px; border-radius: 14px 6px 16px 7px / 7px 15px 6px 14px; }
-  .headline { box-shadow: none; border: 2.5px solid var(--ink); border-radius: var(--wobble); padding: 6px 9px; }
   .prow { border-width: 2px; }
   .stats .listino .prow > .coins.coins { border-width: 2px; box-shadow: none; }
   .pending .box, .card-detail { box-shadow: 4px 4px 0 var(--ink); }
@@ -169,21 +169,31 @@ input, select { background: #fff; border: 2px solid var(--ink); border-radius: 4
 .card-link:hover { background: var(--sun); color: var(--ink); }
 .card-view { --ch: min(76dvh, 500px, 118vw); z-index: 50; grid-template: 1fr auto auto / 1fr; gap: 12px; perspective: 1100px; touch-action: none; cursor: pointer; }
 .card3d { height: var(--ch); aspect-ratio: .7; transform-style: preserve-3d; transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .16s ease-out; }
-.card3d .turning { height: 100%; position: relative; transform-style: preserve-3d; transition: transform .6s cubic-bezier(.3, .8, .3, 1); animation: card-in .9s cubic-bezier(.2, .8, .3, 1) backwards; }
+.card3d .turning { height: 100%; position: relative; transform-style: preserve-3d; transition: transform .6s cubic-bezier(.3, .8, .3, 1); }
 .card3d.flipped .turning { transform: rotateY(180deg); }
-@keyframes card-in { from { transform: translateY(40dvh) rotateY(-200deg) scale(.4); } }
+.card-view.closing { pointer-events: none; }
+.card-view.closing > :not(.card3d) { opacity: 0; }
 .card3d .card-side { position: absolute; inset: 0; border-radius: 16px; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; box-shadow: 0 0 0 1px #fffdf6, 0 18px 40px rgb(0 0 0 / .45); }
 .card3d .card { width: 100%; height: 100%; min-height: 0; padding: 6px 6px 10px; border-radius: 16px; box-shadow: inset 0 0 0 5px var(--ink); }
 .card3d .card .cname { font-size: calc(var(--ch) * .064); padding-block: calc(var(--ch) * .024); border-radius: 11px 11px 0 0; }
 .card3d .card .ctext { display: block; font-size: max(.8125rem, calc(var(--ch) * .038)); line-height: 1.35; padding: calc(var(--ch) * .024) calc(var(--ch) * .032) 0; }
 .card3d .card .cfoot { font-size: max(.75rem, calc(var(--ch) * .03)); padding-top: calc(var(--ch) * .014); }
+.card-view.law { --ch: min(62dvh, 370px, 62vw); } /* le carte Mercato sono orizzontali */
+.law .card3d { aspect-ratio: 1.42; }
+.law .newspaper { width: 100%; height: 100%; align-content: center; gap: calc(var(--ch) * .04); transform: none; padding: 0 calc(var(--ch) * .1); border-radius: 16px; box-shadow: none; }
+.law .newspaper h2 { font-size: calc(var(--ch) * .135); text-wrap: balance; }
+.law .newspaper p:last-child { font-size: max(.875rem, calc(var(--ch) * .056)); line-height: 1.4; text-wrap: pretty; }
 .card3d .shine { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle at var(--sx, 50%) var(--sy, 50%), rgb(255 255 255 / .5), transparent 45%); mix-blend-mode: soft-light; }
 .card3d .back { transform: rotateY(180deg); display: grid; place-content: center; justify-items: center; color: #fffdf6; background: repeating-linear-gradient(45deg, #17130f 0 10px, #2b251e 10px 12px); border: 5px solid #17130f; outline: 2px solid #8fb573; outline-offset: -16px; }
-.card3d .back b { font: 400 calc(var(--ch) * .42)/.9 var(--display); color: #8fb573; }
+.card3d .back b { font: 400 calc(var(--ch) * .15)/1.1 var(--display); color: #8fb573; }
+.card3d .back.market { color: var(--ink); background: repeating-linear-gradient(45deg, #8fb573 0 10px, #86ab6b 10px 12px); outline-color: #17130f; }
+.card3d .back.market b { color: #17130f; }
+.back-name { font: 400 17px/1 var(--display); }
 .card3d .back span { font: 400 calc(var(--ch) * .07)/1 var(--display); }
 .card-view-hint { color: #fffdf6; font-size: .9375rem; }
 @media (max-height: 559px) {
   .card-view { --ch: min(88dvh, 118vw); grid-template: none; }
+  .card-view.law { --ch: min(76dvh, 50vw); }
   .card-view-hint { display: none; }
   .card-view .btn { position: absolute; right: max(16px, env(safe-area-inset-right)); top: 16px; }
 }

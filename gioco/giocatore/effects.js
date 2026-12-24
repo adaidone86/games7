@@ -100,7 +100,15 @@ function dice(value, purpose, mine) {
 }
 
 // La carta la porta la mano libera: la mia dal basso, quella dei rivali dall'alto.
-function card(html, who, mine) {
+// La carta che sta arrivando a terra resta nascosta finché non si posa.
+const landing = new Set();
+const landingStyle = document.head.appendChild(document.createElement('style'));
+function hideLanding() {
+  landingStyle.textContent = [...landing].map(id => `[data-ground="${CSS.escape(id)}"]{visibility:hidden}`).join('');
+}
+
+function card(html, who, mine, ground) {
+  if (ground) { landing.add(ground); hideLanding(); }
   const mano = parte => `<i class="mano gioca ${parte}" aria-hidden="true"></i>`;
   enqueue({
     html: `<div class="play ${mine ? '' : 'rival'}">${mano('dietro')}${html}${mano('davanti')}</div><p class="caption"></p>`,
@@ -123,7 +131,16 @@ function card(html, who, mine) {
         await wait(480);
       } finally { hands.classList.remove('away'); }
       await wait(500);
-      await leave(el);
+      // Si posa a terra, tra i mazzi.
+      const played = el.querySelector('.card');
+      const target = ground && document.querySelector(`[data-ground="${CSS.escape(ground)}"]`);
+      const a = centre(played);
+      const b = target && centre(target);
+      const land = () => { landing.delete(ground); hideLanding(); };
+      if (!a || !b) { land(); return leave(el); }
+      caption.style.visibility = 'hidden';
+      await done(played.animate({ translate: ['0 0', `${b.x - a.x}px ${b.y - a.y}px`], scale: [1, b.w / a.w] }, { duration: 420, easing: 'ease-in', fill: 'forwards' }), 600);
+      land();
     },
   });
 }
@@ -156,19 +173,19 @@ function followMouse() {
   mouse = null;
   const hands = document.querySelector('.hands');
   const box = hands.getBoundingClientRect();
-  if (!box.width) return;
+  if (!box.width || hands.classList.contains('drawing')) return;
   const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
   hands.style.setProperty('--px', `${clamp(x - box.left, 0, box.width)}px`);
-  // Sulle carte non sale fino al testo; su monete e 7 arriva dappertutto.
+  // Sulle carte non sale fino al testo; su monete, 7 e mazzi arriva dappertutto.
   const cards = $('hand');
-  const top = document.querySelector('.loot:hover') ? 0 : cards.offsetTop + cards.offsetHeight * .4;
+  const top = document.querySelector('.centre:hover') ? -400 : document.querySelector('.loot:hover') ? 0 : cards.offsetTop + cards.offsetHeight * .4;
   hands.style.setProperty('--py', `${clamp(y - box.top, top, box.height * .85)}px`);
   hands.classList.add('following');
 }
 
 function news(html) {
   enqueue({
-    html: `<div class="newspaper"><p class="masthead-line">SETTEH™ · Ultim'ora dal Mercato</p>${html}</div>`,
+    html: html,
     async run(el) {
       await done(el.firstElementChild.animate(
         { transform: ['perspective(900px) translateY(-60vh) rotateY(-540deg) scale(.6)', 'perspective(900px) translateY(0) rotateY(0) scale(1)'] },
@@ -231,11 +248,84 @@ function rowChanges(before, now) {
   }
 }
 
-function deal(ids) {
-  ids.forEach((id, i) => document.querySelector(`#hand [data-card="${CSS.escape(id)}"]`)?.animate(
-    [{ opacity: 0, transform: 'translateY(-70px) rotate(-10deg)', offset: 0 }],
-    { duration: 380, delay: i * 110, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards' }));
+// Un mazzo che cambia: gli scarti ricevono una carta, il mazzo rimescolato si scuote.
+const pile = id => document.querySelector(`.pile[data-pile="${id}"]`);
+const dropOn = id => pile(id)?.firstElementChild.animate({ translate: ['0 -46px', '0 0'], opacity: [0, 1] }, { duration: 420, easing: 'cubic-bezier(.3,.7,.4,1.3)' });
+const shuffled = id => pile(id)?.firstElementChild.animate({ rotate: ['0deg', '-9deg', '9deg', '-6deg', '6deg', '0deg'] }, { duration: 800 });
+const centre = el => { const r = el.getBoundingClientRect(); return r.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width } : null; };
+
+// Le carte coperte volano dal mazzo all'avversario che pesca.
+function drawnBy(uid, n, back) {
+  const deck = pile('action-deck');
+  const seat = document.querySelector(`#seats .seat[data-uid="${CSS.escape(uid)}"]`);
+  const from = deck && centre(deck.firstElementChild);
+  const to = seat && centre(seat);
+  if (!from || !to) return;
+  for (let i = 0; i < Math.min(n, 4); i++) {
+    const el = document.createElement('div');
+    el.className = 'drawn';
+    el.innerHTML = back('action');
+    el.style.cssText = `left:${from.x - from.w / 2}px;top:${from.y - from.w * .6}px;width:${from.w}px`;
+    $('stage').append(el);
+    const a = el.animate([{ transform: 'none', opacity: 1 }, { opacity: 1, offset: .8 },
+      { transform: `translate(${to.x - from.x}px, ${to.y - from.y}px) rotate(200deg) scale(.6)`, opacity: 0 }],
+    { duration: 620, delay: i * 140, easing: 'cubic-bezier(.3,.6,.4,1)', fill: 'both' });
+    done(a, 1600).then(() => el.remove());
+  }
 }
+
+const piles = v => ({ action: v.action, market: v.marketPile, players: v.players });
+function pileChanges(before, now, uid, back) {
+  for (const kind of ['action', 'market']) {
+    if (now[kind].deck > before[kind].deck) shuffled(`${kind}-deck`);
+    else if (now[kind].discard > before[kind].discard) dropOn(`${kind}-discard`);
+  }
+  if (now.action.deck === before.action.deck) return;
+  for (const [u, p] of Object.entries(now.players)) {
+    const n = p.handCount - (before.players[u]?.handCount ?? 0);
+    if (u !== uid && n > 0) drawnBy(u, n, back);
+  }
+}
+
+// Le carte pescate da chi gioca: la mano libera va al mazzo e le porta nel ventaglio, una alla volta.
+async function deal(ids) {
+  const slot = id => document.querySelector(`#hand [data-card="${CSS.escape(id)}"]`);
+  ids = ids.filter(slot);
+  if (!ids.length) return;
+  const hands = document.querySelector('.hands');
+  // Finché non arrivano restano nascoste, anche se intanto la mano viene ridisegnata.
+  const hidden = document.head.appendChild(document.createElement('style'));
+  const hide = list => { hidden.textContent = list.map(id => `#hand [data-card="${CSS.escape(id)}"]{opacity:0}`).join(''); };
+  hide(ids);
+  try {
+    // Prima finisce la carta o il dado in scena, che usano la stessa mano.
+    for (let t = 0; playing && t < 2600; t += 100) await wait(100);
+    const quick = ids.length > 3;
+    for (let i = 0; i < ids.length; i++) {
+      const deck = pile('action-deck');
+      const from = deck && centre(deck.firstElementChild);
+      if (!from || !slot(ids[i])) continue;
+      hands.classList.add('drawing');
+      reach(hands, from.x, from.y);
+      await wait(quick ? 220 : 330);
+      const el = slot(ids[i]);
+      const to = el && centre(el);
+      hide(ids.slice(i + 1));
+      if (!to) continue;
+      reach(hands, to.x, to.y + to.w * .4);
+      await done(el.animate([{ transform: `translate(${from.x - to.x}px, ${from.y - to.y}px) scale(${from.w / to.w}) rotate(-12deg)`, offset: 0 }],
+        { duration: quick ? 260 : 380, easing: 'cubic-bezier(.3,.7,.3,1)' }), 700);
+    }
+  } finally {
+    hidden.remove();
+    hands.classList.remove('drawing');
+  }
+}
+const reach = (hands, x, y) => {
+  const box = hands.getBoundingClientRect();
+  hands.style.setProperty('--px', `${x - box.left}px`);
+  hands.style.setProperty('--py', `${y - box.top}px`);
+};
 
 function confetti() {
   const colors = ['#c8102e', '#007a4d', '#1f3fbf', '#ffc928'];
@@ -266,7 +356,7 @@ async function onScreen(el, run) {
 }
 
 // Fa vedere una sola animazione, senza cambiare nulla nella partita. Finisce insieme all'animazione.
-export async function demo(name, { pub, uid, rival, card: cardHtml, news: newsHtml, die, hand }) {
+export async function demo(name, { pub, uid, rival, card: cardHtml, news: newsHtml, back, die, hand }) {
   const row = change => onScreen(document.querySelector(`.prow[data-uid="${CSS.escape(uid)}"]`),
     () => rowChanges(pub.players, { ...pub.players, [uid]: { ...pub.players[uid], ...change } }));
   const { coins, setteh } = pub.players[uid];
@@ -284,6 +374,9 @@ export async function demo(name, { pub, uid, rival, card: cardHtml, news: newsHt
     bankrupt: () => row({ bankrupt: true }),
     price: () => pop($('statPrice')),
     deal: () => onScreen($('hand'), () => deal(hand)),
+    drawn: () => onScreen($('seats'), () => drawnBy(rival, 3, back)),
+    discard: () => onScreen($('piles'), () => dropOn('action-discard')),
+    shuffle: () => onScreen($('piles'), () => shuffled('action-deck')),
     win: confetti,
   };
   await shows[name]();
@@ -296,6 +389,7 @@ export async function demo(name, { pub, uid, rival, card: cardHtml, news: newsHt
 export function reset() {
   last = null;
   queue = [];
+  landing.clear(); hideLanding();
   $('stage').replaceChildren();
 }
 
@@ -303,7 +397,10 @@ export function reset() {
 export function update(pub, uid, hand, draw) {
   const now = {
     code: pub.code, status: pub.status, players: pub.players, market: pub.market.active, price: pub.market.price,
-    dice: pub.dice?.at ?? null, turn: pub.turn.uid, line: pub.log.at(-1), hand: (hand || []).map(c => c.id),
+    dice: pub.dice?.at ?? null, turn: pub.turn.uid, line: pub.log.at(-1), ground: (pub.ground || []).map(c => c.id),
+    hand: hand?.map(c => c.id), // dopo un ricaricamento la mano arriva un attimo più tardi: non è una pescata
+    action: { deck: pub.actionDeckCount, discard: pub.actionDiscard?.count ?? 0 },
+    marketPile: { deck: pub.market.deckCount, discard: pub.market.discard?.count ?? 0 },
   };
   const before = last;
   last = now;
@@ -311,10 +408,11 @@ export function update(pub, uid, hand, draw) {
 
   // Righe di cronaca arrivate dall'ultima volta: dicono chi ha giocato quale carta.
   const seen = pub.log.findLastIndex(l => l.t === before.line?.t && l.text === before.line?.text);
+  const laid = now.ground.filter(id => !before.ground.includes(id));
   for (const { text } of pub.log.slice(seen + 1)) {
     const played = text.match(/^\S+ (.+) gioca (?:«(.+?)»|una (Bustarella))/u);
     const html = played && draw.card(played[2] || played[3]);
-    if (html) card(html, `${played[1]} gioca`, played[1] === pub.players[uid]?.name);
+    if (html) card(html, `${played[1]} gioca`, played[1] === pub.players[uid]?.name, laid.shift());
   }
   if (pub.dice && now.dice !== before.dice) dice(pub.dice.value, pub.dice.purpose, pub.dice.by === uid);
   if (now.market && now.market !== before.market) news(draw.news());
@@ -323,9 +421,11 @@ export function update(pub, uid, hand, draw) {
   if (JSON.stringify(before.players) !== JSON.stringify(now.players)) {
     enqueue({ html: '', run: () => rowChanges(before.players, now.players) });
   }
-  deal(now.hand.filter(id => !before.hand.includes(id)));
+  pileChanges(piles(before), piles(now), uid, draw.back);
+  if (before.hand && now.hand) deal(now.hand.filter(id => !before.hand.includes(id)));
   if (now.status === 'finished') {
     queue = [];
+    landing.clear(); hideLanding();
     $('stage').replaceChildren();
     if (pub.winner === uid) confetti();
   } else if (now.turn === uid && before.turn !== uid) yourTurn();

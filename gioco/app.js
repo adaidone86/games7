@@ -5,11 +5,13 @@ import { Session } from './rete/session.js';
 import { ACTION_CARDS, MARKET_CARDS } from './motore/cards.js';
 import * as effects from './giocatore/effects.js';
 import { showCard } from './giocatore/cardview.js';
+import { demoCheques, resetCheques, updateCheques } from './tavolo/cheques.js';
 import { logEntry } from './admin/activity.js';
 import { holds, setHolds, paintHolds } from './giocatore/holds.js';
 import { followPrice, marketHTML } from './tavolo/tycoon.js';
 import { lootHTML } from './tavolo/loot.js';
 import { seatsHTML } from './tavolo/seats.js';
+import { pilesHTML, backHTML } from './tavolo/piles.js';
 import { figure, marketFace } from './personaggi/cast.js';
 import { FIGURES, figureOf, nameOf } from './personaggi/roster.js';
 import { characterOf } from './bot/characters.js';
@@ -107,6 +109,7 @@ async function enter(code, { join = false } = {}) {
 }
 
 function leaveLocal(msg) {
+  resetCheques();
   session?.close();
   session = pub = priv = null;
   uid = net.uid; // nel banco di prova si gioca come altri
@@ -140,6 +143,16 @@ function cardHTML(kind, k, { cls = '', id = '', i = 0 } = {}) {
   const tag = id ? 'button' : 'div';
   return `<${tag} class="card ${family} ${cls}" data-key="${k}" ${id ? `style="--i:${i}" data-card="${esc(id)}" aria-pressed="${cls.includes('selected')}"` : ''}>
     <span class="cname">${esc(def.name)}</span><span class="ctext">${esc(def.text)}</span><span class="cfoot">${notes}</span></${tag}>`;
+}
+
+// La carta Mercato in grande: un foglio orizzontale, come quando viene annunciata.
+const lawHTML = k => `<div class="newspaper"><p class="masthead-line">SETTEH™ · Ultim'ora dal Mercato</p><h2>${esc(MARKET[k].name)}</h2><p>${esc(MARKET[k].text)}</p></div>`;
+
+// Una carta a terra: piccola, si apre in grande con un tocco.
+function groundCard({ id, key: k }, who) {
+  const def = ACTION[k];
+  const title = esc(`${who} ${def.name}`);
+  return `<button type="button" class="card ${familyOf(k)}" data-act="viewCard" data-kind="action" data-key="${k}" data-name="${esc(def.name)}" data-ground="${esc(id)}" aria-label="${title}. Leggi la carta" title="${title}. Tocca per leggerla"><span class="cname">${esc(def.name)}</span></button>`;
 }
 
 // ------------------------------------------------------------------ render
@@ -244,13 +257,15 @@ async function playFx(name, key) {
     if (session) render();
     return;
   }
+  if (name.startsWith('cheque')) return demoCheques(name === 'chequesLost');
   const hand = (priv?.hand || []).map(c => c.id);
   if (name === 'deal' && !hand.length) throw new Error('Non hai carte in mano: premi prima “Aggiungi al tavolo”.');
   const law = MARKET[key] || MARKET[pub.market.active] || MARKET.crisi;
   await effects.demo(name, {
     pub, uid, hand, rival: pub.seats.find(u => u !== uid), die: session.die || 1 + Math.floor(Math.random() * 7),
     card: cardHTML('action', ACTION[key] ? key : 'rebranding'),
-    news: `<h2>${esc(law.name)}</h2><p>${esc(law.text)}</p>`,
+    back: backHTML,
+    news: lawHTML(law.key),
   });
 }
 
@@ -275,7 +290,7 @@ function benchCommand(cmd, el) {
     return;
   }
   const fresh = ['prepare', 'reset', 'undo', 'as'].includes(cmd); // il tavolo cambia di colpo: niente animazioni
-  if (fresh) effects.reset();
+  if (fresh) { effects.reset(); resetCheques(); }
   if (fresh || cmd === 'turn') Object.assign(ui, { form: null, grab: null, selected: null, manipPick: null, shownReveal: null, endClosed: false });
   if (cmd === 'prepare') ui.selected = session.prepare(card);
   if (cmd === 'add') session.add(card);
@@ -471,14 +486,18 @@ function renderGame() {
   patch($('players'), JSON.stringify([uid, pub.players, pub.turn.uid, pub.seats]), renderPlayers);
   patch($('marketCard'), String(pub.market.active), renderHeadline);
   renderSeats($('seats'));
+  patch($('piles'), JSON.stringify([pub.code, pub.actionDeckCount, pub.actionDiscard, pub.market.deckCount, pub.market.discard, pub.ground]),
+    () => pilesHTML(pub, (kind, k) => (kind === 'action' ? familyOf(k) : 'legge'), groundCard));
   followPrice(pub);
   patch($('market'), JSON.stringify([pub.code, pub.giro, pub.market, pub.superUid]), () => marketHTML(pub));
   const hostGone = pub.status === 'playing' && !session.hostOnline;
   $('hostBanner').hidden = !hostGone;
   $('hostBanner').textContent = hostGone ? `${pname(session.hostUid)} ospita la partita ma non è in linea: si riprende al suo rientro.` : '';
   patch($('pendingPanel'), JSON.stringify([uid, pub.pending, pub.turn, pub.dice, priv?.react, priv?.reveal, ui.manipPick]), () => renderPending() + answerAs());
-  patch($('actionPanel'), JSON.stringify([pub.turn, !!pub.pending, p, pub.market, ui.form, priv?.futureLeft, aliveCaps()]), renderActions);
+  renderTurn();
+  patch($('actionPanel'), JSON.stringify([pub.turn, pub.pending?.type === 'draw' ? pub.pending : !!pub.pending, p, pub.market, ui.form, priv?.futureLeft, aliveCaps()]), renderActions);
   $('actionPanel').hidden = p.bankrupt;
+  $('piles').classList.toggle('to-draw', myDraw());
   $('handWrap').hidden = isSuper || p.bankrupt;
   if (isSuper || p.bankrupt) ui.grab = null;
   const grabSig = JSON.stringify([p.coins, p.setteh, p.plus, ui.grab]);
@@ -493,14 +512,17 @@ function renderGame() {
   renderEnd();
   effects.update(pub, uid, priv?.hand, {
     card: name => cardHTML('action', ACTION_CARDS.find(c => c.name === name)?.key),
-    news: () => `<h2>${esc(MARKET[pub.market.active].name)}</h2><p>${esc(MARKET[pub.market.active].text)}</p>`,
+    back: backHTML,
+    news: () => lawHTML(pub.market.active),
   });
 }
 
+// La legge in vigore, sopra gli avversari: il nome apre la carta in 3D.
 function renderHeadline() {
   const def = MARKET[pub.market.active];
   if (!def) return '<h2>Nessuna legge in vigore</h2>';
-  return `<p class="kicker">Legge in vigore</p><h2>${esc(def.name)}</h2><p>${esc(def.text)}</p>`;
+  return `<h2><button type="button" data-act="viewCard" data-kind="market" data-key="${def.key}" data-name="${esc(def.name)}" title="${esc(def.text)}" aria-label="Legge in vigore: ${esc(def.name)}. Leggi la carta"><small>Legge in vigore</small><span>${esc(def.name)}</span></button></h2>
+    <p>${esc(def.text)}</p>`;
 }
 
 // Sette cifre: quelle accese sono i Setteh™ posseduti, con sette esatti si vince.
@@ -542,12 +564,12 @@ function answerAs() {
   if (!(session instanceof TestBench) || !pub.pending) return '';
   const waiting = session.waitingFor();
   if (waiting.includes(uid)) return '';
-  return `<div class="row answer-as">${waiting.map(u => `<button class="btn primary" data-act="bench" data-cmd="as" data-uid="${u}">Rispondi come ${esc(pname(u))}</button>`).join('')}</div>`;
+  return `<div class="row answer-as">${waiting.map(u => `<button class="btn primary" data-act="bench" data-cmd="as" data-uid="${u}">${pub.pending.type === 'draw' ? 'Pesca' : 'Rispondi'} come ${esc(pname(u))}</button>`).join('')}</div>`;
 }
 
 function renderPending() {
   const pd = pub.pending;
-  if (!pd) return ''; // di chi è il turno lo dice la riga delle azioni
+  if (!pd || pd.type === 'draw') return ''; // turno e pescata stanno nella riga delle azioni: il mazzo resta libero
   if (pd.type === 'window') {
     const react = priv?.react || [];
     const head = pd.kind === 'dice'
@@ -664,27 +686,46 @@ function renderGrab() {
     ${why ? `<div class="muted">${why}</div>` : ''}${ui.form === 'tradeSell' ? tradeForm(p, 'sell') : ''}`);
 }
 
+// Di chi è il turno e quante azioni gli restano: un assegno per azione.
+let passSeen;
+function renderTurn() {
+  const { uid: who, actionsLeft } = pub.turn;
+  const playing = pub.status === 'playing';
+  if (!playing) resetCheques();
+  const pass = pub.log.findLast(l => /^(⏭️|⏰)/u.test(l.text))?.t; // ha passato, o è stato saltato
+  updateCheques({
+    key: `${pub.code}:${who}:${playing}`, left: playing ? actionsLeft : 0, base: who === pub.superUid ? 2 : 3,
+    label: !playing ? 'Partita finita' : who === uid ? 'Tocca a te' : who === 'market' ? 'Turno del Mercato' : `Turno di ${esc(pname(who))}`,
+    passed: !!pass && pass !== passSeen,
+  });
+  passSeen = pass;
+}
+
+// A fine turno chi ha giocato pesca toccando il mazzo Azione.
+const myDraw = () => pub?.pending?.type === 'draw' && pub.pending.uid === uid;
+
 function renderActions() {
   const p = me();
   const t = pub.turn;
+  if (pub.pending?.type === 'draw') {
+    const { uid: who, left, deadline } = pub.pending;
+    if (who !== uid) return `<div class="muted">${esc(pname(who))} pesca le carte…</div>`;
+    return `<button class="btn primary pass" data-act="draw">Pesca una carta<small>${left === 1 ? 'ne manca 1' : `ne mancano ${left}`}${session instanceof TestBench ? '' : ` · <span class="countdown" data-deadline="${deadline}">–</span>`}</small></button>`;
+  }
   const mine = t.uid === uid && !pub.pending && pub.status === 'playing';
   const afk = pub.status === 'playing' && serverNow() - pub.lastActivity > pub.afkMs && t.uid !== uid;
   const afkBtn = afk ? `<button class="btn small ghost" data-act="skipAfk">Salta il giocatore inattivo</button>` : '';
   if (!mine) {
-    const whose = t.uid !== uid && pub.status === 'playing'
-      ? `Turno di ${esc(t.uid === 'market' ? 'il Mercato' : pname(t.uid))}, azioni rimaste: ${t.actionsLeft}` : 'Azioni';
-    return `<div class="head"><h3>${whose}</h3>${afkBtn}</div>
-      <div class="muted">${t.uid === uid ? 'Attendi la risoluzione in corso…' : 'Non è il tuo turno.'}${p.role === 'cap' && !p.bankrupt && !p.oot ? ' Puoi comunque giocare una carta ⚡ (Querela, Denuncia, Difesa Legale) dalla tua mano.' : ''}</div>`;
+    return `<div class="muted">${t.uid === uid ? 'Attendi la risoluzione in corso…' : p.role === 'cap' && !p.bankrupt && !p.oot ? 'Puoi giocare una carta ⚡.' : 'Non è il tuo turno.'}</div>${afkBtn}`;
   }
-  const pips = Array.from({ length: Math.max(t.actionsLeft, p.role === 'super' ? 2 : 3) }, (_, i) => `<i class="${i < t.actionsLeft ? '' : 'off'}"></i>`).join('');
-  const head = `<div class="head"><h3>Tocca a te</h3><div class="pips" title="Azioni rimaste">${pips}</div></div>`;
+  const pass = `<button class="btn pass" data-act="pass">Passa il turno<small>${t.actionsLeft === 1 ? 'perdi 1 azione' : `perdi ${t.actionsLeft} azioni`}</small></button>`;
   const others = aliveCaps().filter(u => u !== uid);
 
   if (p.role === 'super') {
-    return `${head}<div class="action-grid">
+    return `<div class="action-grid">
       <button class="btn" data-form="inspect">Anti-Corruzione</button>
       <button class="btn" data-act="manipulate">Manipolazione del Mercato</button>
-      <button class="btn ghost" data-act="pass">Passa il turno</button></div>
+      ${pass}</div>
       ${ui.form === 'inspect' ? `<div class="subform"><label>Ispeziona ${targetSelect('inspectTarget', others.concat(aliveCaps().filter(u => u !== uid && !others.includes(u))))}</label>
         <button class="btn primary" data-act="inspect">Ispeziona la mano</button></div>` : ''}`;
   }
@@ -692,11 +733,11 @@ function renderActions() {
   const a = pub.market.active;
   const price = pub.market.price;
   if (priv?.futureLeft) {
-    return `${head}<div class="notice">Il 7 è il Futuro: prima di tutto devi offrire 2 monete per 1 Setteh™ a <b>${esc(pname(priv.futureLeft))}</b>. Afferra le monete per farlo.</div>`;
+    return `<div class="notice">Il 7 è il Futuro: prima di tutto devi offrire 2 monete per 1 Setteh™ a <b>${esc(pname(priv.futureLeft))}</b>. Afferra le monete per farlo.</div>`;
   }
   // Le azioni si trovano afferrando monete e 7.
-  return `${head}<div class="table-hint"><span class="muted">Afferra le monete o i 7 sul tavolo, oppure una carta.${p.oot ? ' ⚡ già usata in questo giro.' : ''}</span>
-    <button class="btn" data-act="pass">Passa il turno</button></div>`;
+  return `<div class="table-hint"><span class="muted">Afferra le monete o i 7 sul tavolo, oppure una carta.${p.oot ? ' ⚡ già usata in questo giro.' : ''}</span>
+    ${pass}</div>`;
 }
 
 function renderHand() {
@@ -769,9 +810,9 @@ new ResizeObserver(() => {
 
 // I nomi delle carte nella Cronaca aprono la carta in 3D.
 const CARD_BY_NAME = new Map([...ACTION_CARDS.map(c => [esc(c.name), ['action', c.key]]), ...Object.entries(MARKET).map(([k, c]) => [esc(c.name), ['market', k]])]);
-const linkCards = text => esc(text).replace(/«([^»]+)»|^(Hai pescato: )(.+)(?=\.$)/g, (all, played, drawn = '', own) => {
+const linkCards = text => esc(text).replace(/«([^»]+)»\.?|^(Hai pescato: )((.+)\.)$/g, (all, played, drawn = '', line, own) => {
   const card = CARD_BY_NAME.get(played ?? own);
-  return card ? `${drawn}<button type="button" class="card-link" data-act="viewCard" data-kind="${card[0]}" data-key="${card[1]}" title="Vedi la carta">${played ? all : own}</button>` : all;
+  return card ? `${drawn}<button type="button" class="card-link" data-act="viewCard" data-kind="${card[0]}" data-key="${card[1]}" title="Vedi la carta">${played ? all : line}</button>` : all;
 });
 
 function renderLog() {
@@ -858,6 +899,7 @@ const HANDLERS = {
   sell: () => spend('sell'),
   sellPlus: () => spend('sell', { plus: true }),
   pass: () => act('pass'),
+  draw: () => act('draw'),
   manipulate: () => act('manipulate'),
   inspect: () => { ui.form = null; return act('inspect', { target: val('inspectTarget') }); },
   trade: () => {
@@ -890,7 +932,7 @@ const HANDLERS = {
     const effect = me().role === 'super' ? 'Il Mercato torna a giocare da solo.'
       : me().bankrupt ? '' : 'Esci dal gioco come in bancarotta: le tue carte si scartano e i tuoi Setteh™ tornano al Mercato.';
     openModal(`<h2>Lasci la partita?</h2><p>${pub.seats.every(u => u === uid || pub.players[u].bot || pub.players[u].left) ? 'Con te ci sono solo bot: la partita si chiude.' : `${effect} Gli altri continuano e tu non potrai rientrare.`}</p>
-      <div class="row"><button class="btn danger" data-act="quit">Lascia la partita</button></div>`);
+      <div class="row ask"><button class="btn danger" data-act="quit">Lascia la partita</button></div>`);
   },
   quit: async () => {
     $('modal').hidden = true;
@@ -916,7 +958,8 @@ const HANDLERS = {
   },
   holds: el => setHolds(el.dataset.holds),
   swapHands: () => { setHolds(holds() === 'destra' ? 'sinistra' : 'destra'); effects.placeHands(); },
-  viewCard: el => showCard(cardHTML(el.dataset.kind, el.dataset.key), el.textContent, el),
+  deckInfo: el => el.dataset.kind === 'action' && myDraw() ? act('draw') : toast(el.dataset.kind === 'action' ? 'Peschi da qui alla fine del tuo turno, fino ad avere 3 carte.' : 'Le leggi escono a inizio giro o con le carte che ne girano una.'),
+  viewCard: el => showCard(el.dataset.kind === 'market' ? lawHTML(el.dataset.key) : cardHTML('action', el.dataset.key), el.dataset.name || el.textContent, el),
   toggleLog: () => { $('game').classList.toggle('open'); },
   test: () => openBench(),
   bench: el => guarded(async () => benchCommand(el.dataset.cmd, el)),

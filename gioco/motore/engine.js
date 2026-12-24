@@ -13,6 +13,7 @@ const ASSESSMENT = 14; // da questo giro si perde metà delle monete, più una
 const ACTIONS = 3; // a turno, per i Capitalisti
 const REACTION_MS = 10_000;
 const TRADE_MS = 60_000;
+const DRAW_MS = 20_000; // poi le carte arrivano da sole, così nessuno resta ad aspettare
 const AFK_MS = 180_000;
 const LOG_MAX = 80;
 
@@ -203,13 +204,28 @@ function moveSetteh(s, from, to, n, plus = false) {
 
 // ---------------------------------------------------------------- mazzi
 
+// Le carte giocate restano a terra, in vista di tutti, finché chi gioca non passa il turno.
+// Se il turno finisce da solo restano fino alla mossa successiva, così si leggono anche le ultime.
+// È solo ciò che si vede: per le regole ogni carta è già negli scarti o davanti al giocatore.
+function lay(s, uid, id) {
+  if (!s.ground || s.ground.over) clearGround(s);
+  s.ground.cards.push({ id, uid });
+}
+function clearGround(s) { s.ground = { cards: [], over: false }; }
+function freeDiscard(s) {
+  const down = new Set(s.ground?.cards.map(c => c.id));
+  return s.actionDiscard.filter(id => !down.has(id));
+}
+
 function drawAction(s, uid, n) {
   const p = s.players[uid];
+  if (!alive(s, uid)) return;
   for (let i = 0; i < n; i++) {
     if (!s.actionDeck.length) {
-      if (!s.actionDiscard.length) return;
-      s.actionDeck = shuffle(s.actionDiscard);
-      s.actionDiscard = [];
+      const free = freeDiscard(s);
+      if (!free.length) return;
+      s.actionDiscard = s.actionDiscard.filter(id => !free.includes(id));
+      s.actionDeck = shuffle(free);
       log(s, 'Il mazzo Azioni viene rimescolato.');
     }
     const id = s.actionDeck.pop();
@@ -225,6 +241,10 @@ function drawAction(s, uid, n) {
     p.hand.push(id);
     log(s, `Hai pescato: ${cardName(s, id)}.`, uid);
   }
+}
+
+function mustDraw(s, uid) {
+  return alive(s, uid) && s.players[uid].hand.length < HAND_SIZE && (s.actionDeck.length > 0 || freeDiscard(s).length > 0);
 }
 
 function refillHand(s, uid) {
@@ -433,6 +453,7 @@ const TASKS = {
   },
 
   endTurn(s) {
+    if (s.ground) s.ground.over = true;
     const uid = s.turn.uid;
     if (uid === s.superUid) return next(s, { op: 'nextTurn' });
     const effects = [];
@@ -535,7 +556,9 @@ const TASKS = {
         p.front[k] = null;
       }
     }
-    refillHand(s, uid);
+    // Chi gioca pesca con le sue mani dal mazzo; i bot non fanno aspettare.
+    if (p.bot) refillHand(s, uid);
+    else if (mustDraw(s, uid)) s.pending = { type: 'draw', uid, deadline: CTX.now() + DRAW_MS };
   },
 
   roll(s, { purpose, by, then }) {
@@ -667,6 +690,9 @@ function run(s) {
     }
     const task = s.queue.shift();
     trace.push(task.op);
+    // Chi è uscito o fallito mentre il dado era in sospeso non ne incassa l'effetto.
+    const actor = task.op.endsWith('Resolve') && (task.uid ?? task.from);
+    if (actor && s.players[actor] && !alive(s, actor)) continue;
     TASKS[task.op](s, task);
     checkElimination(s);
   }
@@ -764,6 +790,7 @@ function releasePending(s, uid) {
   if (!w) return;
   if (w.type === 'window' && w.eligible.includes(uid) && !w.passed.includes(uid)) w.passed.push(uid);
   else if (w.type === 'trade' && (w.uid === uid || w.from === uid)) s.pending = null;
+  else if (w.type === 'draw' && w.uid === uid) s.pending = null;
   else if (w.type === 'choice' && w.uid === uid) {
     dropChoice(s);
   }
@@ -841,7 +868,10 @@ function futureObligation(s, uid) {
   return left;
 }
 
-function useAction(s) { s.turn.actionsLeft--; }
+function useAction(s) {
+  if (s.ground?.over) clearGround(s);
+  s.turn.actionsLeft--;
+}
 
 function removeFromHand(s, uid, id) {
   const p = s.players[uid];
@@ -968,7 +998,17 @@ const COMMANDS = {
     check(s.turn.uid === uid, 'Non è il tuo turno.');
     check(!futureObligation(s, uid), 'Il 7 è il Futuro: devi prima tentare l\'acquisto dal Capitalista alla tua sinistra.');
     log(s, `⏭️ ${name(s, uid)} passa.`);
+    clearGround(s);
     s.turn.actionsLeft = 0;
+  },
+
+  // A fine turno: una carta alla volta dal mazzo Azione, fino ad averne 3.
+  draw(s, uid) {
+    const w = s.pending;
+    check(w?.type === 'draw' && w.uid === uid, 'Si pesca alla fine del proprio turno.');
+    drawAction(s, uid, 1);
+    if (mustDraw(s, uid)) w.deadline = CTX.now() + DRAW_MS;
+    else s.pending = null;
   },
 
   play(s, uid, params) {
@@ -1000,6 +1040,7 @@ const COMMANDS = {
     removeFromHand(s, uid, card);
     spendCard(s, uid);
     log(s, `🃏 ${name(s, uid)} gioca «${def.name}»${own ? '' : ' fuori turno ⚡'}.`);
+    lay(s, uid, card);
     applyCard(s, uid, card, k, params);
     if (def.draws) drawAction(s, uid, 1);
   },
@@ -1087,6 +1128,7 @@ const COMMANDS = {
     }
     if (!s.pending && !s.queue.length && s.turn.actionsLeft > 0) {
       log(s, `⏰ ${name(s, s.turn.uid)} è inattivo: il turno viene saltato.`);
+      clearGround(s);
       s.turn.actionsLeft = 0;
       s.turn.futureDone = true;
     }
@@ -1099,7 +1141,10 @@ const COMMANDS = {
     if (p.type === 'trade') {
       log(s, `⌛ ${name(s, p.uid)} non risponde: proposta rifiutata.`);
       COMMANDS.respond(s, p.uid, { accept: false });
-    } else s.pending = null;
+    } else {
+      if (p.type === 'draw') refillHand(s, p.uid);
+      s.pending = null;
+    }
   },
 };
 
@@ -1240,6 +1285,7 @@ function playReaction(s, uid, id, k, params) {
   spendCard(s, uid);
   w.passed.push(uid);
   s.actionDiscard.push(id);
+  lay(s, uid, id);
   if (k === 'bustarella') {
     const delta = params.delta === -1 ? -1 : 1;
     const before = s.dice.value;
@@ -1291,6 +1337,9 @@ function withCtx(ctx, fn) {
 }
 
 // Vista pubblica: niente mani, mazzi o informazioni riservate.
+// Degli scarti si vedono numero e ultima carta; dei mazzi da pescare solo il numero.
+const pileOf = (s, ids) => ({ count: ids.length, top: ids.length ? key(s, ids.at(-1)) : null });
+
 function projectPublic(s) {
   const players = {};
   for (const uid of s.seats) {
@@ -1306,6 +1355,7 @@ function projectPublic(s) {
     if (pd.type === 'window') pending = { type: 'window', kind: pd.kind, deadline: pd.deadline, flipper: pd.flipper || null };
     else if (pd.type === 'trade') pending = { ...pd };
     else if (pd.type === 'choice') pending = { type: 'choice', kind: pd.kind, uid: pd.uid };
+    else if (pd.type === 'draw') pending = { ...pd, left: HAND_SIZE - s.players[pd.uid].hand.length };
   }
   return {
     code: s.code, status: s.status, hostUid: s.hostUid, seats: s.seats, superUid: s.superUid,
@@ -1314,9 +1364,10 @@ function projectPublic(s) {
     market: {
       price: s.status === 'playing' || s.status === 'finished' ? price(s) : null,
       basePrice: s.market.basePrice, active: activeMarket(s), tesoro: s.market.tesoro,
-      deckCount: s.market.deck.length, crackNext: s.market.crackNext,
+      deckCount: s.market.deck.length, discard: pileOf(s, s.market.discard), crackNext: s.market.crackNext,
     },
-    actionDeckCount: s.actionDeck.length,
+    actionDeckCount: s.actionDeck.length, actionDiscard: pileOf(s, freeDiscard(s)),
+    ground: (s.ground?.cards || []).map(c => ({ ...c, key: key(s, c.id) })),
     dice: s.dice, pending, log: s.log, winner: s.winner, result: s.result,
     lastActivity: s.lastActivity, afkMs: AFK_MS,
   };

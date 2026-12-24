@@ -13,34 +13,36 @@
   <!-- Ogni file porta il numero di versione: a ogni versione nuova i browser riscaricano tutto. npm test controlla che siano allineati. -->
   <script type="importmap">
   { "imports": {
-    "./config.js": "./config.js?v=0.0.7",
-    "./gioco/admin/activity.js": "./gioco/admin/activity.js?v=0.0.7",
-    "./gioco/admin/testbench.js": "./gioco/admin/testbench.js?v=0.0.7",
-    "./gioco/bot/brain.js": "./gioco/bot/brain.js?v=0.0.7",
-    "./gioco/bot/characters.js": "./gioco/bot/characters.js?v=0.0.7",
-    "./gioco/bot/players.js": "./gioco/bot/players.js?v=0.0.7",
-    "./gioco/giocatore/cardview.js": "./gioco/giocatore/cardview.js?v=0.0.7",
-    "./gioco/giocatore/effects.js": "./gioco/giocatore/effects.js?v=0.0.7",
-    "./gioco/giocatore/holds.js": "./gioco/giocatore/holds.js?v=0.0.7",
-    "./gioco/motore/cards.js": "./gioco/motore/cards.js?v=0.0.7",
-    "./gioco/motore/engine.js": "./gioco/motore/engine.js?v=0.0.7",
-    "./gioco/personaggi/cast.js": "./gioco/personaggi/cast.js?v=0.0.7",
-    "./gioco/personaggi/ink.js": "./gioco/personaggi/ink.js?v=0.0.7",
-    "./gioco/personaggi/picker.js": "./gioco/personaggi/picker.js?v=0.0.7",
-    "./gioco/personaggi/roster.js": "./gioco/personaggi/roster.js?v=0.0.7",
-    "./gioco/rete/host.js": "./gioco/rete/host.js?v=0.0.7",
-    "./gioco/rete/net.js": "./gioco/rete/net.js?v=0.0.7",
-    "./gioco/rete/session.js": "./gioco/rete/session.js?v=0.0.7",
-    "./gioco/tavolo/loot.js": "./gioco/tavolo/loot.js?v=0.0.7",
-    "./gioco/tavolo/seats.js": "./gioco/tavolo/seats.js?v=0.0.7",
-    "./gioco/tavolo/tycoon.js": "./gioco/tavolo/tycoon.js?v=0.0.7"
+    "./config.js": "./config.js?v=0.0.8",
+    "./gioco/admin/activity.js": "./gioco/admin/activity.js?v=0.0.8",
+    "./gioco/admin/testbench.js": "./gioco/admin/testbench.js?v=0.0.8",
+    "./gioco/bot/brain.js": "./gioco/bot/brain.js?v=0.0.8",
+    "./gioco/bot/characters.js": "./gioco/bot/characters.js?v=0.0.8",
+    "./gioco/bot/players.js": "./gioco/bot/players.js?v=0.0.8",
+    "./gioco/giocatore/cardview.js": "./gioco/giocatore/cardview.js?v=0.0.8",
+    "./gioco/giocatore/effects.js": "./gioco/giocatore/effects.js?v=0.0.8",
+    "./gioco/giocatore/holds.js": "./gioco/giocatore/holds.js?v=0.0.8",
+    "./gioco/motore/cards.js": "./gioco/motore/cards.js?v=0.0.8",
+    "./gioco/motore/engine.js": "./gioco/motore/engine.js?v=0.0.8",
+    "./gioco/personaggi/cast.js": "./gioco/personaggi/cast.js?v=0.0.8",
+    "./gioco/personaggi/ink.js": "./gioco/personaggi/ink.js?v=0.0.8",
+    "./gioco/personaggi/picker.js": "./gioco/personaggi/picker.js?v=0.0.8",
+    "./gioco/personaggi/roster.js": "./gioco/personaggi/roster.js?v=0.0.8",
+    "./gioco/rete/host.js": "./gioco/rete/host.js?v=0.0.8",
+    "./gioco/rete/net.js": "./gioco/rete/net.js?v=0.0.8",
+    "./gioco/rete/session.js": "./gioco/rete/session.js?v=0.0.8",
+    "./gioco/tavolo/piles.js": "./gioco/tavolo/piles.js?v=0.0.8",
+    "./gioco/tavolo/cheques.js": "./gioco/tavolo/cheques.js?v=0.0.8",
+    "./gioco/tavolo/loot.js": "./gioco/tavolo/loot.js?v=0.0.8",
+    "./gioco/tavolo/seats.js": "./gioco/tavolo/seats.js?v=0.0.8",
+    "./gioco/tavolo/tycoon.js": "./gioco/tavolo/tycoon.js?v=0.0.8"
   } }
   </script>
-  <link rel="stylesheet" href="gioco/aspetto/style.css?v=0.0.7">
-  <link rel="stylesheet" href="gioco/personaggi/personaggi.css?v=0.0.7">
-  <link rel="stylesheet" href="gioco/aspetto/tavolo.css?v=0.0.7">
-  <link rel="stylesheet" href="gioco/aspetto/vignetta.css?v=0.0.7">
-  <link rel="stylesheet" href="gioco/aspetto/schermate.css?v=0.0.7">
+  <link rel="stylesheet" href="gioco/aspetto/style.css?v=0.0.8">
+  <link rel="stylesheet" href="gioco/personaggi/personaggi.css?v=0.0.8">
+  <link rel="stylesheet" href="gioco/aspetto/tavolo.css?v=0.0.8">
+  <link rel="stylesheet" href="gioco/aspetto/vignetta.css?v=0.0.8">
+  <link rel="stylesheet" href="gioco/aspetto/schermate.css?v=0.0.8">
   <script>try { document.documentElement.dataset.holds = localStorage.getItem('setteh.holds') || 'destra'; } catch {}</script>
 </head>
 <body>
@@ -171,11 +173,15 @@
     <div class="board">
       <section id="benchPanel" class="bench" aria-label="Banco di prova" hidden></section>
       <div class="col-main">
+        <div class="tabletop" aria-hidden="true"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path class="wood" d="M2.6 100L4.4 4Q4.5 0 6.4 0H93.6Q95.5 0 95.6 4L97.4 100Z"/></svg></div>
         <article id="marketCard" class="headline"></article>
         <div id="seats" class="seats" aria-hidden="true"></div>
+        <div class="centre">
+          <section id="piles" class="piles" aria-label="Mazzi sul tavolo"></section>
+        </div>
         <section class="stats" aria-label="Giocatori"><div id="players" class="listino"></div></section>
         <section id="pendingPanel" class="pending" aria-live="polite"></section>
-        <section id="actionPanel" class="actions"></section>
+        <section class="turn-row"><div id="turnInfo" class="turn-info"></div><div id="actionPanel" class="actions"></div></section>
         <section id="handWrap">
           <div class="section-head"><h3>La tua mano</h3><span id="ootBadge" class="muted"></span></div>
           <div class="hands">
@@ -190,7 +196,7 @@
         <section id="cardDetail" class="card-detail" hidden></section>
       </div>
       <aside class="col-log">
-        <section id="market" class="market" aria-label="Il Mercato"></section>
+        <section id="market" class="bank" aria-label="Il Mercato"></section>
         <div class="chronicle">
         <div class="section-head"><h3>Cronaca</h3><span id="statDecks" class="muted"></span></div>
         <div id="log" class="log"></div>
@@ -212,7 +218,7 @@
     <span>Conceived by <b>Giuseppe Daidone</b></span> ·
     <span>Created in December 2026</span> ·
     <span>AI Technologies</span> ·
-    <button type="button" class="version" data-act="notes" lang="it" title="Vedi le novità di questa versione">Version <span id="version">0.0.7</span></button>
+    <button type="button" class="version" data-act="notes" lang="it" title="Vedi le novità di questa versione">Version <span id="version">0.0.8</span></button>
   </footer>
 
   <div id="modal" class="overlay" hidden>
@@ -236,6 +242,7 @@
       <li><b>Giocare in Borsa</b>: punti e tiri il dado: con 1, 3 o 5 perdi, con 2, 4 o 6 raddoppi, con 7 riprendi la posta e vinci 7 monete.</li>
       <li><b>Giocare una carta</b>, oppure <b>scartarla</b> per 1 moneta. Lobbying non si può scartare.</li>
     </ul>
+    <p>Finite le azioni, o se passi il turno, <b>peschi toccando il mazzo Azione</b> fino ad avere 3 carte. Se non lo fai entro 20 secondi arrivano da sole.</p>
     <p>A ogni giro il Mercato riscuote 1 moneta di tasse per ogni Setteh™ posseduto (2 dal settimo giro), poi tira il prezzo con un dado a 7 facce.</p>
     <p><b>Assessment:</b> dal quattordicesimo giro, a ogni giro e prima delle tasse, tutti perdono metà delle monete e poi pagano 1 moneta. Paradiso Fiscale e MasSETTEria non proteggono.</p>
     <p>Se non puoi pagare un debito vendi i tuoi Setteh™ al Mercato a metà prezzo e poi, se serve, i Setteh™+ al prezzo di mercato. Se non basta, vai in bancarotta.</p>
@@ -247,6 +254,6 @@
   <div id="stage" aria-hidden="true"></div>
   <div id="toast" class="toast" role="status" hidden></div>
   <div id="loading" class="loading" hidden>Attendi…</div>
-  <script type="module" src="gioco/app.js?v=0.0.7"></script>
+  <script type="module" src="gioco/app.js?v=0.0.8"></script>
 </body>
 </html>

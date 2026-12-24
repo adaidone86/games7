@@ -93,7 +93,11 @@ test('l\'arbitro li fa muovere con calma e non passa mai a un bot', async t => {
   host.local('start', {});
   for (let i = 0; i < 400 && !(host.s.turn.uid?.startsWith('bot-') && !host.s.pending); i++) {
     net.time += 5000;
-    if (host.s.turn.uid === 'host' && !host.s.pending) host.local('pass', {});
+    if (host.s.turn.uid === 'host' && !host.s.pending) {
+      const left = projectPrivate(host.s, 'host').futureLeft; // con "Il 7 è il Futuro" prima di passare si deve fare l'offerta
+      if (left) host.local('trade', { target: left, dir: 'buy', price: 2 }); else host.local('pass', {});
+    }
+    else if (host.s.pending?.type === 'draw') host.local('draw', {});
     else if (host.s.pending?.uid === 'host') host.local(host.s.pending.type === 'trade' ? 'respond' : 'choose', { accept: false, option: 'skip' });
     else host.tick();
   }

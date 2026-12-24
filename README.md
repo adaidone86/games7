@@ -55,7 +55,7 @@ Il gioco sta in `gioco/`, una cartella per argomento.
 | `gioco/rete/` | Partite online | `net.js` Firebase, oppure `localStorage` in modalità `LOCAL` · `host.js` l'arbitro, nel browser di chi crea la partita · `session.js` la partita vista da un giocatore |
 | `gioco/personaggi/` | I Capitalisti | `roster.js` nomi e motti, si cambiano solo qui · `cast.js` i disegni, anche di sedia e Mercato · `ink.js` la penna che li traccia · `picker.js` la scelta · `personaggi.css` |
 | `gioco/bot/` | I giocatori automatici | `characters.js` il carattere di ogni personaggio, si ritocca solo qui · `brain.js` come decidono, vedendo solo tavolo e propria mano · `players.js` quando muovono, nel browser di chi ospita |
-| `gioco/tavolo/` | Ciò che sta sul tavolo e intorno | `seats.js` avversari seduti · `tycoon.js` il Mercato, con prezzo e Tesoro · `loot.js` monete e 7 |
+| `gioco/tavolo/` | Ciò che sta sul tavolo e intorno | `seats.js` avversari seduti · `tycoon.js` il Mercato, con prezzo e Tesoro · `loot.js` monete e 7 · `cheques.js` gli assegni delle azioni · `piles.js` mazzi e scarti |
 | `gioco/giocatore/` | Le mani e i movimenti | `effects.js` mani che seguono il mouse, dado, carte e animazioni · `cardview.js` la carta in 3D · `holds.js` scelta della mano · `mano-*.svg` |
 | `gioco/aspetto/` | Grafica e sfondo | `style.css` base comune · `tavolo.css` disposizione del tavolo, misure per PC e telefono · `vignetta.css` colori e tratto a inchiostro · `schermate.css` accesso, home, sala e amministrazione su PC |
 | `gioco/admin/` | Solo per l'amministratore | `testbench.js` test delle carte · `activity.js` registro attività |

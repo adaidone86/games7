@@ -148,10 +148,6 @@ button.holds { min-height: 44px; padding: 6px 16px; }
 .bar { height: 4px; background: var(--rule); }
 .bar i { display: block; height: 100%; transition: width .5s linear; }
 .actions { display: grid; }
-.actions .head { display: flex; justify-content: space-between; align-items: center; }
-.pips { display: flex; gap: 5px; }
-.pips i { width: 14px; height: 14px; border-radius: 50%; }
-.pips i.off { border: 1.5px solid var(--soft); }
 .action-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .action-grid .btn:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .subform { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; background: var(--sheet); padding: 12px; }
@@ -184,6 +180,11 @@ button.holds { min-height: 44px; padding: 6px 16px; }
 .overlay { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: 16px; }
 .modal-box { background: var(--sheet); width: 100%; max-width: 560px; max-height: 88dvh; overflow: auto; padding: 20px; display: grid; gap: 16px; }
 #modalBody { display: grid; gap: 10px; }
+/* domanda con una sola risposta: il suo pulsante e Chiudi stanno sulla stessa riga */
+.modal-box:has(.ask) { grid-template-columns: 1fr 1fr; gap: 10px 14px; }
+.modal-box:has(.ask) :is(#modalBody, .ask) { display: contents; }
+.modal-box:has(.ask) :is(h2, p) { grid-column: 1 / -1; }
+.modal-box:has(.ask) .btn { margin-top: 8px; }
 #modalBody ul { padding-left: 1.2rem; }
 .modal-box.end { text-align: center; }
 .modal-box.end h2 { font-size: clamp(2.25rem, 11vw, 4rem); line-height: .95; }
