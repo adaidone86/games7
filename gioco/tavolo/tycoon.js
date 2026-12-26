@@ -1,4 +1,4 @@
-// Il Mercato in persona, a destra del tavolo: banca, magnate, prezzo e Tesoro.
+// Il Mercato in persona, a destra del tavolo: banca, magnate e prezzo. Il Tesoro è nel forziere (vault.js).
 import { bankImage, keeperFigure, signSVG } from '../personaggi/cast.js';
 import { MARKET, moodOf, timing } from '../personaggi/moods.js';
 import { KEEPERS, nameOf } from '../personaggi/roster.js';
@@ -6,7 +6,6 @@ import { KEEPERS, nameOf } from '../personaggi/roster.js';
 const esc = t => String(t).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 const LINE = 'stroke="#1c1712" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"';
 const MAX_POINTS = 14;
-const MAX_COINS = 24;
 
 // Andamento del prezzo visto da questo browser: un punto per giro e per ogni variazione.
 let track = { code: null, points: [] };
@@ -16,14 +15,6 @@ export function followPrice({ code, giro, market }) {
   const last = track.points.at(-1);
   if (last?.giro === giro && last.price === market.price) return;
   track.points = [...track.points, { giro, price: market.price }].slice(-MAX_POINTS);
-}
-
-function treasure(n) {
-  const shown = Math.min(n, MAX_COINS);
-  return Array.from({ length: shown }, (_, i) => {
-    const pile = Math.floor(i / 8);
-    return `<ellipse cx="${[266, 292, 240][pile]}" cy="${221 - (i % 8) * 6}" rx="13" ry="5" fill="#8fb573" stroke="#1c1712" stroke-width="1.6"/>`;
-  }).join('');
 }
 
 function chart(mood) {
@@ -45,7 +36,7 @@ const sweat = person => {
   return `<svg class="sweat" viewBox="0 0 320 312">${[[160 - half, top, -1, 0], [160 + half, top + 6, 1, .25], [160 - half - 4, top + 34, -1, .5], [160 + half + 4, top + 38, 1, .75]].map(drop).join('')}</svg>`;
 };
 
-// Le tasse che arrivano: monete che volano dal tavolo alla pila del Tesoro.
+// Le tasse che arrivano: monete che volano dal tavolo al banco.
 const income = `<svg class="income" viewBox="0 0 320 312">${[0, .3, .6, .9].map(wait => `<g class="tax" style="--wait:${wait}s"><circle cx="266" cy="212" r="13" fill="#8fb573" ${LINE}/><text x="266" y="218" text-anchor="middle" font-size="17" font-weight="900" font-family="Arial,sans-serif" fill="#17130f">7</text></g>`).join('')}</svg>`;
 
 // `preview` ('up', 'down', 'worried' o 'turn') mostra una situazione senza aspettare che succeda.
@@ -71,10 +62,10 @@ export function marketHTML(pub, preview) {
     ${krogyn ? signSVG() : ''}<div class="keeper live">${keeperFigure(keeper, !!boss)}</div>${worried ? sweat(person) : ''}${busy ? income : ''}
     <svg viewBox="0 0 320 312">
     <rect x="4" y="224" width="312" height="86" rx="2" fill="#fffdf6" ${LINE}/><rect x="4" y="224" width="312" height="9" fill="#17130f" ${LINE}/>
-    ${treasure(m.tesoro)}${chart(trendy)}
+    ${chart(trendy)}
     <text x="256" y="292" text-anchor="middle" class="quote-now ${trendy}">${m.price ?? '–'}<tspan class="arrow" dx="4">${arrow}</tspan></text></svg></div>
     <div class="market-text"><h3>${person ? `Il Mercato di ${esc(nameOf(keeper).split(' ').at(-1))}` : 'Il Mercato'}</h3>
       <p>Un 7 costa <b>${m.price ?? '–'}</b> <span class="muted">(${trend})</span></p>
-      ${worried ? `<p class="fear">${fear}</p>` : ''}<p>Tesoro: <b>${m.tesoro === 1 ? '1 moneta' : `${m.tesoro} monete`}</b></p>
+      ${worried ? `<p class="fear">${fear}</p>` : ''}
       ${boss ? `<p>Lo comanda <b>${esc(boss.name)}</b></p>` : ''}</div>`;
 }

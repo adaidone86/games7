@@ -327,3 +327,30 @@
 .seat.mood-cry .live .p-tears { display: inline; animation: lacrime .6s ease-in var(--since, 0s) infinite; }
 @keyframes singhiozza { 0%, 60%, 100% { transform: scaleY(.97); } 25% { transform: translateY(-2.5%) scaleY(1.02); } }
 }
+
+/* il Tesoriere dietro al forziere: respira, e apre, incassa o consegna */
+.treasurer g { transform-box: fill-box; transform-origin: 50% 100%; }
+.treasurer > g { transform-box: view-box; transform-origin: 0 0; }
+.treasurer .p-body { animation: respira 2.1s ease-in-out infinite alternate; }
+.treasurer .p-head { animation: tes-sguardo 9s ease-in-out infinite; }
+.treasurer .p-eyes { transform-origin: center; animation: palpebre 4.7s infinite; }
+.treasurer :is(.p-lift, .p-take, .p-give, .p-laugh) { opacity: 0; }
+:is(.stores, .gives) .p-lift { animation: tes-si 3.4s step-end; }
+:is(.stores, .gives) .p-rest-r { animation: tes-no 3.4s step-end; }
+.takes .p-take { animation: tes-si 1.8s step-end; }
+.takes .p-rest-l, .gives .p-rest-l { animation: tes-no 1.8s step-end; }
+.gives .p-rest-l { animation: tes-no-give 3.4s step-end; }
+.gives .p-give { animation: tes-give 3.4s step-end, tes-porge .9s ease-in-out 1.3s; }
+.gives .p-sack { animation: tes-sacco 3.4s step-end; }
+:is(.stores, .takes, .gives) .p-laugh { animation: tes-si 3s step-end; }
+:is(.stores, .takes) .p-brows { animation: tes-brama .4s ease-in-out 6 alternate; }
+.gives .p-brows { animation: tes-ahi 3.4s ease-in-out; }
+@keyframes tes-sguardo { 0%, 38%, 100% { transform: none; } 44%, 60% { transform: rotate(4deg) translateX(3px); } 68%, 84% { transform: rotate(-3deg); } }
+@keyframes tes-si { 0% { opacity: 1; } 95% { opacity: 0; } }
+@keyframes tes-no { 0% { opacity: 0; } 95% { opacity: 1; } }
+@keyframes tes-give { 0% { opacity: 0; } 34% { opacity: 1; } 92% { opacity: 0; } }
+@keyframes tes-no-give { 0% { opacity: 1; } 34% { opacity: 0; } 92% { opacity: 1; } }
+@keyframes tes-sacco { 0% { opacity: 1; } 62% { opacity: 0; } }
+@keyframes tes-porge { 50% { transform: translate(-8px, -12px); } }
+@keyframes tes-brama { to { transform: translateY(-7px); } }
+@keyframes tes-ahi { 20%, 80% { transform: translateY(-9px); } }

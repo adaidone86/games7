@@ -1,4 +1,5 @@
-// I mazzi al centro del tavolo: le carte Azione e le leggi del Mercato, ognuno con i suoi scarti.
+// I mazzi al centro del tavolo: le carte Azione e le leggi del Mercato, ognuno con i suoi scarti
+// verso il centro (sul telefono, dove sono in colonna, gli scarti stanno tutti a destra).
 // In mezzo stanno le carte giocate in questo turno.
 // L'altezza segue il numero vero di carte; toccando gli scarti si vede l'ultima carta in 3D.
 import { ACTION_CARDS, MARKET_CARDS } from '../motore/cards.js';
@@ -52,7 +53,7 @@ function groundHTML(pub, drawCard) {
 export function pilesHTML(pub, familyOf, drawCard) {
   return `<div class="pile-pair">${deck('action', pub.actionDeckCount, 'Azione')}${discard('action', pub.actionDiscard, familyOf)}</div>
     ${groundHTML(pub, drawCard)}
-    <div class="pile-pair">${deck('market', pub.market.deckCount, 'Mercato')}${discard('market', pub.market.discard, familyOf)}</div>`;
+    <div class="pile-pair">${discard('market', pub.market.discard, familyOf)}${deck('market', pub.market.deckCount, 'Mercato')}</div>`;
 }
 
 // Il dorso di una carta in volo, dal mazzo a chi pesca.

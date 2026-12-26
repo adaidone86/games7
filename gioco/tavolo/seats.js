@@ -45,6 +45,6 @@ export function seatsHTML(pub, uid) {
         ? `${sitting(pub, u)}${u === pub.superUid ? CROWN : ''}` : ''}</div>`;
   }).join('')}<div class="table-edge">${places.map(u => {
     const p = u && pub.players[u];
-    return `<b class="${sits(p, u) ? '' : p ? 'out empty' : 'empty'} ${u && pub.turn.uid === u ? 'turn' : ''}">${p ? esc(p.bot ? p.name.split(' ').at(-1) : p.name) : ''}</b>`;
+    return `<b class="${sits(p, u) ? '' : p ? 'out empty' : 'empty'} ${u && pub.turn.uid === u ? 'turn' : ''}" ${sits(p, u) ? `data-who="${esc(u)}"` : ''}>${p ? esc(p.bot ? p.name.split(' ').at(-1) : p.name) : ''}</b>`;
   }).join('')}</div>`;
 }

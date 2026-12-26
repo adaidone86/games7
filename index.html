@@ -6,45 +6,47 @@
   <title>SETTEH™</title>
   <meta name="description" content="SETTEH™, il gioco di carte per Capitalisti senza scrupoli. Live, da 2 a 7 giocatori.">
   <meta name="theme-color" content="#17130f">
-  <link rel="icon" type="image/svg+xml" href="./gioco/aspetto/icona.svg?v=0.0.14">
+  <link rel="icon" type="image/svg+xml" href="./gioco/aspetto/icona.svg?v=0.0.15">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..800&family=Londrina+Solid:wght@400;900&display=swap">
   <!-- Ogni file porta il numero di versione: a ogni versione nuova i browser riscaricano tutto. npm test controlla che siano allineati. -->
   <script type="importmap">
   { "imports": {
-    "./config.js": "./config.js?v=0.0.14",
-    "./gioco/admin/activity.js": "./gioco/admin/activity.js?v=0.0.14",
-    "./gioco/admin/testbench.js": "./gioco/admin/testbench.js?v=0.0.14",
-    "./gioco/bot/brain.js": "./gioco/bot/brain.js?v=0.0.14",
-    "./gioco/bot/characters.js": "./gioco/bot/characters.js?v=0.0.14",
-    "./gioco/bot/players.js": "./gioco/bot/players.js?v=0.0.14",
-    "./gioco/giocatore/cardview.js": "./gioco/giocatore/cardview.js?v=0.0.14",
-    "./gioco/giocatore/effects.js": "./gioco/giocatore/effects.js?v=0.0.14",
-    "./gioco/giocatore/holds.js": "./gioco/giocatore/holds.js?v=0.0.14",
-    "./gioco/carte/deck.js": "./gioco/carte/deck.js?v=0.0.14",
-    "./gioco/motore/cards.js": "./gioco/motore/cards.js?v=0.0.14",
-    "./gioco/motore/engine.js": "./gioco/motore/engine.js?v=0.0.14",
-    "./gioco/personaggi/cast.js": "./gioco/personaggi/cast.js?v=0.0.14",
-    "./gioco/personaggi/ink.js": "./gioco/personaggi/ink.js?v=0.0.14",
-    "./gioco/personaggi/moods.js": "./gioco/personaggi/moods.js?v=0.0.14",
-    "./gioco/personaggi/picker.js": "./gioco/personaggi/picker.js?v=0.0.14",
-    "./gioco/personaggi/roster.js": "./gioco/personaggi/roster.js?v=0.0.14",
-    "./gioco/rete/host.js": "./gioco/rete/host.js?v=0.0.14",
-    "./gioco/rete/net.js": "./gioco/rete/net.js?v=0.0.14",
-    "./gioco/rete/session.js": "./gioco/rete/session.js?v=0.0.14",
-    "./gioco/tavolo/piles.js": "./gioco/tavolo/piles.js?v=0.0.14",
-    "./gioco/tavolo/cheques.js": "./gioco/tavolo/cheques.js?v=0.0.14",
-    "./gioco/tavolo/loot.js": "./gioco/tavolo/loot.js?v=0.0.14",
-    "./gioco/tavolo/seats.js": "./gioco/tavolo/seats.js?v=0.0.14",
-    "./gioco/tavolo/tycoon.js": "./gioco/tavolo/tycoon.js?v=0.0.14"
+    "./config.js": "./config.js?v=0.0.15",
+    "./gioco/admin/activity.js": "./gioco/admin/activity.js?v=0.0.15",
+    "./gioco/admin/testbench.js": "./gioco/admin/testbench.js?v=0.0.15",
+    "./gioco/bot/brain.js": "./gioco/bot/brain.js?v=0.0.15",
+    "./gioco/bot/characters.js": "./gioco/bot/characters.js?v=0.0.15",
+    "./gioco/bot/players.js": "./gioco/bot/players.js?v=0.0.15",
+    "./gioco/giocatore/cardview.js": "./gioco/giocatore/cardview.js?v=0.0.15",
+    "./gioco/giocatore/effects.js": "./gioco/giocatore/effects.js?v=0.0.15",
+    "./gioco/giocatore/holds.js": "./gioco/giocatore/holds.js?v=0.0.15",
+    "./gioco/carte/deck.js": "./gioco/carte/deck.js?v=0.0.15",
+    "./gioco/motore/cards.js": "./gioco/motore/cards.js?v=0.0.15",
+    "./gioco/motore/engine.js": "./gioco/motore/engine.js?v=0.0.15",
+    "./gioco/personaggi/cast.js": "./gioco/personaggi/cast.js?v=0.0.15",
+    "./gioco/personaggi/ink.js": "./gioco/personaggi/ink.js?v=0.0.15",
+    "./gioco/personaggi/moods.js": "./gioco/personaggi/moods.js?v=0.0.15",
+    "./gioco/personaggi/picker.js": "./gioco/personaggi/picker.js?v=0.0.15",
+    "./gioco/personaggi/roster.js": "./gioco/personaggi/roster.js?v=0.0.15",
+    "./gioco/rete/host.js": "./gioco/rete/host.js?v=0.0.15",
+    "./gioco/rete/net.js": "./gioco/rete/net.js?v=0.0.15",
+    "./gioco/rete/session.js": "./gioco/rete/session.js?v=0.0.15",
+    "./gioco/tavolo/piles.js": "./gioco/tavolo/piles.js?v=0.0.15",
+    "./gioco/tavolo/cheques.js": "./gioco/tavolo/cheques.js?v=0.0.15",
+    "./gioco/tavolo/loot.js": "./gioco/tavolo/loot.js?v=0.0.15",
+    "./gioco/tavolo/seats.js": "./gioco/tavolo/seats.js?v=0.0.15",
+    "./gioco/personaggi/tesoriere.js": "./gioco/personaggi/tesoriere.js?v=0.0.15",
+    "./gioco/tavolo/tycoon.js": "./gioco/tavolo/tycoon.js?v=0.0.15",
+    "./gioco/tavolo/vault.js": "./gioco/tavolo/vault.js?v=0.0.15"
   } }
   </script>
-  <link rel="stylesheet" href="gioco/aspetto/style.css?v=0.0.14">
-  <link rel="stylesheet" href="gioco/personaggi/personaggi.css?v=0.0.14">
-  <link rel="stylesheet" href="gioco/aspetto/tavolo.css?v=0.0.14">
-  <link rel="stylesheet" href="gioco/aspetto/vignetta.css?v=0.0.14">
-  <link rel="stylesheet" href="gioco/aspetto/schermate.css?v=0.0.14">
+  <link rel="stylesheet" href="gioco/aspetto/style.css?v=0.0.15">
+  <link rel="stylesheet" href="gioco/personaggi/personaggi.css?v=0.0.15">
+  <link rel="stylesheet" href="gioco/aspetto/tavolo.css?v=0.0.15">
+  <link rel="stylesheet" href="gioco/aspetto/vignetta.css?v=0.0.15">
+  <link rel="stylesheet" href="gioco/aspetto/schermate.css?v=0.0.15">
   <script>try { document.documentElement.dataset.holds = localStorage.getItem('setteh.holds') || 'destra'; document.documentElement.dataset.cards = localStorage.getItem('setteh.cards') || 'gioco'; } catch {}</script>
 </head>
 <body>
@@ -211,7 +213,7 @@
         <section id="cardDetail" class="card-detail" hidden></section>
       </div>
       <aside class="col-log">
-        <section id="market" class="bank" aria-label="Il Mercato"></section>
+        <section id="market" class="bank" aria-label="Il Mercato"><div id="stand"></div><div id="vault" class="vault"></div></section>
         <div class="chronicle">
         <div class="section-head"><h3>Cronaca</h3><span id="statDecks" class="muted"></span></div>
         <div id="log" class="log"></div>
@@ -233,7 +235,7 @@
     <span>Conceived by <b>Giuseppe Daidone</b></span> ·
     <span>Created in December 2026</span> ·
     <span>AI Technologies</span> ·
-    <button type="button" class="version" data-act="notes" lang="it" title="Vedi le novità di questa versione">Version <span id="version">0.0.14</span></button>
+    <button type="button" class="version" data-act="notes" lang="it" title="Vedi le novità di questa versione">Version <span id="version">0.0.15</span></button>
   </footer>
 
   <div id="modal" class="overlay" hidden>
@@ -264,13 +266,13 @@
     <p>Se non puoi pagare un debito vendi i tuoi Setteh™ al Mercato a metà prezzo, arrotondata per eccesso, e poi, se serve, i Setteh™+ al prezzo di mercato. Se non basta, vai in bancarotta.</p>
     <p><b>Capro Espiatorio:</b> se le monete non bastano e hai questa carta davanti, decidi tu. Se la usi perdi tutti i Setteh™ (i Setteh™+ restano), il debito che manca si azzera e ricevi 4 monete. Se non la usi vendi per pagare. In entrambi i casi la carta si scarta.</p>
     <p>Il Setteh™+ si vende al doppio del prezzo di mercato e gli effetti che non lo citano non lo toccano. Conta come un Setteh™ solo per le tasse e per la vittoria.</p>
-    <p>Le carte ⚡ nel tuo turno costano un'azione, come le altre. Fuori dal tuo turno puoi giocarne <b>una sola per giro</b>: per la prossima aspetti il giro nuovo. Dopo averne giocata una peschi una carta.</p>
+    <p>Le carte ⚡ nel tuo turno costano un'azione, come le altre: puoi usare più Bustarelle anche sullo stesso dado. Fuori dal tuo turno puoi giocarne <b>una sola per giro</b>: per la prossima aspetti il giro nuovo. Dopo averne giocata una peschi una carta.</p>
     <p>La legge in vigore, cioè la Carta Mercato scoperta, vale per tutti finché non ne arriva un'altra.</p>
   </template>
 
   <div id="stage" aria-hidden="true"></div>
   <div id="toast" class="toast" role="status" hidden></div>
   <div id="loading" class="loading" hidden>Attendi…</div>
-  <script type="module" src="gioco/app.js?v=0.0.14"></script>
+  <script type="module" src="gioco/app.js?v=0.0.15"></script>
 </body>
 </html>

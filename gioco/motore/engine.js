@@ -1348,8 +1348,6 @@ function playReaction(s, uid, id, k, params) {
     s.dice.value = before + delta;
     s.dice.mods.push({ uid, delta });
     log(s, `💸 ${name(s, uid)} gioca una Bustarella: il dado passa da ${before} a ${s.dice.value}.`);
-    // Risposta a catena: chi aveva passato può ripensarci, ma ognuno ne gioca una sola per tiro.
-    w.passed = [...new Set(s.dice.mods.map(m => m.uid))];
     w.deadline = CTX.now() + REACTION_MS;
   } else if (k === 'merce') {
     const f = w.flipper;
@@ -1358,6 +1356,9 @@ function playReaction(s, uid, id, k, params) {
     else if (alive(s, f)) pay(s, f, 2, uid, 'Merce che scotta');
   }
   drawAction(s, uid, 1); // le carte ⚡ fanno pescare
+  // Risposta a catena: chi aveva passato può ripensarci. Chi è di turno ne gioca finché ha carte e azioni;
+  // gli altri una sola, perché fuori turno se ne usa una per giro (canSpendCard).
+  if (k === 'bustarella') w.passed = w.eligible.filter(u => !canSpendCard(s, u) || !reactionCards(s, u, w.kind).length);
 }
 
 // ---------------------------------------------------------------- API

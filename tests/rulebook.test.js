@@ -197,7 +197,7 @@ test('Capro Espiatorio: se gli altri falliscono si aspetta la scelta; scaduto il
   assert.deepEqual([b.s.status, b.s.winner, P(b).T1.coins], ['finished', 'T1', 4]);
 });
 
-test('Bustarella: tra 1 e 7, fa pescare, si risponde a catena una volta a testa', async () => {
+test('Bustarella: tra 1 e 7, fa pescare, si risponde a catena', async () => {
   let b = table({}, { die: 7 });
   b.change(s => b.give(s, 'T1', 'bustarella'));
   await b.send('borsa', { bet: 1 });
@@ -217,6 +217,22 @@ test('Bustarella: tra 1 e 7, fa pescare, si risponde a catena una volta a testa'
   b.uid = 'T2'; await b.send('play', { card: other, delta: -1 }); // aveva passato, ora risponde
   assert.equal(b.s.dice.value, 6);
   assert.equal(b.s.pending, null);
+});
+
+test('Bustarella: chi è di turno ne gioca più di una sullo stesso dado, finché ha azioni', async () => {
+  const b = table({}, { die: 4 });
+  b.change(s => ['T1', 'T1', 'T1', 'T2', 'T2', 'T3'].forEach(u => b.give(s, u, 'bustarella')));
+  const play = (uid, delta) => { b.uid = uid; return b.send('play', { card: b.priv.hand.find(c => c.key === 'bustarella').id, delta }); };
+  b.uid = 'T1'; await b.send('borsa', { bet: 1 });
+  await play('T2', -1);
+  await play('T1', 1);
+  await assert.rejects(play('T2', -1)); // fuori turno: una per giro
+  await play('T3', -1);
+  assert.deepEqual(b.waitingFor(), ['T1']);
+  await play('T1', 1);
+  assert.equal(b.s.dice.value, 4);
+  assert.equal(b.s.turn.uid, 'T2'); // azioni finite: il turno è passato
+  assert.notEqual(b.s.pending?.type, 'window'); // ha ancora una Bustarella, ma non ha più azioni
 });
 
 test('Lobbying: costa 2 e non si scarta', async () => {

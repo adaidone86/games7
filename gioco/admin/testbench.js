@@ -202,6 +202,7 @@ export class TestBench {
       if (field === 'plus') p.plus = Math.min(between(0, 99), p.setteh);
       if (field === 'price') s.market.basePrice = between(1, 7);
       if (field === 'giro') s.giro = between(1, 99);
+      if (field === 'tesoro') s.market.tesoro = between(0, 99);
     });
   }
 
@@ -235,11 +236,12 @@ export const ANIMATIONS = {
   dice: 'Dado', diceRival: 'Dado di un rivale', mine: 'Carta giocata da te', rival: 'Carta di un rivale', news: 'Nuova legge', turn: 'Tocca a te', giro7: 'Annuncio turno 7', giro14: 'Annuncio turno 14', cheque: 'Azione usata', chequesLost: 'Azioni perse',
   deal: 'Carte pescate', drawn: 'Un rivale pesca', discard: 'Carta scartata', shuffle: 'Mazzo rimescolato', coinsUp: 'Monete +3', coinsDown: 'Monete −2', settehUp: 'Un 7 in più', settehDown: 'Un 7 in meno',
   price: 'Prezzo che cambia', bankrupt: 'Bancarotta', win: 'Vittoria',
-  marketUp: 'Mercato felice', marketDown: 'Mercato triste', marketWorried: 'Mercato che trema', marketTurn: 'Turno del Mercato', marketBankrupt: 'Bancarotta di un capitalista',
+  marketUp: 'Mercato felice', marketDown: 'Mercato triste', marketWorried: 'Mercato che trema', marketTurn: 'Turno del Mercato', marketBankrupt: 'Bancarotta di un capitalista', 
+  vaultTake: 'Riceve una moneta', vaultFill: 'Incassa nel forziere', vaultEmpty: 'Consegna il Tesoro', vaultFull: 'Forziere colmo',
   castIdle: 'In attesa', castTurn: 'Di turno', castJoy: 'Esulta', castAnger: 'Si arrabbia', castRuin: 'Fallisce', castWin: 'Festeggia',
 };
 const fxButton = ([id, text]) => `<button class="btn small" data-act="bench" data-cmd="fx" data-fx="${id}">${text}</button>`;
-const groupOf = id => (id.startsWith('cast') ? 'cast' : id.startsWith('market') || ['price', 'news'].includes(id) ? 'market' : 'player');
+const groupOf = id => (id.startsWith('cast') ? 'cast' : id.startsWith('vault') ? 'vault' : id.startsWith('market') || ['price', 'news'].includes(id) ? 'market' : 'player');
 const fxButtons = group => `<div class="row">${Object.entries(ANIMATIONS).filter(([id]) => groupOf(id) === group).map(fxButton).join('')}</div>`;
 
 export function benchHTML() {
@@ -256,7 +258,7 @@ export function benchHTML() {
     <p class="bench-hint" data-slot="hint" role="status"></p>
     <details><summary>Modifica il tavolo</summary>
       <div class="bench-row">${number('coins', 'Monete', 0, 999)}${number('setteh', 'Setteh™', 0, 99)}${number('plus', 'di cui Setteh™+', 0, 99)}
-        ${number('price', 'Prezzo base', 1, 7)}${number('giro', 'Giro', 1, 99)}
+        ${number('price', 'Prezzo base', 1, 7)}${number('giro', 'Giro', 1, 99)}${number('tesoro', 'Tesoro', 0, 99)}
         <label class="field"><span>Dado</span><select data-bench="die"><option value="0">A caso</option>${[1, 2, 3, 4, 5, 6, 7].map(n => `<option value="${n}">Sempre ${n}</option>`).join('')}</select></label></div>
       <p class="muted">Monete e Setteh™ sono del giocatore scelto in “Giochi come”.</p>
     </details>
@@ -266,6 +268,8 @@ export function benchHTML() {
       <details class="group"><summary>Mercato</summary>
       <label class="field"><span>Chi fa il Mercato</span><select data-bench="keeper">${KEEPERS.map(k => `<option value="${k}">${k === KEEPERS[0] ? 'La moneta' : nameOf(k)}</option>`).join('')}</select></label>
       ${fxButtons('market')}</details>
+      <details class="group"><summary>Tesoriere MasSETTEonico</summary>
+      ${fxButtons('vault')}</details>
       <details class="group"><summary>Personaggi</summary>
       <label class="field"><span>Personaggio</span><select data-bench="cast">${Object.entries(ROSTER).map(([id, c]) => `<option value="${id}">${c.m} e ${c.f}</option>`).join('')}<option value="vip">Magnate Sponge e Commendator Krogyn</option></select></label>
       ${fxButtons('cast')}</details>
@@ -283,7 +287,7 @@ export function paintBench(el, bench, esc) {
   const slot = el.querySelector('[data-slot="players"]');
   if (slot.dataset.html !== players) { slot.dataset.html = players; slot.innerHTML = players; }
   const p = s.players[uid];
-  const values = { coins: p.coins, setteh: p.setteh, plus: p.plus, price: s.market.basePrice, giro: s.giro, die: bench.die, keeper: s.market.keeper };
+  const values = { coins: p.coins, setteh: p.setteh, plus: p.plus, price: s.market.basePrice, giro: s.giro, tesoro: s.market.tesoro, die: bench.die, keeper: s.market.keeper };
   for (const [field, value] of Object.entries(values)) {
     const input = el.querySelector(`[data-bench="${field}"]`);
     if (input !== document.activeElement) input.value = value;
