@@ -71,14 +71,15 @@ export class Brain {
     const moves = [{ type: 'pass', score: .2 }];
     const add = (score, type, params = {}) => moves.push({ type, params, score });
     const canBuy = !me.front.querela;
-    const canSell = !me.front.denuncia && law !== 'crisi';
+    const canSellPlus = !me.front.denuncia;
+    const canSell = canSellPlus && law !== 'crisi';
 
     if (canBuy && me.coins >= price) add(this.after(me.coins - price, me.setteh + 1), 'buy');
     if (canSell && plain(me) > 0) {
       const gain = law === 'opi' && !this.pub.turn.opiUsed ? 5 : price;
       add(this.after(me.coins + gain, me.setteh - 1) + (me.setteh < 6 ? c.lucro * Math.max(0, gain - 4) * 1.6 : 0), 'sell');
     }
-    if (canSell && me.plus > 0 && law !== 'congelamento')
+    if (canSellPlus && me.plus > 0 && law !== 'congelamento')
       add(this.after(me.coins + price * 2, me.setteh - 1) + (me.setteh < 6 ? c.lucro * Math.max(0, price - 2) : 0), 'sell', { plus: true });
     this.borsa(add);
     this.deals(add, canBuy, canSell);

@@ -554,3 +554,17 @@ test('Difesa Legale e Prezzo: ognuno legge il messaggio dalla sua parte', async 
   assert.equal(b.pub.outcomes.findLast(o => o.facts.kind === 'prezzo').facts.n, b.pub.market.price);
   assert.equal(b.pub.market.price, 5);
 });
+
+test('Crisi del Setteh™: ferma i Setteh™ normali, non i Setteh™+', async () => {
+  const b = table({ T1: { coins: 5, setteh: 3, plus: 2 }, T2: { coins: 20 } }, { law: 'crisi' });
+  b.change(s => { s.market.basePrice = 3; });
+  await assert.rejects(async () => b.send('sell'), /solo i Setteh™\+/);
+  await assert.rejects(async () => b.send('trade', { target: 'T2', dir: 'sell', price: 4 }), /solo i Setteh™\+/);
+  assert.equal(b.s.turn.actionsLeft, 3);
+  await b.send('sell', { plus: true });
+  assert.deepEqual(own(b), [11, 2, 1]);
+  await b.send('trade', { target: 'T2', dir: 'sell', price: 4, plus: true });
+  b.uid = 'T2';
+  await b.send('respond', { accept: true });
+  assert.deepEqual(own(b), [15, 1, 0]);
+});

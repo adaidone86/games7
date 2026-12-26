@@ -25,7 +25,7 @@ const HINTS = {
   massetteria: 'È davanti a te. Premi Prossimo giro: versi 1 moneta sulla carta invece di pagare le tasse.',
   moda: 'Il prezzo in alto è aumentato di 1.',
   sopravvalutato: 'Il prezzo in alto è diminuito di 1.',
-  crisi: 'Prova a vendere un Setteh™: non si può.',
+  crisi: 'Prova a vendere un Setteh™: non si può. Un Setteh™+ invece sì.',
   alternativo: 'Premi Prossimo giro: con le tasse si pagano 2 monete in più.',
   etico: 'Scarta una carta dalla mano: guadagni 1 moneta in più.',
   futuro: 'Prova a comprare dal Mercato: devi prima fare un\'offerta al Rivale 1. Poi gioca come lui per rispondere.',

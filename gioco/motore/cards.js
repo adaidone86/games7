@@ -57,7 +57,7 @@ const MARKET_CARDS = [
   { key: 'massetteria', name: 'Membro della MasSETTEria', copies: 6,
     text: 'Si attiva davanti al Capitalista che l\'ha girata. Per 5 riscossioni versa 1 moneta sulla carta invece di pagare le tasse; poi le monete vanno nel Tesoro MasSETTEonico.' },
   { key: 'moda', name: 'Il 7 è di moda', copies: 1, text: 'Prezzo di mercato +1.' },
-  { key: 'crisi', name: 'Crisi del Setteh™', copies: 1, text: 'Il Capitalista di turno non può vendere i propri Setteh™.' },
+  { key: 'crisi', name: 'Crisi del Setteh™', copies: 1, text: 'Il Capitalista di turno non può vendere i propri Setteh™. I Setteh™+ invece sì.' },
   { key: 'alternativo', name: 'Scoperto il 7 alternativo (8)', copies: 1, text: 'Oltre alle tasse, ogni Capitalista paga 2 monete extra.' },
   { key: 'etico', name: 'Il 7 è Etico', copies: 1, text: 'Il Capitalista di turno con almeno 1 Setteh™ guadagna 1 moneta extra ogni volta che scarta una carta.' },
   { key: 'monopolio', name: 'Monopolio Temporaneo', copies: 1, text: 'A fine turno, il Capitalista di turno con almeno 3 Setteh™ riceve 1 moneta da ogni avversario.' },

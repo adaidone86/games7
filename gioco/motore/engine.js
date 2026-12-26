@@ -1015,7 +1015,7 @@ const COMMANDS = {
     check(!futureObligation(s, uid), 'Il 7 è il Futuro: devi prima tentare l\'acquisto dal Capitalista alla tua sinistra.');
     const p = s.players[uid];
     check(!p.front.denuncia, 'Hai una Denuncia: non puoi vendere in questo turno.');
-    check(activeMarket(s) !== 'crisi', 'Crisi del Setteh™: non puoi vendere nel tuo turno.');
+    check(plus || activeMarket(s) !== 'crisi', 'Crisi del Setteh™: nel tuo turno puoi vendere solo i Setteh™+.');
     if (plus) check(p.plus > 0 && !frozen(s), 'Nessun Setteh™+ vendibile.');
     else check(plain(p) > 0, 'Nessun Setteh™ da vendere.');
     useAction(s);
@@ -1045,7 +1045,7 @@ const COMMANDS = {
       check(a !== 'statale', 'Setteh™ Statale: si compra solo dal Mercato.');
     } else {
       check(!p.front.denuncia, 'Hai una Denuncia: non puoi vendere in questo turno.');
-      check(a !== 'crisi', 'Crisi del Setteh™: non puoi vendere nel tuo turno.');
+      check(plus || a !== 'crisi', 'Crisi del Setteh™: nel tuo turno puoi vendere solo i Setteh™+.');
       const have = plus ? (frozen(s) ? 0 : p.plus) : plain(p);
       check(have > 0, 'Non hai abbastanza Setteh™.');
     }

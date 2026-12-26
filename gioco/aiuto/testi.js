@@ -66,7 +66,7 @@ export function suggest(c) {
   const price = pub.market.price, due = taxesDue(c);
   const law = pub.market.active;
   const canBuy = !p.front.querela && p.coins >= price;
-  const canSell = !p.front.denuncia && law !== 'crisi' && p.setteh > 0;
+  const canSell = !p.front.denuncia && (law === 'crisi' ? p.plus : p.setteh) > 0;
   if (p.setteh === 7) return `${left} Hai <b>7 Setteh™</b>: se ne hai ancora 7 all'inizio del prossimo turno vinci. Tieni ${mon(due)} per le tasse e passa.`;
   if (p.coins === 77) return `${left} Hai <b>77 monete</b>: se le hai ancora all'inizio del prossimo turno vinci.`;
   if (p.setteh === 6 && canBuy) return `${left} Ti manca un 7: <b>compralo ora</b>, e se ne hai ancora 7 al prossimo turno vinci.`;
@@ -96,7 +96,7 @@ const playerText = (c, u) => {
 
 const off = (el, why) => (el.disabled ? ` <b>Ora non si può:</b> ${why}` : '');
 const buyWhy = c => (me(c).front.querela ? 'hai una Querela.' : me(c).coins < c.pub.market.price ? `servono ${mon(c.pub.market.price)}.` : c.pub.market.active === 'statale' ? 'con Setteh™ Statale si compra solo dal Mercato.' : 'non ci sono le condizioni.');
-const sellWhy = c => (me(c).front.denuncia ? 'hai una Denuncia.' : c.pub.market.active === 'crisi' ? 'c\'è la Crisi del Setteh™.' : 'non hai Setteh™ da vendere.');
+const sellWhy = c => (me(c).front.denuncia ? 'hai una Denuncia.' : c.pub.market.active === 'crisi' ? 'con la Crisi del Setteh™ si vendono solo i Setteh™+.' : 'non hai Setteh™ da vendere.');
 
 // Ogni riga: cosa si indica, titolo e spiegazione. Vale la prima che corrisponde, dalla più precisa alla più generica.
 export const TOPICS = [

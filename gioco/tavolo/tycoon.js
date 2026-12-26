@@ -45,7 +45,7 @@ export function marketHTML(pub, preview) {
   const [before, now] = preview ? { up: [m.price - 2, m.price], down: [m.price + 2, m.price] }[preview] ?? [] : track.points.slice(-2).map(p => p.price);
   const trendy = now === undefined || now === before ? 'flat' : now > before ? 'up' : 'down';
   const worried = preview ? preview === 'worried' : m.crackNext || m.active === 'crisi';
-  const fear = m.crackNext ? 'Trema: al prossimo giro il prezzo crolla a 1' : m.active === 'crisi' ? 'Trema: nel proprio turno non si vende' : 'Trema: aria di crollo';
+  const fear = m.crackNext ? 'Trema: al prossimo giro il prezzo crolla a 1' : m.active === 'crisi' ? 'Trema: nel proprio turno non si vendono Setteh™' : 'Trema: aria di crollo';
   const boss = pub.superUid && pub.players[pub.superUid];
   const keeper = m.keeper ?? KEEPERS[0];
   const person = keeper !== KEEPERS[0];

@@ -2,7 +2,7 @@
 // Nasce dal banco di prova, quindi non scrive nulla nel database. I passi sono in steps.js.
 import * as E from '../motore/engine.js';
 import { TestBench } from '../admin/testbench.js';
-import { STEPS } from './steps.js';
+import { stepsFor } from './steps.js';
 
 const { tools } = E;
 const ME = 'T1';
@@ -52,7 +52,7 @@ export class Tutorial extends TestBench {
   begin(seven) {
     this.seven = seven;
     this.die = 0;
-    this.steps = STEPS.filter(p => p.seven === undefined || p.seven === seven);
+    this.steps = stepsFor(seven);
     this.saved = [];
     this.reset();
     this.go(0);

@@ -290,6 +290,7 @@ function renderCoach() {
   const on = session instanceof Tutorial;
   $('coach').hidden = !on;
   $('game').classList.toggle('tutoring', on);
+  $('game').classList.toggle('tutor-end', on && !!session.step?.end); // l'ultimo passo mostra il pulsante Aiuto
   if (!on) { $('coachRing').hidden = true; return; }
   patch($('coach'), `${session.seven}/${session.at}/${session.isDone}/${!!session.s.pending}`, () => coachHTML(session));
   // I riquadri del tavolo prendono posto dopo il disegno.
@@ -824,7 +825,7 @@ function tradeForm(p, dir) {
   return `<div class="subform">
     ${aimSlot('Con')}${direction}
     <label>Prezzo <input type="number" id="tradePrice" min="0" value="${pub.market.price}"></label>
-    ${p.plus || dir === 'buy' ? '<label><input type="checkbox" id="tradePlus"> Setteh™+</label>' : ''}
+    ${p.plus || dir === 'buy' ? `<label><input type="checkbox" id="tradePlus" ${a === 'crisi' && dir === 'sell' ? 'checked disabled' : ''}> Setteh™+</label>` : ''}
     <button class="btn primary" data-act="trade" data-needs="target" disabled>Invia proposta</button></div>
     ${a === 'statale' && !dir ? '<div class="muted">Setteh™ Statale: puoi solo vendere agli altri Capitalisti.</div>' : ''}
     ${a === 'essenziale' && dir !== 'sell' ? '<div class="muted">Bene essenziale: se compri, l\'altro non può rifiutare e il prezzo lo decide il dado.</div>' : ''}`;
@@ -857,14 +858,15 @@ function renderGrab() {
       ${formButton('borsa', 'Gioca in Borsa', p.coins < 1)}</div>
       ${why ? `<div class="muted">${why}</div>` : ''}${ui.form === 'tradeBuy' ? tradeForm(p, 'buy') : ui.form === 'borsa' ? borsaForm(p) : ''}`);
   }
-  const blocked = p.front.denuncia || a === 'crisi';
+  const blocked = p.front.denuncia;
+  const crisi = a === 'crisi'; // ferma i Setteh™ normali, non i Setteh™+
   const sellPrice = a === 'opi' && !t.opiUsed ? 5 : price;
-  const why = p.front.denuncia ? 'Hai una Denuncia: in questo turno non puoi vendere.' : a === 'crisi' ? 'Crisi del Setteh™: nel tuo turno non puoi vendere.' : !p.setteh ? 'Non hai Setteh™ da vendere.'
+  const why = p.front.denuncia ? 'Hai una Denuncia: in questo turno non puoi vendere.' : a === 'crisi' ? 'Crisi del Setteh™: nel tuo turno puoi vendere solo i Setteh™+.' : !p.setteh ? 'Non hai Setteh™ da vendere.'
     : a === 'opi' ? (t.opiUsed ? 'OPI del 7: il primo l\'hai già venduto, ora vale il prezzo di mercato.' : 'OPI del 7: il primo che vendi al Mercato vale 5 monete.') : '';
   return panel(`<div class="action-grid">
-    ${button('data-act="sell"', `Vendi un 7 al Mercato (${sellPrice})`, blocked || p.setteh - p.plus < 1)}
+    ${button('data-act="sell"', `Vendi un 7 al Mercato (${sellPrice})`, blocked || crisi || p.setteh - p.plus < 1)}
     ${p.plus ? button('data-act="sellPlus"', `Vendi un Setteh™+ (${price * 2})`, blocked || a === 'congelamento') : ''}
-    ${formButton('tradeSell', 'Vendi a un Capitalista', blocked || !p.setteh || !others.length)}</div>
+    ${formButton('tradeSell', 'Vendi a un Capitalista', blocked || !(crisi ? p.plus : p.setteh) || !others.length)}</div>
     ${why ? `<div class="muted">${why}</div>` : ''}${ui.form === 'tradeSell' ? tradeForm(p, 'sell') : ''}`);
 }
 

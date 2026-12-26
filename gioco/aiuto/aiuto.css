@@ -1,9 +1,9 @@
 /* L'Aiuto: il suggerimento del momento, la spiegazione di ciò che si indica e il bordo di ciò che si può usare. */
 .help-toggle[aria-pressed="true"].btn.btn { background: var(--sun) !important; color: var(--ink) !important; }
-.tutoring .help-toggle { display: none; }
+.tutoring:not(.tutor-end) .help-toggle { display: none; }
 @media (min-width: 1200px) and (min-height: 560px) {
-  #game:not(.tutoring) .ticker .help-toggle { margin-left: auto; }
-  #game:not(.tutoring) .ticker .help-toggle ~ .btn { margin-left: 0; }
+  #game:is(:not(.tutoring), .tutor-end) .ticker .help-toggle { margin-left: auto; }
+  #game:is(:not(.tutoring), .tutor-end) .ticker .help-toggle ~ .btn { margin-left: 0; }
 }
 .help-tip { position: fixed; z-index: 34; width: max-content; max-width: min(330px, calc(100vw - 16px)); padding: 9px 13px; background: var(--ink); color: #fffdf6; border: 2px solid var(--sun); border-radius: var(--wobble); font-size: .9375rem; line-height: 1.35; pointer-events: none; }
 .help-tip > b { display: block; font: 400 1.25rem/1.1 var(--display); color: var(--sun); }

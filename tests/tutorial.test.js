@@ -56,10 +56,11 @@ for (const seven of [false, true]) {
   });
   test(`percorso ${name}: si salta anche una mossa lasciata a metà`, async () => {
     const t = open(seven);
-    while (t.step.title !== 'Gioca in Borsa') t.go(t.at + 1);
-    await t.send('borsa', { bet: 2 });
+    while (t.step.title !== (seven ? 'Fai tu il Mercato: Manipolazione' : 'Gioca in Borsa')) t.go(t.at + 1);
+    await (seven ? t.send('manipulate') : t.send('borsa', { bet: 2 }));
+    assert.ok(t.s.pending);
     t.go(t.at + 1);
     assert.equal(t.s.pending, null);
-    assert.ok(card(t, 'querela'));
+    if (!seven) assert.ok(card(t, 'querela'));
   });
 }
