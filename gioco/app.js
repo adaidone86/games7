@@ -4,6 +4,7 @@ import { createGame } from './rete/host.js';
 import { Session } from './rete/session.js';
 import { ACTION_CARDS, MARKET_CARDS } from './motore/cards.js';
 import * as effects from './giocatore/effects.js';
+import { sayOutcome } from './giocatore/esiti.js';
 import { showCard } from './giocatore/cardview.js';
 import { demoCheques, resetCheques, updateCheques } from './tavolo/cheques.js';
 import { logEntry } from './admin/activity.js';
@@ -19,6 +20,7 @@ import * as moods from './personaggi/moods.js';
 import { FIGURES, figureOf, nameOf } from './personaggi/roster.js';
 import { characterOf } from './bot/characters.js';
 import { myFigure, setFigure, pickerHTML, unlockReserved } from './personaggi/picker.js';
+import { Tutorial, coachHTML, placeCoach } from './tutorial/tutorial.js';
 import { ANIMATIONS, TestBench, benchHTML, paintBench } from './admin/testbench.js';
 
 // ------------------------------------------------------------------ stato
@@ -114,7 +116,7 @@ async function enter(code, { join = false } = {}) {
 
 function leaveLocal(msg) {
   resetCheques();
-  if (session instanceof TestBench) adminOpen = true; // il test si apre da lì
+  if (isBench()) adminOpen = true; // il test si apre da lì
   session?.close();
   session = pub = priv = stage = marketShow = vaultShow = null;
   uid = net.uid; // nel banco di prova si gioca come altri
@@ -264,11 +266,40 @@ function renderLobby() {
 
 // ------------------------------------------------------------------ banco di prova
 
+const narrow = () => matchMedia('(max-width: 1199px), (max-height: 559px)').matches;
+
+const isBench = () => session instanceof TestBench && !(session instanceof Tutorial);
+
+// Il tutorial, per tutti: lo stesso tavolo, con un riquadro che spiega un passo alla volta.
+function openTutorial() {
+  if (session) return;
+  session = new Tutorial(net.name, { figure: myFigure(), now: net.now, onChange: showBench });
+  showBench();
+}
+const tutorStep = move => {
+  if (!(session instanceof Tutorial)) return;
+  Object.assign(ui, { form: null, grab: null, selected: null, target: null, manipPick: null });
+  move(session);
+  showBench();
+};
+function renderCoach() {
+  const on = session instanceof Tutorial;
+  $('coach').hidden = !on;
+  $('game').classList.toggle('tutoring', on);
+  if (!on) { $('coachRing').hidden = true; return; }
+  patch($('coach'), `${session.seven}/${session.at}/${session.isDone}/${!!session.s.pending}`, () => coachHTML(session));
+  // I riquadri del tavolo prendono posto dopo il disegno.
+  placeCoach($('coach'), $('coachRing'), session);
+  requestAnimationFrame(() => session instanceof Tutorial && placeCoach($('coach'), $('coachRing'), session));
+}
+addEventListener('resize', () => session instanceof Tutorial && renderCoach());
+
 function openBench() {
   if (!isAdmin || session) return;
   adminOpen = false;
   session = new TestBench(net.name, { figure: myFigure(), now: net.now, onChange: showBench });
   $('benchPanel').innerHTML = benchHTML();
+  $('game').classList.toggle('bench-open', !narrow());
   showBench();
 }
 
@@ -354,7 +385,7 @@ function benchCommand(cmd, el) {
   if (cmd !== 'fxAll') fxRun++;
   if (cmd.startsWith('fx')) { // non si aspettano: durante le animazioni i pulsanti restano attivi
     if (cmd === 'fxStop') { stage = marketShow = vaultShow = null; effects.reset(); return showBench(); }
-    $('game').classList.remove('bench-open'); // sul telefono coprirebbe l'animazione
+    if (narrow()) $('game').classList.remove('bench-open'); // sul telefono coprirebbe l'animazione
     if (cmd === 'fx') effects.stop(); // l'ultima premuta parte subito
     const show = cmd === 'fx' ? playFx(el.dataset.fx, card) : playAllFx(card);
     show.catch(e => toast(e.message));
@@ -537,7 +568,7 @@ async function openAccount() {
 }
 
 function renderGame() {
-  const bench = session instanceof TestBench;
+  const bench = isBench();
   $('benchPanel').hidden = !bench;
   $('game').classList.toggle('testing', bench);
   if (bench) paintBench($('benchPanel'), session, esc);
@@ -590,6 +621,7 @@ function renderGame() {
     back: backHTML,
     news: () => lawHTML(pub.market.active),
   });
+  renderCoach();
 }
 
 // La legge in vigore, sopra gli avversari: il nome apre la carta in 3D.
@@ -637,7 +669,7 @@ function countdown(deadline, total) {
 
 // Nel test chi prova gioca per tutti: se tocca a un altro, un pulsante porta da lui.
 function answerAs() {
-  if (!(session instanceof TestBench) || !pub.pending) return '';
+  if (!isBench() || !pub.pending) return '';
   const waiting = session.waitingFor();
   if (waiting.includes(uid)) return '';
   return `<div class="row answer-as">${waiting.map(u => `<button class="btn primary" data-act="bench" data-cmd="as" data-uid="${u}">${pub.pending.type === 'draw' ? 'Pesca' : 'Rispondi'} come ${esc(pname(u))}</button>`).join('')}</div>`;
@@ -649,7 +681,7 @@ function renderPending() {
   if (pd.type === 'window') {
     const react = priv?.react || [];
     const head = pd.kind === 'dice'
-      ? `${esc(pub.dice?.purpose)}: <b>${pub.dice?.value}</b>${pub.dice && pub.dice.value !== pub.dice.rolled ? ` <span class="muted">(tirato ${pub.dice.rolled})</span>` : ''}`
+      ? `${esc(pub.dice?.purpose)}: <b>${pub.dice?.value}</b>${pub.dice && pub.dice.value !== pub.dice.rolled ? ` <span class="muted">(tirato ${pub.dice.rolled})</span>` : ''}${pd.outcome ? `<div class="so-far">Per ora: ${esc(sayOutcome(pd.outcome, uid, pname).text)}</div>` : ''}`
       : `${esc(pname(pd.flipper))} ha girato una Carta Mercato`;
     let body;
     if (react.length && pd.kind === 'dice') body = `<div class="row">
@@ -1094,6 +1126,12 @@ const HANDLERS = {
   addBot: () => guarded(() => session.send('addBot', { figure: $('botSelect').value || undefined })),
   kick: el => guarded(async () => session.host?.remove(el.dataset.uid)),
   admin: () => { adminOpen = true; },
+  tutorial: () => openTutorial(),
+  tutorBegin: el => tutorStep(t => t.begin(!!el.dataset.seven)),
+  tutorNext: () => tutorStep(t => t.go(t.at + 1)),
+  tutorBack: () => tutorStep(t => t.go(t.at - 1)),
+  tutorEnd: () => leaveLocal(),
+  tutorSolo: () => { leaveLocal(); return create(3); },
   gallery: () => { gallery = 'action'; },
   galleryTab: el => { gallery = el.dataset.tab; },
   closeGallery: () => { gallery = null; },
@@ -1115,10 +1153,12 @@ const HANDLERS = {
   viewCard: el => showCard(el.dataset.kind === 'market' ? lawHTML(el.dataset.key) : cardHTML('action', el.dataset.key), el.dataset.name || el.textContent, el),
   // sugli schermi piccoli si apre un pannello alla volta
   // Dove c'è posto la Cronaca è già aperta e il tasto la chiude; altrimenti si apre sopra il tavolo.
+  // Nel Test vale anche per il Banco di prova: Cronaca e Test stanno nello stesso posto, uno alla volta.
   toggleLog: () => {
-    const narrow = matchMedia('(max-width: 1199px), (max-height: 559px)').matches;
-    if (narrow) $('game').classList.remove('bench-open');
-    $('game').classList.toggle(narrow ? 'open' : 'log-closed');
+    const game = $('game').classList;
+    if (narrow()) game.toggle('open');
+    else game.toggle('log-closed', !game.contains('bench-open') && !game.contains('log-closed'));
+    game.remove('bench-open');
     $('log').scrollTop = $('log').scrollHeight;
   },
   toggleBench: () => { $('game').classList.remove('open'); $('game').classList.toggle('bench-open'); },

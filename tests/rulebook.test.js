@@ -500,3 +500,57 @@ test('i numeri accanto ai Capitalisti sono quelli che il dado sceglie davvero', 
     if (chosen !== 'T1') assert.equal(P(b)[chosen].setteh, 1, `dado ${die}`);
   }
 });
+
+test("l'esito annunciato dopo il dado è quello che succede davvero", async () => {
+  const { sayOutcome } = await import('../gioco/giocatore/esiti.js');
+  const names = { T1: 'Anna', T2: 'Bruno', T3: 'Carla' };
+  const read = (b, uid) => sayOutcome(b.pub.outcomes.at(-1).facts, uid, u => names[u]).text;
+  const start = () => ({ T1: { coins: 14, setteh: 3 }, T2: { coins: 14, setteh: 3 }, T3: { coins: 14, setteh: 3 } });
+  for (const die of [1, 2, 3, 4, 5, 6, 7]) {
+    const borsa = table(start(), { die });
+    await borsa.send('borsa', { bet: 3 });
+    const won = P(borsa).T1.coins - 14;
+    assert.equal(read(borsa, 'T1'), `Hai ${won > 0 ? 'vinto' : 'perso'} ${Math.abs(won)} monete!`, `Borsa ${die}`);
+    assert.equal(read(borsa, 'T2'), `Anna ha ${won > 0 ? 'vinto' : 'perso'} in Borsa ${Math.abs(won)} monete!`);
+
+    for (const [k, params] of [['cartello'], ['fusione'], ['takeover']]) {
+      const b = table({ T1: { coins: 14, setteh: 3 }, T2: { coins: 10, setteh: 5 }, T3: { coins: 8, setteh: 4 } }, { die });
+      await play(b, k, params);
+      const o = b.pub.outcomes.at(-1).facts;
+      const p = P(b);
+      if (o.kind === 'niente') assert.equal(p.T1.setteh, 3);
+      if (o.kind === 'cartello') assert.equal(p.T1.setteh, 3 + o.n);
+      if (o.kind === 'fusione') assert.deepEqual([p.T1.coins, p[o.other].coins, p.T1.setteh], [o.n, o.n, o.setteh]);
+      if (o.kind === 'takeover') assert.equal(p.T1.setteh, o.ok ? 4 : 3);
+      for (const u of ['T1', 'T2', 'T3']) assert.doesNotMatch(read(b, u), /undefined|\bnull\b|NaN/);
+    }
+
+    const price = table(start(), { die, law: 'moda' });
+    price.uid = 'T1';
+    price.nextRound();
+    const said = price.pub.outcomes.findLast(o => o.facts.kind === 'prezzo');
+    assert.equal(said.facts.n, price.pub.market.price);
+  }
+});
+
+test('Difesa Legale e Prezzo: ognuno legge il messaggio dalla sua parte', async () => {
+  const { sayOutcome } = await import('../gioco/giocatore/esiti.js');
+  const names = { T1: 'Anna', T2: 'Bruno', T3: 'Carla' };
+  for (const [die, expected] of [
+    [2, ['Paghi 2 monete al Mercato!', 'Anna paga 2 monete al Mercato!', 'Anna paga 2 monete al Mercato!']],
+    [5, ['Bruno ti paga 4 monete!', 'Paghi 4 monete a Anna!', 'Bruno paga 4 monete a Anna!']],
+    [7, ['Bruno ti paga 7 monete!', 'Paghi 7 monete a Anna!', 'Bruno paga 7 monete a Anna!']],
+  ]) {
+    const b = table({}, { die });
+    b.change(s => {
+      s.queue.push({ op: 'roll', purpose: 'Difesa Legale', by: 'T1', then: { op: 'difesaResolve', uid: 'T1', by: 'T2' } });
+      E.tools.run(s);
+    });
+    const { facts } = b.pub.outcomes.findLast(o => o.facts.kind === 'difesa');
+    assert.deepEqual(['T1', 'T2', 'T3'].map(u => sayOutcome(facts, u, n => names[n]).text), expected);
+  }
+  const b = table({}, { law: 'moda', die: 4 });
+  b.nextRound();
+  assert.equal(b.pub.outcomes.findLast(o => o.facts.kind === 'prezzo').facts.n, b.pub.market.price);
+  assert.equal(b.pub.market.price, 5);
+});

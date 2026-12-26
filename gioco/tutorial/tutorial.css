@@ -1,0 +1,25 @@
+/* Il riquadro del tutorial e il cerchio che indica di cosa parla. Stanno sopra il tavolo, sotto finestre e carte in 3D. */
+.coach { position: fixed; z-index: 34; width: min(380px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); overflow-y: auto; display: grid; gap: 8px; padding: 16px 18px; background: var(--sheet); border: 3px solid var(--ink); border-radius: var(--wobble); box-shadow: 5px 5px 0 var(--ink); }
+.coach h2 { margin: 0; font-size: 1.625rem; line-height: 1.1; }
+.coach p { margin: 0; line-height: 1.42; }
+.coach .ok { color: var(--up); font-size: 1.25em; }
+.coach-count { color: var(--soft); font-weight: 700; }
+.coach-nav { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+.coach-nav .btn:first-child { margin-right: auto; }
+.coach-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.coach-pick small { display: block; font-weight: 500; }
+.coach-ring { position: fixed; z-index: 33; pointer-events: none; border: 4px solid var(--red); border-radius: var(--wobble); animation: coach-ring 1.3s ease-in-out infinite alternate; }
+.coach-ring.dim { box-shadow: 0 0 0 200vmax rgb(23 19 15 / .38); }
+.coach:is([hidden]), .coach-ring:is([hidden]) { display: none; }
+@keyframes coach-ring { to { border-color: var(--sun); } }
+@media (max-height: 559px) {
+  .coach { width: min(400px, calc(100vw - 16px)); gap: 4px; padding: 10px 12px; font-size: .875rem; }
+  .coach h2 { font-size: 1.25rem; padding-right: 92px; }
+  .coach-count { position: absolute; right: 12px; top: 12px; }
+  .coach p { line-height: 1.32; }
+  .coach-nav { margin-top: 0; }
+  .coach-nav .btn { min-height: 34px; padding: 3px 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .coach-ring { animation: none; } }
+/* chi impara non ha fretta */
+.tutoring .pending :is(.row:has(> .countdown), .bar) { display: none; }

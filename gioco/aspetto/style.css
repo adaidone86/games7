@@ -224,9 +224,6 @@ button.holds { min-height: 44px; padding: 6px 16px; }
   .hand .cfoot { font-size: .75rem; }
 }
 @media (min-width: 900px) {
-  .testing .board { grid-template-columns: minmax(0, 1fr) 380px; }
-  .testing .col-main { grid-area: 1 / 1 / span 2; }
-  .testing .col-log { grid-area: 2 / 2; position: static; }
   .col-log { border-left: 1px solid var(--rule); padding-left: 24px; position: sticky; top: 80px; align-self: start; }
   .log { max-height: calc(100dvh - 190px); }
   .action-grid { grid-template-columns: repeat(3, 1fr); }

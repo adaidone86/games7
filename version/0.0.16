@@ -1,0 +1,39 @@
+🆕 Versione 0.0.16
+
+📅 26 dicembre 2026
+
+🎓 TUTORIAL
+
+   ▶️ Un tavolo guidato, dalla home
+      • Nuovo pulsante Tutorial, per tutti
+      • Due percorsi: da 2 a 6 giocatori, oppure in 7
+      • Spiega tutto il tavolo e fa provare le mosse: comprare,
+        giocare in Borsa, usare le carte, pescare
+      • In 7 si prova anche a fare il S.U.P.e.R. Mercato
+      • "Come si gioca" ora si chiama "Regolamento"
+
+🎲 TAVOLO
+
+   📣 L'esito del dado
+      • Dopo ogni tiro compare un messaggio con quello che succede:
+        "Hai vinto 3 monete!", "Paghi 2 monete al Mercato!"
+      • Chi è coinvolto e gli altri leggono parole diverse:
+        "Anna ha vinto in Borsa 3 monete!"
+      • Finché si può giocare una Bustarella, il riquadro del dado
+        dice come finirebbe, e cambia con ogni Bustarella
+
+   🃏 Mazzo rimescolato
+      • Due mani prendono il mazzo, lo tagliano, incastrano le
+        carte e lo rimettono a posto
+
+   📱 Fare il S.U.P.e.R. Mercato sul telefono
+      • I tre pulsanti stanno su una riga: gli avversari non
+        escono più dallo schermo
+
+🧪 TEST DELLE CARTE
+
+   🖥️ Banco di prova anche su PC come sul telefono
+      • Il pulsante Test, accanto a Cronaca, apre e chiude il
+        pannello di lato: il tavolo è uguale a quello di gioco
+      • Test e Cronaca stanno nello stesso posto, uno alla volta
+      • In Animazioni ci sono anche gli esiti del dado

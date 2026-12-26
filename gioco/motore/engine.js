@@ -719,6 +719,60 @@ function checkElimination(s) {
     finish(s, caps[0], `${name(s, caps[0])} è l'ultimo Capitalista rimasto: Monopolio!`);
 }
 
+// Cosa comporta il dado di adesso, detto in fatti: chi, contro chi, quante monete. Non cambia nulla:
+// serve al messaggio che compare dopo il tiro e, mentre si può ancora reagire, a dire come finirebbe.
+const OUTCOMES = {
+  setPrice(s, t, v) {
+    const { basePrice } = s.market;
+    s.market.basePrice = v;
+    const n = price(s);
+    s.market.basePrice = basePrice;
+    return { kind: 'prezzo', n };
+  },
+  borsaResolve: (s, t, v) => ({ kind: 'borsa', ok: v === 7 || v % 2 === 0, n: v === 7 ? 7 : t.bet }),
+  difesaResolve(s, t, v) {
+    if (v <= 3) return { kind: 'difesa', ok: false, n: 2 };
+    return alive(s, t.by) ? { kind: 'difesa', ok: true, other: t.by, n: v === 7 ? 7 : 4 } : null;
+  },
+  takeoverResolve(s, t, v) {
+    const n = v === 7 ? 0 : 2;
+    const ok = (v === 7 || v % 2 === 0) && alive(s, t.target) && plain(s.players[t.target]) > 0 && s.players[t.uid].coins >= n;
+    return { kind: 'takeover', ok, other: t.target, n };
+  },
+  cartelloResolve: (s, t, v) => pointed(s, t, v, 'Cartello del 7', other => ({ kind: 'cartello', other, n: Math.min(2, plain(s.players[other])) })),
+  fusioneResolve: (s, t, v) => pointed(s, t, v, 'Fusione Aziendale', other => {
+    const [a, b] = [s.players[t.uid], s.players[other]];
+    return { kind: 'fusione', other, n: Math.floor((a.coins + b.coins) / 2), setteh: Math.floor((plain(a) + plain(b)) / 2) };
+  }),
+  arteResolve: (s, t, v) => pointed(s, t, v, 'Il 7 è Arte', other => ({ kind: 'arte', other, n: 5 })),
+  cultoResolve(s, t, v) {
+    const other = leftOf(s, t.uid);
+    return v <= 3 || !other ? { kind: 'culto', ok: true } : { kind: 'culto', ok: false, other, n: v === 7 ? 7 : 1 };
+  },
+  liquidazioneResolve: (s, t, v) => ({ kind: 'liquidazione', other: alive(s, t.target) ? t.target : null, n: v }),
+  esproprioResolve(s, t, v) {
+    const setteh = Math.min(v, plain(s.players[t.uid]));
+    return { kind: 'esproprio', setteh, n: setteh * 3 };
+  },
+  essenzialeResolve(s, t, v) {
+    const seller = s.players[t.to];
+    const ok = alive(s, t.to) && (t.plus ? (frozen(s) ? 0 : seller.plus) : plain(seller)) > 0 && s.players[t.from].coins >= v;
+    return { kind: 'essenziale', ok, other: t.to, n: v };
+  },
+};
+// Il dado sceglie un Capitalista contando da chi gioca: può indicare anche lui.
+function pointed(s, { uid }, v, title, tell) {
+  const ring = clockwiseFrom(s, uid);
+  const other = ring[(v - 1) % ring.length];
+  return other === uid || !alive(s, other) ? { kind: 'niente', title } : tell(other);
+}
+function outcomeOf(s, task) {
+  const uid = task?.uid ?? task?.from ?? null;
+  if (!s.dice || !OUTCOMES[task?.op] || (uid && !alive(s, uid))) return null;
+  const facts = OUTCOMES[task.op](s, task, s.dice.value);
+  return facts && { uid, ...facts };
+}
+
 function run(s) {
   const trace = [];
   for (let guard = 0; guard < 2000; guard++) {
@@ -736,6 +790,11 @@ function run(s) {
     // Chi è uscito o fallito mentre il dado era in sospeso non ne incassa l'effetto.
     const actor = task.op.endsWith('Resolve') && (task.uid ?? task.from);
     if (actor && s.players[actor] && !alive(s, actor)) continue;
+    const outcome = outcomeOf(s, task);
+    if (outcome) {
+      s.outcomeCount = (s.outcomeCount || 0) + 1;
+      s.outcomes = [...(s.outcomes || []), { n: s.outcomeCount, facts: outcome }].slice(-6);
+    }
     TASKS[task.op](s, task);
     checkElimination(s);
   }
@@ -1409,7 +1468,7 @@ function projectPublic(s) {
   let pending = null;
   const pd = s.pending;
   if (pd) {
-    if (pd.type === 'window') pending = { type: 'window', kind: pd.kind, deadline: pd.deadline, flipper: pd.flipper || null };
+    if (pd.type === 'window') pending = { type: 'window', kind: pd.kind, deadline: pd.deadline, flipper: pd.flipper || null, outcome: pd.kind === 'dice' ? outcomeOf(s, s.queue[0]) : null };
     else if (pd.type === 'trade') pending = { ...pd };
     else if (pd.type === 'choice') pending = { type: 'choice', kind: pd.kind, uid: pd.uid };
     if (pd.kind === 'capro') Object.assign(pending, { owed: pd.owed, why: pd.why, deadline: pd.deadline, sale: debtSale(s, s.players[pd.uid], pd.owed) });
@@ -1426,7 +1485,7 @@ function projectPublic(s) {
     },
     actionDeckCount: s.actionDeck.length, actionDiscard: pileOf(s, freeDiscard(s)),
     ground: (s.ground?.cards || []).map(c => ({ ...c, key: key(s, c.id) })),
-    dice: s.dice, pending, log: s.log, winner: s.winner, result: s.result,
+    dice: s.dice, outcomes: s.outcomes || [], pending, log: s.log, winner: s.winner, result: s.result,
     lastActivity: s.lastActivity, afkMs: AFK_MS,
   };
 }

@@ -1,5 +1,6 @@
 // Animazioni della partita: confronta la situazione nuova con la precedente e mette in scena
 // ciò che è cambiato. Solo grafica: non blocca i tocchi e non modifica la partita.
+import { sayOutcome } from './esiti.js';
 import { holds } from './holds.js';
 import * as moods from '../personaggi/moods.js';
 
@@ -106,6 +107,77 @@ function dice(value, purpose, mine) {
       caption.textContent = `${purpose ? `${purpose}: ` : ''}${value}`;
       await wait(800);
       await leave(el);
+    },
+  });
+}
+
+// Due mani prendono il mazzo dal tavolo, lo tagliano, incastrano le due metà carta per carta e lo rimettono a posto.
+const RIFFLE = 16; // carte disegnate
+function shuffle(kind) {
+  const name = kind === 'action' ? 'Azione' : 'Mercato';
+  const mano = (lato, parte) => `<i class="mano gioca ${parte} ${lato}" aria-hidden="true"></i>`;
+  enqueue({
+    html: `<div class="riffle ${kind}">${mano('sin', 'dietro')}${mano('des', 'dietro')}${`<b class="dorso"><span>${name}</span></b>`.repeat(RIFFLE)}${mano('sin', 'davanti')}${mano('des', 'davanti')}</div><p class="caption">Si mescola il mazzo ${name}</p>`,
+    async run(el) {
+      const hands = document.querySelector('.hands');
+      const root = el.firstElementChild;
+      let cards = [...root.querySelectorAll('.dorso')]; // dal fondo alla cima
+      const w = cards[0].offsetWidth;
+      const arms = { '-1': [...root.querySelectorAll('.sin')], 1: [...root.querySelectorAll('.des')] };
+      const move = (node, transform, duration, options = {}) => node.animate({ transform }, { duration, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'forwards', ...options });
+      const at = (x, y, r = 0) => `translate(${x}px, ${y}px) rotate(${r}deg)`;
+      const arm = (side, x, y, r, ms, options) => arms[side].map(m => move(m, `${at(side * x, y, side * r)} ${m.dataset.base}`, ms, options))[0];
+      for (const side of [-1, 1]) for (const m of arms[side]) m.dataset.base = side < 0 ? 'rotate(38deg) scaleX(-1)' : 'rotate(-38deg)';
+      const HELD = w * .5; // la mano tiene il bordo esterno
+      const deckAt = k => at(0, -k * 1.5);
+      cards.forEach((c, k) => { c.style.transform = deckAt(k); });
+      for (const side of [-1, 1]) for (const m of arms[side]) m.style.transform = `${at(side * w * 4, w * 4, 0)} ${m.dataset.base}`;
+      const spot = pile(`${kind}-deck`)?.firstElementChild;
+      const a = spot && centre(spot), b = centre(root);
+      const home = a && b ? `translate(${a.x - b.x}px, ${a.y - b.y}px) scale(${a.w / w})` : 'scale(.6)';
+      $('piles').classList.add(`mixing-${kind}`);
+      hands.classList.add('away');
+      try {
+        await done(root.animate({ transform: [home, 'none'] }, { duration: 420, easing: 'cubic-bezier(.3,.7,.3,1)' }), 600);
+        arm(-1, HELD, 0, 0, 340); await done(arm(1, HELD, 0, 0, 340), 500);
+        for (const pace of [1, .75]) {
+          // taglia: la metà sotto a sinistra, quella sopra a destra
+          const half = RIFFLE / 2;
+          const packs = { '-1': cards.slice(0, half), 1: cards.slice(half) };
+          const APART = w * .72;
+          for (const side of [-1, 1]) {
+            packs[side].forEach((c, j) => move(c, at(side * APART, -j * 2.4, side * 13), 260 * pace));
+            arm(side, APART + HELD, 0, 13, 260 * pace);
+          }
+          await wait(300 * pace);
+          // le carte cadono una da una, un po' da una parte e un po' dall'altra
+          cards = packs[-1].flatMap((c, j) => [c, packs[1][j]]);
+          let fall;
+          cards.forEach((c, k) => {
+            const side = k % 2 ? 1 : -1, j = k >> 1;
+            c.style.zIndex = 10 + k;
+            fall = c.animate([
+              { transform: at(side * APART, -j * 2.4, side * 13) },
+              { transform: at(side * w * .42, -w * .3 - k * 1.5, side * 7), offset: .5 },
+              { transform: at(side * w * .13, -k * 1.5, side * 3) },
+            ], { duration: 230 * pace, delay: k * 58 * pace, easing: 'ease-in', fill: 'forwards' });
+          });
+          for (const side of [-1, 1]) arms[side].forEach(m => m.animate({ translate: ['0 0', `0 ${-w * .07}px`, '0 0'] }, { duration: 150 * pace, iterations: 6 }));
+          await done(fall, 1700);
+          // le mani stringono e pareggiano il mazzo
+          arm(-1, HELD, 0, 0, 170 * pace); arm(1, HELD, 0, 0, 170 * pace);
+          cards.forEach((c, k) => move(c, deckAt(k), 170 * pace));
+          await wait(210 * pace);
+        }
+        // lo riportano al suo posto
+        for (const side of [-1, 1]) arm(side, w * 4, w * 4, 0, 380, { easing: 'ease-in' });
+        await wait(120);
+        el.querySelector('.caption').style.visibility = 'hidden';
+        await done(root.animate({ transform: ['none', home] }, { duration: 380, easing: 'ease-in', fill: 'forwards' }), 550);
+      } finally {
+        hands.classList.remove('away');
+        $('piles').classList.remove(`mixing-${kind}`);
+      }
     },
   });
 }
@@ -228,6 +300,24 @@ function alarm(giro, pub) {
   });
 }
 
+// L'esito di un dado, con le parole giuste per chi guarda.
+function outcome({ title, text, tone }) {
+  enqueue({
+    keep: true,
+    html: `<div class="outcome ${tone}"><b></b><strong></strong></div>`,
+    async run(el) {
+      const box = el.firstElementChild;
+      box.children[0].textContent = title;
+      box.children[1].textContent = text;
+      await done(box.animate(
+        { opacity: [0, 1, 1], transform: ['scale(1.8) rotate(4deg)', 'scale(.95) rotate(-2deg)', 'scale(1) rotate(-1deg)'] },
+        { duration: 280, easing: 'ease-in', fill: 'forwards' }), 420);
+      await wait(1900);
+      await leave(el);
+    },
+  });
+}
+
 function yourTurn() {
   enqueue({
     html: '<p class="stamp">Tocca a te</p>',
@@ -280,10 +370,9 @@ function rowChanges(before, now) {
   }
 }
 
-// Un mazzo che cambia: gli scarti ricevono una carta, il mazzo rimescolato si scuote.
+// Un mazzo che cambia: gli scarti ricevono una carta, il mazzo rimescolato passa tra due mani.
 const pile = id => document.querySelector(`.pile[data-pile="${id}"]`);
 const dropOn = id => pile(id)?.firstElementChild.animate({ translate: ['0 -46px', '0 0'], opacity: [0, 1] }, { duration: 420, easing: 'cubic-bezier(.3,.7,.4,1.3)' });
-const shuffled = id => pile(id)?.firstElementChild.animate({ rotate: ['0deg', '-9deg', '9deg', '-6deg', '6deg', '0deg'] }, { duration: 800 });
 const centre = el => { const r = el.getBoundingClientRect(); return r.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width } : null; };
 
 // Le carte coperte volano dal mazzo all'avversario che pesca.
@@ -309,7 +398,7 @@ function drawnBy(uid, n, back) {
 const piles = v => ({ action: v.action, market: v.marketPile, players: v.players });
 function pileChanges(before, now, uid, back) {
   for (const kind of ['action', 'market']) {
-    if (now[kind].deck > before[kind].deck) shuffled(`${kind}-deck`);
+    if (now[kind].deck > before[kind].deck) shuffle(kind);
     else if (now[kind].discard > before[kind].discard) dropOn(`${kind}-discard`);
   }
   if (now.action.deck === before.action.deck) return;
@@ -388,6 +477,8 @@ async function onScreen(el, run) {
 }
 
 // Fa vedere una sola animazione, senza cambiare nulla nella partita. Finisce insieme all'animazione.
+const nameIn = pub => u => pub.players[u]?.name ?? 'Un giocatore';
+
 export async function demo(name, { pub, uid, rival, card: cardHtml, news: newsHtml, back, die, hand }) {
   const row = change => onScreen(document.querySelector(`.prow[data-uid="${CSS.escape(uid)}"]`),
     () => rowChanges(pub.players, { ...pub.players, [uid]: { ...pub.players[uid], ...change } }));
@@ -401,6 +492,9 @@ export async function demo(name, { pub, uid, rival, card: cardHtml, news: newsHt
     turn: yourTurn,
     giro7: () => alarm(7, pub),
     giro14: () => alarm(14, pub),
+    outcomeGood: () => outcome(sayOutcome({ kind: 'borsa', uid, ok: true, n: 3 }, uid, nameIn(pub))),
+    outcomeBad: () => outcome(sayOutcome({ kind: 'borsa', uid, ok: false, n: 3 }, uid, nameIn(pub))),
+    outcomeRival: () => outcome(sayOutcome({ kind: 'difesa', uid: rival, ok: false, n: 2 }, uid, nameIn(pub))),
     coinsUp: () => row({ coins: coins + 3 }),
     coinsDown: () => row({ coins: coins - 2 }),
     settehUp: () => row({ setteh: setteh + 1 }),
@@ -410,7 +504,8 @@ export async function demo(name, { pub, uid, rival, card: cardHtml, news: newsHt
     deal: () => onScreen($('hand'), () => deal(hand)),
     drawn: () => onScreen($('seats'), () => drawnBy(rival, 3, back)),
     discard: () => onScreen($('piles'), () => dropOn('action-discard')),
-    shuffle: () => onScreen($('piles'), () => shuffled('action-deck')),
+    shuffle: () => onScreen($('piles'), () => shuffle('action')),
+    shuffleMarket: () => onScreen($('piles'), () => shuffle('market')),
     win: confetti,
   };
   await shows[name]();
@@ -430,7 +525,7 @@ export function reset() {
 export function update(pub, uid, hand, draw) {
   const now = {
     code: pub.code, status: pub.status, giro: pub.giro, players: pub.players, market: pub.market.active, price: pub.market.price,
-    dice: pub.dice?.at ?? null, turn: pub.turn.uid, line: pub.log.at(-1), ground: (pub.ground || []).map(c => c.id),
+    dice: pub.dice?.at ?? null, outcome: pub.outcomes?.at(-1)?.n ?? 0, turn: pub.turn.uid, line: pub.log.at(-1), ground: (pub.ground || []).map(c => c.id),
     hand: hand?.map(c => c.id), // dopo un ricaricamento la mano arriva un attimo più tardi: non è una pescata
     action: { deck: pub.actionDeckCount, discard: pub.actionDiscard?.count ?? 0 },
     marketPile: { deck: pub.market.deckCount, discard: pub.market.discard?.count ?? 0 },
@@ -450,6 +545,7 @@ export function update(pub, uid, hand, draw) {
   const big = Object.keys(ALARMS).find(g => before.giro < g && now.giro >= g);
   if (big && now.status === 'playing') alarm(big, pub);
   if (pub.dice && now.dice !== before.dice) dice(pub.dice.value, pub.dice.purpose, pub.dice.by === uid);
+  for (const { n, facts } of pub.outcomes || []) if (n > before.outcome) outcome(sayOutcome(facts, uid, nameIn(pub)));
   if (now.market && now.market !== before.market) news(draw.news());
   if (now.price !== before.price) pop($('statPrice'));
   // Dopo dado e carte, altrimenti il risultato si vedrebbe in anticipo.

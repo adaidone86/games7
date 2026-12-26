@@ -1,0 +1,65 @@
+// Tutorial: i due percorsi si devono poter completare facendo ogni mossa, saltandola e tornando indietro.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { Tutorial } from '../gioco/tutorial/tutorial.js';
+
+const open = seven => {
+  const t = new Tutorial('Anna', { now: () => Date.now(), onChange() {}, figure: 'cambiale-f' });
+  t.begin(seven);
+  return t;
+};
+const card = (t, k) => t.s.players[t.uid].hand.find(id => t.s.cards[id] === k);
+const MOVES = {
+  'Compra un 7': t => t.send('buy'),
+  'Gioca in Borsa': async t => {
+    const { coins } = t.s.players[t.uid];
+    await t.send('borsa', { bet: 3 });
+    assert.equal(t.s.pending?.type, 'window', 'la Bustarella si può usare');
+    await t.send('play', { card: card(t, 'bustarella'), delta: 1 });
+    if (t.s.pending) await t.send('windowPass');
+    assert.equal(t.s.players[t.uid].coins, coins + 3, 'con il +1 si vince');
+  },
+  'Leggi e gioca una carta': t => t.send('play', { card: card(t, 'querela'), target: 'T2' }),
+  'Scarta una carta': t => t.send('discard', { card: card(t, 'rebranding') }),
+  'Chiudi il turno e pesca': async t => { await t.send('pass'); while (t.s.pending) await t.send('draw'); },
+  'Fai tu il Mercato: Anti-Corruzione': async t => { await t.send('inspect', { target: 'T2' }); assert.ok(t.priv.reveal.cards.some(c => c.key === 'bustarella')); await t.send('dismissReveal'); },
+  'Fai tu il Mercato: Manipolazione': async t => { await t.send('manipulate'); await t.send('choose', { pick: t.s.pending.cards[0] }); },
+};
+
+for (const seven of [false, true]) {
+  const name = seven ? 'in 7' : 'da 2 a 6';
+  test(`percorso ${name}: ogni mossa riesce`, async () => {
+    const t = open(seven);
+    for (;;) {
+      const { title, done, allow } = t.step;
+      if (done) {
+        assert.ok(!t.isDone, `${title}: parte da fare`);
+        await assert.rejects(async () => t.send('sell'), /Una cosa alla volta/);
+        assert.ok(MOVES[title], `${title}: manca la prova`);
+        await MOVES[title](t);
+        assert.ok(t.isDone, `${title}: riuscito`);
+      } else if (!allow) await assert.rejects(async () => t.send('pass'), /premi Avanti/);
+      assert.equal(t.s.status, 'playing', title);
+      if (t.step.end) break;
+      t.go(t.at + 1);
+    }
+    assert.equal(t.s.giro, 4);
+    assert.equal(t.s.market.basePrice, 5);
+  });
+  test(`percorso ${name}: si può saltare tutto e tornare all'inizio`, () => {
+    const t = open(seven);
+    while (!t.step.end) { t.go(t.at + 1); assert.equal(t.s.pending, null, t.step.title); }
+    while (t.at >= 0) t.go(t.at - 1);
+    assert.equal(t.s.giro, 3);
+    t.begin(!seven);
+    assert.equal(t.s.seats.length, seven ? 4 : 7);
+  });
+  test(`percorso ${name}: si salta anche una mossa lasciata a metà`, async () => {
+    const t = open(seven);
+    while (t.step.title !== 'Gioca in Borsa') t.go(t.at + 1);
+    await t.send('borsa', { bet: 2 });
+    t.go(t.at + 1);
+    assert.equal(t.s.pending, null);
+    assert.ok(card(t, 'querela'));
+  });
+}
