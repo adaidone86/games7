@@ -1044,22 +1044,61 @@ function renderEnd() {
 
 // Le note di versione sono testo impaginato a mano: titolo, data, sezioni, voci rientrate ed elenchi con •.
 function notesHTML(text) {
-  let html = '', items = null, after = true; // after: la riga prima era vuota
+  let html = '', title = '', date = '', items = null, after = true; // after: la riga prima era vuota
   const close = () => { if (items) html += `<ul>${items.map(i => `<li>${esc(i)}</li>`).join('')}</ul>`; items = null; };
   text.split(/\r?\n/).forEach((line, n) => {
     const s = line.trim();
     if (!s) { after = true; return; }
     if (s.startsWith('•')) (items ||= []).push(s.slice(1).trim());
+    else if (!items && !after && !line.startsWith(' ') && html.endsWith('</h3>')) html = html.replace(/<h3>([^<]*)<\/h3>$/, `<p>$1 ${esc(s)}</p>`); // frase su due righe
     else if (items && !after) items.push(`${items.pop()} ${s}`); // l'elenco continua a capo
     else {
       close();
-      html += n === 0 ? `<h2>${esc(s)}</h2>` : s.startsWith('📅') ? `<p class="muted">${esc(s)}</p>` : line.startsWith(' ') ? `<h4>${esc(s)}</h4>` : `<h3>${esc(s)}</h3>`;
+      if (n === 0) title = esc(s);
+      else if (s.startsWith('📅')) date = esc(s);
+      else html += line.startsWith(' ') ? `<h4>${esc(s)}</h4>` : `<h3>${esc(s)}</h3>`;
     }
     after = false;
   });
   close();
-  return `<div class="notes long">${html}</div>`;
+  return { title, date, html };
 }
+
+// Le novità, una versione alla volta: le frecce sfogliano i rilasci elencati in version/elenco.json.
+const release = { list: [], at: 0 };
+const readRelease = async file => {
+  const res = await fetch(`version/${file}`, { cache: 'no-cache' }).catch(() => null);
+  return res?.ok ? res.text() : null;
+};
+async function openNotes() {
+  const now = $('version').textContent;
+  let list = [];
+  try { list = JSON.parse(await readRelease('elenco.json')) || []; } catch { /* resta solo la versione in uso */ }
+  release.list = list.includes(now) ? list : [now];
+  openModal(`<div class="pager"><button class="btn" data-act="notesStep" data-step="-1" aria-label="Versione precedente" title="Versione precedente">◀</button>
+    <div role="status"><h2></h2><p class="muted"></p></div>
+    <button class="btn" data-act="notesStep" data-step="1" aria-label="Versione successiva" title="Versione successiva">▶</button></div><div class="notes" tabindex="0"><div class="long"></div></div>`);
+  await showNotes(release.list.indexOf(now));
+}
+async function showNotes(at) {
+  if (!release.list[at]) return;
+  release.at = at;
+  const text = await readRelease(release.list[at]);
+  const pager = document.querySelector('#modal .pager');
+  if (!pager || release.at !== at) return; // chiuso, o già passati a un'altra
+  const { title, date, html } = text ? notesHTML(text) : { title: 'Novità non disponibili', date: `Versione ${release.list[at]}`, html: '<p>Controlla la connessione e riprova.</p>' };
+  pager.querySelector('h2').innerHTML = title;
+  pager.querySelector('p').innerHTML = `${date} · ${at + 1}/${release.list.length}`;
+  pager.querySelector('[data-step="-1"]').disabled = at === 0;
+  pager.querySelector('[data-step="1"]').disabled = at === release.list.length - 1;
+  const notes = document.querySelector('#modal .notes');
+  notes.firstElementChild.innerHTML = html;
+  notes.scrollTop = 0;
+}
+addEventListener('keydown', e => {
+  const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+  if (step && !$('modal').hidden && document.querySelector('#modal .pager')) showNotes(release.at + step);
+});
 
 let modalOnClose = null;
 function openModal(html, onClose) {
@@ -1110,10 +1149,8 @@ const HANDLERS = {
   skipAfk: () => act('skipAfk'),
   closeEnd: () => { ui.endClosed = true; },
   rules: () => openModal(`<div class="long">${$('rulesText').innerHTML}</div>`),
-  notes: async () => {
-    const res = await fetch(`version/${$('version').textContent}`, { cache: 'no-cache' }).catch(() => null);
-    openModal(res?.ok ? notesHTML(await res.text()) : '<h2>Novità non disponibili</h2><p>Controlla la connessione e riprova.</p>');
-  },
+  notes: () => openNotes(),
+  notesStep: el => showNotes(release.at + Number(el.dataset.step)),
   home: () => leaveLocal(),
   askQuit: () => {
     if (pub.status === 'finished' || session instanceof TestBench) return leaveLocal();

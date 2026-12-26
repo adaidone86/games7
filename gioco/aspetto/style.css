@@ -11,7 +11,14 @@ body { margin: 0; color: var(--ink); font: 400 16px/1.45 var(--sans); min-height
 .footer { padding: 16px 16px max(16px, env(safe-area-inset-bottom)); font-size: .875rem; text-align: center; }
 .footer > span, .version { white-space: nowrap; }
 .version { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-.notes { overflow-wrap: anywhere; }
+.notes { overflow-wrap: anywhere; overflow-y: auto; min-height: 0; scrollbar-width: thin; padding-right: 8px; }
+.notes h3:first-child { margin-top: 0; }
+/* Frecce e titolo restano fermi: scorrono solo le novità */
+.modal-box:has(.pager) { height: min(88dvh, 720px); overflow: hidden; grid-template-rows: minmax(0, 1fr) auto; }
+#modalBody:has(.pager) { display: grid; gap: 14px; grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
+.pager { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; text-align: center; }
+.pager :is(h2, p) { margin: 0; }
+.pager .btn { width: 48px; padding-inline: 0; }
 .notes h3 { margin: 22px 0 0; }
 .notes h4 { margin: 14px 0 4px; font-size: 1rem; }
 .notes ul { margin: 4px 0 0; padding-left: 22px; }

@@ -156,6 +156,12 @@ test('la versione nel footer è quella di package.json e ha le sue note', async 
   const { version } = JSON.parse(await read('package.json'));
   assert.match(await read('index.html'), new RegExp(`id="version">${version.replaceAll('.', '\\.')}<`));
   assert.ok(await read(`version/${version}`));
+  // le frecce del popup sfogliano l'elenco: deve contenere tutte le versioni, in ordine
+  const { readdir } = await import('node:fs/promises');
+  const files = (await readdir(new URL('../version/', import.meta.url))).filter(f => f !== 'elenco.json');
+  const list = JSON.parse(await read('version/elenco.json'));
+  assert.deepEqual(list, files.sort((a, b) => a.localeCompare(b, 'en', { numeric: true })));
+  assert.equal(list.at(-1), version);
 });
 
 test('la web app si apre a tutto schermo e in orizzontale, e le sue icone esistono', async () => {

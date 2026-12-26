@@ -50,10 +50,10 @@
 
   /* testi lunghi su più colonne */
   .modal-box:has(.long) { max-width: 1240px; max-height: 94dvh; }
-  #modalBody:has(.long) { display: block; }
+  #modalBody:has(> .long) { display: block; }
   .long { columns: 3 300px; column-gap: 36px; }
   .long > * { break-inside: avoid; }
-  .long > h2, .notes > h2 + p { column-span: all; }
+  .long > h2 { column-span: all; }
   .long > * + * { margin-top: 10px; }
   .long :is(h2, h3, h4) { break-after: avoid; }
 }

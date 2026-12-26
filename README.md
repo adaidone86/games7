@@ -71,7 +71,7 @@ Il gioco sta in `gioco/`, una cartella per argomento.
 |---|---|
 | `index.html`, `config.js` | La pagina e il collegamento a Firebase |
 | `firebase/database.rules.json` | Chi può leggere e scrivere cosa |
-| `version/` | Le novità di ogni versione, lette anche dal gioco |
+| `version/` | Le novità di ogni versione, lette anche dal gioco. A ogni rilascio la versione nuova va aggiunta in fondo a `elenco.json` |
 | `tests/` | Le prove automatiche |
 
 ### Chi ospita
