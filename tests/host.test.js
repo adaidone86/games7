@@ -158,6 +158,20 @@ test('la versione nel footer è quella di package.json e ha le sue note', async 
   assert.ok(await read(`version/${version}`));
 });
 
+test('la web app si apre a tutto schermo e in orizzontale, e le sue icone esistono', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const root = new URL('../', import.meta.url);
+  const app = JSON.parse(await readFile(new URL('manifest.json', root), 'utf8'));
+  assert.deepEqual([app.display, app.orientation], ['fullscreen', 'landscape']);
+  const { display, ...pc } = JSON.parse(await readFile(new URL('manifest-pc.json', root), 'utf8'));
+  assert.equal(display, 'standalone');
+  for (const k in pc) assert.deepEqual(pc[k], app[k], `manifest-pc.json: ${k}`);
+  for (const i of app.icons) {
+    const png = await readFile(new URL(i.src, root));
+    assert.equal(`${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`, i.sizes, i.src);
+  }
+});
+
 test('ogni file del gioco è legato alla versione, così i browser non usano copie vecchie', async () => {
   const { readFile, readdir } = await import('node:fs/promises');
   const root = new URL('../', import.meta.url);

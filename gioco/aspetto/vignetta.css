@@ -31,6 +31,8 @@ h2 { font-weight: 900; letter-spacing: .005em; }
 .btn.primary:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
 .btn.primary:disabled { background: var(--rule); border-color: var(--rule); box-shadow: none; }
 .btn.danger { border-color: var(--down); }
+.btn.red { background: var(--red); color: var(--ivory); }
+.btn.red:hover:not(:disabled) { background: #97301f; color: var(--ivory); }
 .btn.ghost { background: none; border-color: transparent; }
 :is(.bench, .tabs, .sexes) button[aria-pressed="true"] { background: var(--ink); color: var(--sheet); }
 input, select { background: #fff; border: 2px solid var(--ink); border-radius: 4px; }

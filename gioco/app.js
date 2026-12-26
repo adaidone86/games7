@@ -24,6 +24,7 @@ import { paintSounds, play, setSounds, startSounds, swapSounds } from './suoni/s
 import { refreshHelp, startHelp, toggleHelp } from './aiuto/aiuto.js';
 import { Tutorial, coachHTML, placeCoach } from './tutorial/tutorial.js';
 import { ANIMATIONS, TestBench, benchHTML, paintBench } from './admin/testbench.js';
+import { atTable, install, paintInstall } from './webapp/webapp.js';
 
 // ------------------------------------------------------------------ stato
 
@@ -189,6 +190,7 @@ function patch(el, sig, build) {
 
 function show(screen) {
   for (const s of ['login', 'waiting', 'home', 'gallery', 'admin', 'lobby', 'game']) $(s).hidden = s !== screen;
+  atTable(screen === 'game');
 }
 
 function render(force) {
@@ -1135,6 +1137,7 @@ const HANDLERS = {
   addBot: () => guarded(() => session.send('addBot', { figure: $('botSelect').value || undefined })),
   kick: el => guarded(async () => session.host?.remove(el.dataset.uid)),
   admin: () => { adminOpen = true; },
+  install: () => install(openModal, toast),
   help: () => toggleHelp(),
   options: () => {
     openModal(`<h2>Opzioni</h2><div class="options">
@@ -1351,6 +1354,7 @@ $('loginForm').onsubmit = async e => {
   }
 };
 
+paintInstall();
 $('loginBtn').disabled = true;
 try {
   net = await connect();

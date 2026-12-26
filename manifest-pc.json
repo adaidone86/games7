@@ -1,0 +1,18 @@
+{
+  "id": "/games7/",
+  "name": "SETTEH™",
+  "short_name": "SETTEH",
+  "description": "Il gioco di carte per Capitalisti senza scrupoli. Live, da 2 a 7 giocatori.",
+  "lang": "it",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f0e7d4",
+  "theme_color": "#17130f",
+  "categories": ["games"],
+  "icons": [
+    { "src": "gioco/webapp/icona-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "gioco/webapp/icona-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "gioco/webapp/icona-maschera-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

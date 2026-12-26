@@ -169,6 +169,7 @@
 
 /* il Regolamento, al centro sotto le due colonne */
 .sheet .rules-link { grid-column: 1 / -1; justify-self: center; margin-top: clamp(4px, 1.6dvh, 16px); font-size: 1.375rem; font-weight: 700; }
+.steps { margin: 0; padding-left: 1.4em; display: grid; gap: 8px; }
 @media (max-height: 499px) { .front .rules-link { font-size: 1rem; margin-top: 2px; } .hello-row { gap: 8px; } #home .hello-row .btn { padding-inline: 10px; } }
 @media (max-width: 539px) { .hello-row { flex-wrap: wrap; justify-content: start; gap: 8px; } .hello-row h2 { flex-basis: 100%; } }
 
@@ -184,15 +185,20 @@
 .ico::after { content: ''; flex: none; width: calc(var(--ico) * 1.2); height: var(--ico); position: absolute; right: 12px; top: 50%; translate: 0 -50%; background: center / contain no-repeat;
   filter: drop-shadow(3px 0 0 var(--sheet)) drop-shadow(-3px 0 0 var(--sheet)) drop-shadow(0 2px 0 var(--sheet)) drop-shadow(0 -2px 0 var(--sheet)); }
 .ico.left::after { right: auto; left: 12px; }
-.half:has(> .ico) { row-gap: max(18px, 2dvh); }
+.half:has(> .ico, > .tools-row) { row-gap: max(18px, 2dvh); }
 .ico-crea::after { background-image: url("icone/crea.svg"); }
 .ico-bot::after { background-image: url("icone/bot.svg"); }
 .ico-tutorial::after { background-image: url("icone/tutorial.svg"); }
 .ico-carte::after { background-image: url("icone/carte.svg"); }
 .ico-opzioni::after { background-image: url("icone/opzioni.svg"); }
-@media (max-height: 700px) { .ico:not([hidden]) { --ico: 44px; } .front .btn.ico, #home .join-row { min-height: 32px; height: 32px; } .half:has(> .ico) { row-gap: 13px; } }
+.ico-installa::after { background-image: url("icone/installa.svg"); }
+/* Opzioni e Installa si dividono la riga; se il gioco è già aperto come app resta solo Opzioni */
+.front .tools-row { display: flex; justify-content: center; gap: 10px; }
+.front .tools-row:not(:has([hidden])) .btn { flex: 1 1 0; width: auto; max-width: var(--menu); white-space: nowrap; }
+@media (max-width: 539px) { .front .tools-row.tools-row { display: grid; justify-items: center; gap: 18px; } .front .tools-row.tools-row .btn.ico { width: var(--menu); } }
+@media (max-height: 700px) { .ico:not([hidden]) { --ico: 44px; } .front .btn.ico, #home .join-row { min-height: 32px; height: 32px; } .half:has(> .ico, > .tools-row) { row-gap: 13px; } }
 @media (max-height: 499px) { .ico:not([hidden]) { --ico: 32px; } .front { --menu: 210px; } .front .btn.ico, #home .join-row { min-height: 26px; height: 26px; white-space: nowrap; }
- .half:has(> .ico) { row-gap: 9px; } #home .half:first-child { row-gap: 6px; } }
+ .half:has(> .ico, > .tools-row) { row-gap: 9px; } #home .half:first-child { row-gap: 6px; } }
 @media (max-height: 499px) {
   .options { gap: 6px; margin: 0 0 8px; }
   .options .holds-pick > span { width: 190px; text-align: left; }
