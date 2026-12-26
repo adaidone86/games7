@@ -20,6 +20,8 @@ import * as moods from './personaggi/moods.js';
 import { FIGURES, figureOf, nameOf } from './personaggi/roster.js';
 import { characterOf } from './bot/characters.js';
 import { myFigure, setFigure, pickerHTML, unlockReserved } from './personaggi/picker.js';
+import { paintSounds, play, setSounds, startSounds, swapSounds } from './suoni/suoni.js';
+import { refreshHelp, startHelp, toggleHelp } from './aiuto/aiuto.js';
 import { Tutorial, coachHTML, placeCoach } from './tutorial/tutorial.js';
 import { ANIMATIONS, TestBench, benchHTML, paintBench } from './admin/testbench.js';
 
@@ -499,7 +501,8 @@ function renderAdmin() {
   const waiting = list.filter(u => u.state === 'waiting').length;
   document.querySelectorAll('.admin-btn').forEach(b => {
     b.hidden = false;
-    b.textContent = waiting ? `Amministrazione: ${waiting} in attesa` : 'Amministrazione';
+    b.textContent = waiting ? `Amministrazione (${waiting})` : 'Amministrazione';
+    b.title = waiting ? `Utenti in attesa di approvazione: ${waiting}` : '';
     b.classList.toggle('alert', waiting > 0);
   });
   if (!adminOpen) return;
@@ -622,6 +625,11 @@ function renderGame() {
     news: () => lawHTML(pub.market.active),
   });
   renderCoach();
+  refreshHelp();
+  // Un richiamo quando il gioco aspetta una mia risposta.
+  const asking = document.querySelector('#pendingPanel .urgent') ? `${pub.code}:${pub.pending?.type}:${pub.pending?.kind}:${pub.pending?.deadline}` : null;
+  if (asking && asking !== lastAsk) play('ask');
+  lastAsk = asking;
 }
 
 // La legge in vigore, sopra gli avversari: il nome apre la carta in 3D.
@@ -1016,6 +1024,7 @@ function renderReveal() {
 
 const winnerHTML = id => `<div class="winner live mood-win">${liveFigure(id)}</div>`;
 
+let lastAsk = null;
 function renderEnd() {
   const el = $('endBanner');
   // prima si vedono Sponge e Krogyn deridere chi ha perso
@@ -1126,6 +1135,16 @@ const HANDLERS = {
   addBot: () => guarded(() => session.send('addBot', { figure: $('botSelect').value || undefined })),
   kick: el => guarded(async () => session.host?.remove(el.dataset.uid)),
   admin: () => { adminOpen = true; },
+  help: () => toggleHelp(),
+  options: () => {
+    openModal(`<h2>Opzioni</h2><div class="options">
+      <div class="holds-pick" role="group" aria-label="Mano che tiene le carte"></div>
+      <div class="holds-pick deck-pick" role="group" aria-label="Aspetto delle carte"></div>
+      <div class="holds-pick sound-pick" role="group" aria-label="Suoni"></div></div>`);
+    paintHolds();
+    paintDeck();
+    paintSounds();
+  },
   tutorial: () => openTutorial(),
   tutorBegin: el => tutorStep(t => t.begin(!!el.dataset.seven)),
   tutorNext: () => tutorStep(t => t.go(t.at + 1)),
@@ -1143,6 +1162,8 @@ const HANDLERS = {
   holds: el => setHolds(el.dataset.holds),
   deck: el => setDeck(el.dataset.deck),
   swapDeck,
+  sounds: el => setSounds(el.dataset.sounds),
+  swapSounds,
   swapHands: () => { setHolds(holds() === 'destra' ? 'sinistra' : 'destra'); effects.placeHands(); },
   deckInfo: el => el.dataset.kind === 'action' && myDraw() ? act('draw') : toast(el.dataset.kind === 'action' ? 'Peschi da qui alla fine del tuo turno, fino ad avere 3 carte.' : 'Le leggi escono a inizio giro o con le carte che ne girano una.'),
   // La carta scelta si apre in 3D partendo dal ventaglio, e lì ritorna.
@@ -1280,6 +1301,8 @@ document.querySelectorAll('.boss').forEach(el => {
 });
 paintHolds();
 paintDeck();
+startSounds();
+startHelp(() => (session && pub && priv ? { pub, priv, uid } : null));
 const linked = (new URLSearchParams(location.search).get('g') || '').toUpperCase();
 if (CODE.test(linked)) {
   $('codeInput').value = linked;

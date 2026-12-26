@@ -88,8 +88,6 @@
   #home .masthead { display: flex; align-items: center; justify-content: center; gap: 14px; width: auto; }
   #home .masthead h1 { font-size: 2.25rem; line-height: 1; }
   #home .masthead p { font-size: .8125rem; margin: 0; }
-  #home .half:first-child { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  #home .half:first-child > :is(.hello-row, .or, .join-row, .link, #galleryBtn:has(+ [hidden])) { grid-column: 1 / -1; }
   :is(#gallery, #admin) .tabs button { min-height: 32px; padding: 4px; font-size: .8125rem; }
   #home .or { margin: 0; }
 
@@ -111,7 +109,6 @@
   .lobby-list small { font-size: .6875rem; margin-top: -.4em; }
   #lobby .half:last-child { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; }
   #lobby .half:last-child > * { grid-column: 1 / -1; }
-  #lobby .half:last-child > :is(#lobbyHint:not(:has(~ .admin-btn[hidden])), .admin-btn) { grid-column: auto; }
   #superPick { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 8px; }
   #superPick span { font-size: .75rem; line-height: 1.1; }
   #lobby .half:has(#superPick:not([hidden])) .cast-now { grid-template-columns: 62px minmax(0, 1fr); }
@@ -169,3 +166,37 @@
   #login .field { grid-template-columns: 124px minmax(0, 1fr); align-items: center; gap: 8px; }
   #login .error:empty { display: none; }
 }
+
+/* il Regolamento, al centro sotto le due colonne */
+.sheet .rules-link { grid-column: 1 / -1; justify-self: center; margin-top: clamp(4px, 1.6dvh, 16px); font-size: 1.375rem; font-weight: 700; }
+@media (max-height: 499px) { .front .rules-link { font-size: 1rem; margin-top: 2px; } .hello-row { gap: 8px; } #home .hello-row .btn { padding-inline: 10px; } }
+@media (max-width: 539px) { .hello-row { flex-wrap: wrap; justify-content: start; gap: 8px; } .hello-row h2 { flex-basis: 100%; } }
+
+/* le immaginette dei pulsanti: dopo la scritta, più alte del pulsante; l'alone chiaro ne interrompe il bordo */
+.ico:not([hidden]) { --ico: 54px; display: flex; align-items: center; justify-content: center; gap: 10px; }
+/* tutti larghi uguali, codice compreso; la scritta sta al centro dello spazio lasciato dall'immaginetta */
+.front { --menu: 250px; }
+.front .btn.ico, #home .join-row { justify-self: center; width: var(--menu); min-height: 36px; height: 36px; }
+.front .btn.ico { position: relative; padding: 0 calc(var(--ico) * 1.2 + 14px) 0 10px; }
+.front .btn.ico.left { padding: 0 10px 0 calc(var(--ico) * 1.2 + 14px); }
+#home .join-row { gap: 8px; }
+#home .join-row > * { min-height: 0; height: 100%; padding-block: 0; min-width: 0; }
+.ico::after { content: ''; flex: none; width: calc(var(--ico) * 1.2); height: var(--ico); position: absolute; right: 12px; top: 50%; translate: 0 -50%; background: center / contain no-repeat;
+  filter: drop-shadow(3px 0 0 var(--sheet)) drop-shadow(-3px 0 0 var(--sheet)) drop-shadow(0 2px 0 var(--sheet)) drop-shadow(0 -2px 0 var(--sheet)); }
+.ico.left::after { right: auto; left: 12px; }
+.half:has(> .ico) { row-gap: max(18px, 2dvh); }
+.ico-crea::after { background-image: url("icone/crea.svg"); }
+.ico-bot::after { background-image: url("icone/bot.svg"); }
+.ico-tutorial::after { background-image: url("icone/tutorial.svg"); }
+.ico-carte::after { background-image: url("icone/carte.svg"); }
+.ico-opzioni::after { background-image: url("icone/opzioni.svg"); }
+@media (max-height: 700px) { .ico:not([hidden]) { --ico: 44px; } .front .btn.ico, #home .join-row { min-height: 32px; height: 32px; } .half:has(> .ico) { row-gap: 13px; } }
+@media (max-height: 499px) { .ico:not([hidden]) { --ico: 32px; } .front { --menu: 210px; } .front .btn.ico, #home .join-row { min-height: 26px; height: 26px; white-space: nowrap; }
+ .half:has(> .ico) { row-gap: 9px; } #home .half:first-child { row-gap: 6px; } }
+@media (max-height: 499px) {
+  .options { gap: 6px; margin: 0 0 8px; }
+  .options .holds-pick > span { width: 190px; text-align: left; }
+  .options .holds-pick { justify-content: start; }
+  .options .holds-pick button { min-height: 40px; padding-block: 2px; white-space: nowrap; }
+}
+@media (min-width: 540px) and (max-height: 375px) { #home .or { display: none; } #home .hello-row .btn { min-height: 28px; height: 28px; } }

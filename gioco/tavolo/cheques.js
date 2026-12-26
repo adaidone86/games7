@@ -1,5 +1,6 @@
 // Gli assegni del turno: uno per azione. A ogni azione se ne strappa uno; passando, quelli rimasti volano via.
 // Lo strappo finisce sempre prima di mostrare il turno di chi viene dopo, altrimenti l'ultimo non si vedrebbe.
+import { play } from '../suoni/suoni.js';
 const TEAR_MS = 1500;
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const el = document.getElementById('turnInfo');
@@ -47,6 +48,7 @@ function step(settle = false) {
   if (!animate) { shown = latest; return paint(shown); }
   shown = turnOver ? { ...before, left: 0 } : latest;
   paint(shown, { from: before.left, lost: turnOver && latest.passed });
+  play(turnOver && latest.passed ? 'whoosh' : 'tear');
   timer = setTimeout(step, TEAR_MS, true);
 }
 
@@ -69,6 +71,7 @@ export async function demoCheques(lost) {
   clearTimeout(timer);
   const now = latest;
   paint({ ...now, left: lost ? 0 : now.left - 1 }, { from: now.left, lost });
+  play(lost ? 'whoosh' : 'tear');
   timer = setTimeout(() => { shown = null; step(); }, TEAR_MS);
   await new Promise(r => setTimeout(r, TEAR_MS + 300));
 }

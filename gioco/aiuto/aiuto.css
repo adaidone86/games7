@@ -1,0 +1,30 @@
+/* L'Aiuto: il suggerimento del momento, la spiegazione di ciò che si indica e il bordo di ciò che si può usare. */
+.help-toggle[aria-pressed="true"].btn.btn { background: var(--sun) !important; color: var(--ink) !important; }
+.tutoring .help-toggle { display: none; }
+@media (min-width: 1200px) and (min-height: 560px) {
+  #game:not(.tutoring) .ticker .help-toggle { margin-left: auto; }
+  #game:not(.tutoring) .ticker .help-toggle ~ .btn { margin-left: 0; }
+}
+.help-tip { position: fixed; z-index: 34; width: max-content; max-width: min(330px, calc(100vw - 16px)); padding: 9px 13px; background: var(--ink); color: #fffdf6; border: 2px solid var(--sun); border-radius: var(--wobble); font-size: .9375rem; line-height: 1.35; pointer-events: none; }
+.help-tip > b { display: block; font: 400 1.25rem/1.1 var(--display); color: var(--sun); }
+.help-tip p { margin: 3px 0 0; }
+.help-tip i { color: #d8cdb5; }
+.help-tip[hidden], .help-now[hidden] { display: none; }
+.helping .explained:not(.seat) { outline: 3px solid var(--sun); outline-offset: 2px; }
+.help-now { font-size: .9375rem; line-height: 1.25; color: #fffdf6; }
+.help-now b { color: #b9dc9f; }
+.helping .usable { filter: drop-shadow(0 0 3px #fffdf6) drop-shadow(0 0 8px #4f8a35); }
+/* sul PC il suggerimento sta nella barra in alto, tra il nome del gioco e i numeri */
+@media (min-width: 1200px) and (min-height: 560px) {
+  .help-now { position: absolute; left: 150px; right: calc(50% + 170px); top: 50%; translate: 0 -50%; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+}
+@media (min-width: 1200px) and (max-width: 1500px) and (min-height: 560px) { .help-now { left: 118px; right: calc(50% + 140px); font-size: .8125rem; -webkit-line-clamp: 3; line-height: 1.15; } }
+/* dove è stretto compare sul tavolo per qualche secondo */
+@media (max-width: 1199px), (max-height: 559px) {
+  .help-now { position: absolute; top: calc(100% + 8px); left: 50%; translate: -50% 0; width: max-content; max-width: min(520px, 72vw); padding: 7px 12px; font-size: .875rem; background: var(--ink); border: 2px solid var(--sun); border-radius: var(--wobble); pointer-events: none; transition: opacity .3s; }
+  .help-now.gone { opacity: 0; }
+  /* mai sopra i pulsanti di un riquadro aperto: lì spiega il tocco */
+  #game:has(#cardDetail:not([hidden])) .help-now, #game:has(#pendingPanel .urgent) .help-now { display: none; }
+  .help-tip { max-width: min(300px, 60vw); padding: 6px 10px; font-size: .8125rem; line-height: 1.25; }
+}
+@media (max-width: 899px), (max-height: 559px) { #game .help-toggle { width: 38px; padding-inline: 0; font-size: 0; } .help-toggle::before { content: '?'; font-size: 1.125rem; } }

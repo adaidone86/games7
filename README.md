@@ -59,6 +59,8 @@ Il gioco sta in `gioco/`, una cartella per argomento.
 | `gioco/tavolo/` | Ciò che sta sul tavolo e intorno | `seats.js` avversari seduti · `tycoon.js` il Mercato (moneta, Sponge o Krogyn), con il prezzo · `vault.js` il forziere con il Tesoro della MasSETTEria (il Tesoriere è in `personaggi/tesoriere.js`) · `loot.js` monete e 7 · `cheques.js` gli assegni delle azioni · `piles.js` mazzi e scarti |
 | `gioco/giocatore/` | Le mani e i movimenti | `effects.js` mani che seguono il mouse, dado, carte e animazioni · `cardview.js` la carta in 3D · `esiti.js` i messaggi dopo il dado · `holds.js` scelta della mano · `mano-*.svg` |
 | `gioco/aspetto/` | Grafica e sfondo | `style.css` base comune · `tavolo.css` disposizione del tavolo, misure per PC e telefono · `vignetta.css` colori e tratto a inchiostro · `schermate.css` accesso, home, sala e amministrazione su PC |
+| `gioco/aiuto/` | L'Aiuto durante la partita | `testi.js` spiegazioni e suggerimenti, si ritoccano solo qui · `aiuto.js` cosa si sta indicando · `aiuto.css` |
+| `gioco/suoni/` | I suoni, creati dal codice | `suoni.js` |
 | `gioco/tutorial/` | Il tutorial | `steps.js` i passi con i loro testi, si ritoccano solo qui · `tutorial.js` il tavolo guidato e il riquadro che spiega · `tutorial.css` |
 | `gioco/admin/` | Solo per l'amministratore | `testbench.js` test delle carte · `activity.js` registro attività |
 

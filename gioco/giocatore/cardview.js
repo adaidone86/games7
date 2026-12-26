@@ -1,5 +1,6 @@
 // La carta in grande, in 3D: parte da dove si è toccato e ci ritorna quando si chiude, si inclina seguendo il puntatore e con un tocco mostra il retro.
 
+import { play } from '../suoni/suoni.js';
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 const TILT = 24; // gradi, al bordo dello schermo
 
@@ -66,6 +67,7 @@ export function showCard(cardHTML, name, from) {
   // Sulle carte originali alcune regole sono superate: sotto si legge sempre quella in uso.
   view.querySelector('.card-rule').textContent = `Regola in uso: ${view.querySelector('.ctext, .newspaper > p:last-child')?.textContent}`;
   document.body.append(view);
+  play('whoosh');
 
   const box = view.firstElementChild;
   box.setAttribute('aria-label', name);

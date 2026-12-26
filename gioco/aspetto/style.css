@@ -83,13 +83,13 @@ input[type=checkbox] { min-height: 0; width: 20px; height: 20px; }
 .bench details .muted { margin-top: 8px; }
 .bench details .bench-row + .bench-row { margin-top: 12px; }
 .bench .group { margin: 8px 0 0 14px; }
-.testing .countdown, .testing .bar, .testing .admin-btn { display: none; }
+.testing .countdown, .testing .bar { display: none; }
 
 .front.top { justify-content: flex-start; }
 .front.top .wide-sheet { margin: 0; }
 .section-head .link { white-space: nowrap; }
 .hello-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-.hello-row h2 { min-width: 0; overflow-wrap: anywhere; font-size: clamp(1.125rem, 4.9vw, 1.5rem); }
+.hello-row h2 { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; font-size: clamp(1.125rem, 4.9vw, 1.5rem); }
 .hello-row .btn { flex: none; }
 .here { color: var(--up); font-weight: 600; }
 .here::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: currentColor; }
@@ -234,3 +234,4 @@ button.holds { min-height: 44px; padding: 6px 16px; }
 @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
 
 }
+.options { display: grid; gap: 20px; margin: 8px 0 20px; }

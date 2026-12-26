@@ -3,6 +3,7 @@
 import { sayOutcome } from './esiti.js';
 import { holds } from './holds.js';
 import * as moods from '../personaggi/moods.js';
+import { play } from '../suoni/suoni.js';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const $ = id => document.getElementById(id);
@@ -89,10 +90,12 @@ function dice(value, purpose, mine) {
         // lo solleva
         await done(group.animate({ transform: [table, 'translateY(0) rotate(0)'] }, { duration: 240, easing: 'ease-out', fill: 'forwards' }), 350);
         // agita la mano
+        play('shake');
         const shake = group.animate(
           { transform: ['none', `translate(-26px, ${from * 12}px) rotate(-13deg)`, 'translate(0, -10px)', `translate(26px, ${from * 12}px) rotate(13deg)`, 'none'] },
           { duration: 250, iterations: 3, easing: 'linear' });
         await Promise.all([done(shake, 900), tumble(die, 9, 80, value)]);
+        play('roll');
         // lo lancia: la mano si ritira mentre il dado rotola e si ferma
         caption.style.visibility = '';
         arms.forEach(m => m.animate({ translate: ['0 0', out] }, { duration: 460, delay: 60, easing: 'ease-in', fill: 'forwards' }));
@@ -104,6 +107,7 @@ function dice(value, purpose, mine) {
         await Promise.all([done(roll, 900), tumble(die, 8, 85, value + 2)]);
       } finally { hands.classList.remove('away'); }
       die.innerHTML = pipsHTML(value);
+      play('land');
       caption.textContent = `${purpose ? `${purpose}: ` : ''}${value}`;
       await wait(800);
       await leave(el);
@@ -153,6 +157,7 @@ function shuffle(kind) {
           // le carte cadono una da una, un po' da una parte e un po' dall'altra
           cards = packs[-1].flatMap((c, j) => [c, packs[1][j]]);
           let fall;
+          play('riffle', pace);
           cards.forEach((c, k) => {
             const side = k % 2 ? 1 : -1, j = k >> 1;
             c.style.zIndex = 10 + k;
@@ -201,6 +206,7 @@ function card(html, who, mine, ground) {
       const side = mine && holds() === 'sinistra' ? 1 : -1; // da che lato arriva il braccio
       const caption = el.querySelector('.caption');
       caption.textContent = who;
+      play('whoosh');
       caption.style.visibility = 'hidden';
       hands.classList.toggle('away', mine);
       try {
@@ -224,6 +230,7 @@ function card(html, who, mine, ground) {
       caption.style.visibility = 'hidden';
       await done(played.animate({ translate: ['0 0', `${b.x - a.x}px ${b.y - a.y}px`], scale: [1, b.w / a.w] }, { duration: 420, easing: 'ease-in', fill: 'forwards' }), 600);
       land();
+      play('slap');
     },
   });
 }
@@ -270,6 +277,7 @@ function news(html) {
   enqueue({
     html: html,
     async run(el) {
+      play('law');
       await done(el.firstElementChild.animate(
         { transform: ['perspective(900px) translateY(-60vh) rotateY(-540deg) scale(.6)', 'perspective(900px) translateY(0) rotateY(0) scale(1)'] },
         { duration: 700, easing: 'cubic-bezier(.15,.7,.3,1)', fill: 'forwards' }), 800);
@@ -291,6 +299,7 @@ function alarm(giro, pub) {
     html: `<div class="alarm ${mood}"><b>${title}</b><strong>${text}</strong><small>${rule}</small></div>`,
     async run(el) {
       moods.everyone(pub, mood);
+      play(mood);
       await done(el.firstElementChild.animate(
         { opacity: [0, 1, 1], transform: ['scale(2.2) rotate(5deg)', 'scale(.94) rotate(-3deg)', 'scale(1) rotate(-2deg)'] },
         { duration: 340, easing: 'ease-in', fill: 'forwards' }), 500);
@@ -309,6 +318,7 @@ function outcome({ title, text, tone }) {
       const box = el.firstElementChild;
       box.children[0].textContent = title;
       box.children[1].textContent = text;
+      play(tone);
       await done(box.animate(
         { opacity: [0, 1, 1], transform: ['scale(1.8) rotate(4deg)', 'scale(.95) rotate(-2deg)', 'scale(1) rotate(-1deg)'] },
         { duration: 280, easing: 'ease-in', fill: 'forwards' }), 420);
@@ -322,6 +332,7 @@ function yourTurn() {
   enqueue({
     html: '<p class="stamp">Tocca a te</p>',
     async run(el) {
+      play('turn');
       el.firstElementChild.animate(
         { opacity: [0, 1], transform: ['rotate(-8deg) scale(2.4)', 'rotate(-8deg) scale(1)'] },
         { duration: 220, easing: 'ease-in', fill: 'forwards' });
@@ -349,7 +360,18 @@ function floatNumber(target, diff, label) {
 
 const pop = el => el?.animate({ transform: ['scale(1)', 'scale(1.45)', 'scale(1)'] }, { duration: 420, easing: 'ease-out' });
 
-function rowChanges(before, now) {
+// Un suono solo per tutto ciò che cambia insieme: prima ciò che riguarda me.
+function changeSound(before, now, uid) {
+  const all = Object.keys(now).filter(u => before[u]);
+  if (all.some(u => now[u].bankrupt && !before[u].bankrupt)) return play('ruin');
+  const mine = before[uid] && { coins: now[uid].coins - before[uid].coins, setteh: now[uid].setteh - before[uid].setteh };
+  if (mine?.setteh) play(mine.setteh > 0 ? 'sevenUp' : 'sevenDown');
+  else if (mine?.coins) play(mine.coins > 0 ? 'coinsUp' : 'coinsDown');
+  else if (all.some(u => now[u].coins !== before[u].coins)) play('coin');
+}
+
+function rowChanges(before, now, uid) {
+  changeSound(before, now, uid);
   for (const row of document.querySelectorAll('.prow[data-uid]')) {
     const a = before[row.dataset.uid];
     const b = now[row.dataset.uid];
@@ -372,7 +394,7 @@ function rowChanges(before, now) {
 
 // Un mazzo che cambia: gli scarti ricevono una carta, il mazzo rimescolato passa tra due mani.
 const pile = id => document.querySelector(`.pile[data-pile="${id}"]`);
-const dropOn = id => pile(id)?.firstElementChild.animate({ translate: ['0 -46px', '0 0'], opacity: [0, 1] }, { duration: 420, easing: 'cubic-bezier(.3,.7,.4,1.3)' });
+const dropOn = id => { play('slap'); return pile(id)?.firstElementChild.animate({ translate: ['0 -46px', '0 0'], opacity: [0, 1] }, { duration: 420, easing: 'cubic-bezier(.3,.7,.4,1.3)' }); };
 const centre = el => { const r = el.getBoundingClientRect(); return r.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width } : null; };
 
 // Le carte coperte volano dal mazzo all'avversario che pesca.
@@ -385,6 +407,7 @@ function drawnBy(uid, n, back) {
   for (let i = 0; i < Math.min(n, 4); i++) {
     const el = document.createElement('div');
     el.className = 'drawn';
+    setTimeout(play, i * 140, 'flick');
     el.innerHTML = back('action');
     el.style.cssText = `left:${from.x - from.w / 2}px;top:${from.y - from.w * .6}px;width:${from.w}px`;
     $('stage').append(el);
@@ -434,6 +457,7 @@ async function deal(ids) {
       hide(ids.slice(i + 1));
       if (!to) continue;
       reach(hands, to.x, to.y + to.w * .4);
+      play('flick');
       await done(el.animate([{ transform: `translate(${from.x - to.x}px, ${from.y - to.y}px) scale(${from.w / to.w}) rotate(-12deg)`, offset: 0 }],
         { duration: quick ? 260 : 380, easing: 'cubic-bezier(.3,.7,.3,1)' }), 700);
     }
@@ -481,7 +505,7 @@ const nameIn = pub => u => pub.players[u]?.name ?? 'Un giocatore';
 
 export async function demo(name, { pub, uid, rival, card: cardHtml, news: newsHtml, back, die, hand }) {
   const row = change => onScreen(document.querySelector(`.prow[data-uid="${CSS.escape(uid)}"]`),
-    () => rowChanges(pub.players, { ...pub.players, [uid]: { ...pub.players[uid], ...change } }));
+    () => rowChanges(pub.players, { ...pub.players, [uid]: { ...pub.players[uid], ...change } }, uid));
   const { coins, setteh } = pub.players[uid];
   const shows = {
     dice: () => dice(die, 'Dado di prova', true),
@@ -506,7 +530,7 @@ export async function demo(name, { pub, uid, rival, card: cardHtml, news: newsHt
     discard: () => onScreen($('piles'), () => dropOn('action-discard')),
     shuffle: () => onScreen($('piles'), () => shuffle('action')),
     shuffleMarket: () => onScreen($('piles'), () => shuffle('market')),
-    win: confetti,
+    win: () => { play('win'); confetti(); },
   };
   await shows[name]();
   await wait({ win: 5000, price: 700 }[name] ?? 1500);
@@ -532,6 +556,8 @@ export function update(pub, uid, hand, draw) {
   };
   const before = last;
   last = now;
+  // Con la scheda in secondo piano niente animazioni, ma il suono avvisa che tocca a me.
+  if ((document.hidden || calm.matches) && before?.code === now.code && now.status === 'playing' && now.turn === uid && before.turn !== uid) play('turn');
   if (!before || before.code !== now.code || before.status !== 'playing' || document.hidden || calm.matches) return;
 
   // Righe di cronaca arrivate dall'ultima volta: dicono chi ha giocato quale carta.
@@ -550,7 +576,7 @@ export function update(pub, uid, hand, draw) {
   if (now.price !== before.price) pop($('statPrice'));
   // Dopo dado e carte, altrimenti il risultato si vedrebbe in anticipo.
   if (now.price !== before.price || JSON.stringify(before.players) !== JSON.stringify(now.players)) {
-    enqueue({ html: '', run: () => { rowChanges(before.players, now.players); moods.release(); } });
+    enqueue({ html: '', run: () => { rowChanges(before.players, now.players, uid); moods.release(); } });
   }
   pileChanges(piles(before), piles(now), uid, draw.back);
   if (before.hand && now.hand) deal(now.hand.filter(id => !before.hand.includes(id)));
@@ -558,6 +584,7 @@ export function update(pub, uid, hand, draw) {
     queue = [];
     landing.clear(); hideLanding();
     $('stage').replaceChildren();
+    play(pub.winner === uid ? 'win' : 'lose');
     if (pub.winner === uid) confetti();
   } else if (now.turn === uid && before.turn !== uid) yourTurn();
 }

@@ -76,5 +76,5 @@ export const STEPS = [
   { title: 'Cronaca e uscita', at: ['.chronicle', '.log-toggle'],
     text: 'La <b>Cronaca</b> racconta tutto quello che succede: tocca il nome di una carta per rivederla. Il pulsante in alto la apre e la chiude.<br><b>Esci</b> serve a lasciare la partita, il <b>Regolamento</b> completo è sempre in fondo alla Cronaca.' },
   { title: 'Sei pronto!', end: true,
-    text: 'Compra quando il prezzo è basso, tieni monete per le tasse e punta ai <b>7 Setteh™</b> o alle <b>77 monete</b>. Per fare pratica gioca contro i bot.' },
+    text: 'Compra quando il prezzo è basso, tieni monete per le tasse e punta ai <b>7 Setteh™</b> o alle <b>77 monete</b>. Per fare pratica gioca contro i bot: con il pulsante <b>Aiuto</b>, in alto, il gioco ti spiega ogni cosa mentre giochi.' },
 ];

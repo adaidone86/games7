@@ -1,6 +1,7 @@
 // Il forziere sotto il Mercato: dentro c'è il Tesoro della MasSETTEria, fuori le monete ancora sulle
 // carte dei Membri, che ci finiranno quando si chiudono. Cresce finché il Capo non lo svuota.
 // Lo apre il Tesoriere: per incassare, e per consegnare tutto al Capitalista che riscuote.
+import { play } from '../suoni/suoni.js';
 import { sackSVG, treasurer } from '../personaggi/tesoriere.js';
 
 const LINE = 'stroke="#1c1712" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"';
@@ -83,6 +84,7 @@ export async function handOver(uid) {
   if (!a?.width || !b?.width) return;
   const sack = Object.assign(document.createElement('div'), { className: 'flying-sack', innerHTML: `<svg viewBox="-32 -34 64 62">${sackSVG()}</svg>` });
   document.body.append(sack);
+  play('hoard');
   const from = [a.left + a.width * .1, a.top + a.height * .58];
   const to = [b.left + b.width / 2, b.top + b.height / 2];
   const at = ([x, y], turn, scale) => `translate(${x}px, ${y}px) translate(-50%, -50%) rotate(${turn}deg) scale(${scale})`;
