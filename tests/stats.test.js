@@ -29,7 +29,11 @@ async function playOut(bots) {
     const pd = s.pending;
     const tryTo = (type, params = {}) => { try { host.local(type, params); return true; } catch { return false; } };
     if (pd?.type === 'window' && pd.eligible.includes('host') && !pd.passed.includes('host')) tryTo('windowPass');
-    else if (!pd && s.turn.uid === 'host') { if (me.hand.length && tryTo('discard', { card: me.hand[0] })) discarded++; else tryTo('pass') || tryTo('draw'); }
+    else if (pd?.kind === 'austerity' && pd.uid === 'host') tryTo('choose', { option: 'skip' });
+    else if (!pd && s.turn.uid === 'host') {
+      // Il 7 è il Futuro obbliga a un'offerta a chi sta a sinistra: con gli altri la mossa viene rifiutata
+      if (s.cards[s.market.active] === 'futuro' && !s.turn.futureDone && s.seats.some(u => u !== 'host' && tryTo('trade', { target: u, dir: 'buy', price: 2 }))) continue;
+      if (me.hand.length && tryTo('discard', { card: me.hand[0] })) discarded++; else tryTo('pass') || tryTo('draw'); }
   }
   host.stop();
   return { net, host, discarded };

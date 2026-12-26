@@ -14,7 +14,8 @@ function topicFor(node) {
   if (!node?.closest?.('#game') || node.closest('#coach, #benchPanel, .rotate, #endBanner')) return null;
   for (const [selector, title, text] of TOPICS) {
     const el = node.closest(selector);
-    if (el) return { el, title, text };
+    // #stand non ha una misura sua: si inquadra la bancarella che contiene
+    if (el) return { el: el.id === 'stand' ? el.querySelector('.stall') ?? el : el, title, text };
   }
   return null;
 }
@@ -97,6 +98,7 @@ export function refreshHelp() {
   const free = c.pub.turn.uid === c.uid && !c.pub.pending && c.pub.turn.actionsLeft > 0 && c.pub.status === 'playing';
   document.querySelectorAll('.loot-item').forEach(el => el.classList.toggle('usable', free && c.pub.players[c.uid][el.dataset.grab] > 0));
   document.querySelectorAll('#hand .card').forEach(el => el.classList.toggle('usable', c.pub.status === 'playing' && !whyNot(c, el.dataset.key)));
+  if (shown?.matches('.stall') && !shown.isConnected) explain(topicFor($('stand')));
   // Il tavolo è stato ridisegnato: la spiegazione segue l'elemento, o sparisce con lui.
   if (shown && !(shown.isConnected && shown.offsetWidth)) hideTip();
 }

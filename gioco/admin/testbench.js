@@ -87,6 +87,7 @@ export class TestBench {
       if (s.market.active) s.market.deck.unshift(s.market.active);
       Object.assign(s.market, { active: null, basePrice: 3, specBonus: 0, tesoro: 0 });
       Object.assign(s, { giro: 1, queue: [], pending: null, dice: null, log: [{ t: this.now(), text: 'Tavolo di prova pronto.' }] });
+      if (this.keeper) s.market.keeper = this.keeper; // altrimenti è a caso, come in partita
       this.turnTo(s, PLAYERS[0]);
       return s;
     });
@@ -108,6 +109,7 @@ export class TestBench {
 
   undo() {
     if (this.history.length) this.s = this.history.pop();
+    if (this.keeper) this.s.market.keeper = this.keeper;
   }
 
   // Toglie una copia della carta dai mazzi, o ne crea una se sono finite.
@@ -190,7 +192,10 @@ export class TestBench {
   }
 
   edit(field, value) {
-    if (field === 'keeper') return this.change(s => { s.market.keeper = value; });
+    if (field === 'keeper') {
+      this.keeper = value; // resta anche provando un'altra carta o ricominciando
+      return this.change(s => { s.market.keeper = value; }, { undo: false });
+    }
     const n = Math.floor(Number(value));
     if (!Number.isFinite(n)) return;
     const between = (min, max) => Math.min(max, Math.max(min, n));
@@ -236,7 +241,7 @@ export const ANIMATIONS = {
   dice: 'Dado', diceRival: 'Dado di un rivale', mine: 'Carta giocata da te', rival: 'Carta di un rivale', news: 'Nuova legge', turn: 'Tocca a te', giro7: 'Annuncio turno 7', giro14: 'Annuncio turno 14', outcomeGood: 'Esito: hai vinto', outcomeBad: 'Esito: hai perso', outcomeRival: 'Esito di un rivale', cheque: 'Azione usata', chequesLost: 'Azioni perse',
   deal: 'Carte pescate', drawn: 'Un rivale pesca', discard: 'Carta scartata', shuffle: 'Mazzo Azione rimescolato', shuffleMarket: 'Mazzo Mercato rimescolato', coinsUp: 'Monete +3', coinsDown: 'Monete −2', settehUp: 'Un 7 in più', settehDown: 'Un 7 in meno',
   price: 'Prezzo che cambia', bankrupt: 'Bancarotta', win: 'Vittoria',
-  marketUp: 'Mercato felice', marketDown: 'Mercato triste', marketWorried: 'Mercato che trema', marketTurn: 'Turno del Mercato', marketBankrupt: 'Bancarotta di un capitalista', 
+  marketUp: 'Mercato felice', marketDown: 'Mercato triste', marketWorried: 'Mercato che trema', marketTurn: 'Turno del Mercato', marketBankrupt: 'Bancarotta di un capitalista', marketLaugh: 'Usucapione per abbandono', 
   vaultTake: 'Riceve una moneta', vaultFill: 'Incassa nel forziere', vaultEmpty: 'Consegna il Tesoro', vaultFull: 'Forziere colmo',
   castIdle: 'In attesa', castTurn: 'Di turno', castJoy: 'Esulta', castAnger: 'Si arrabbia', castRuin: 'Fallisce', castWin: 'Festeggia',
 };
@@ -254,6 +259,8 @@ export function benchHTML() {
       ${button('prepare', 'Prova questa carta', 'primary')}${button('add', 'Aggiungi al tavolo')}
     </div>
     <div class="bench-row"><span>Giochi come</span><div class="row" data-slot="players"></div></div>
+    <div class="bench-row"><label class="field grow"><span>Chi fa il Mercato</span><select data-bench="keeper">${KEEPERS.map(k => `<option value="${k}">${k === KEEPERS[0] ? 'La moneta' : nameOf(k)}</option>`).join('')}</select></label></div>
+    <p class="muted">Tocca il Mercato, o il Tesoriere, per sentire le sue frasi.</p>
     </details>
     <p class="bench-hint" data-slot="hint" role="status"></p>
     <details><summary>Modifica il tavolo</summary>
@@ -266,7 +273,6 @@ export function benchHTML() {
       <div class="row">${button('fxAll', 'Tutte in fila', 'primary')}${button('fxStop', 'Ferma')}</div>
       <p class="muted">Si vedono soltanto: il tavolo non cambia. Carta e legge sono quelle scelte in “Carta da provare”.</p>
       <details class="group"><summary>Mercato</summary>
-      <label class="field"><span>Chi fa il Mercato</span><select data-bench="keeper">${KEEPERS.map(k => `<option value="${k}">${k === KEEPERS[0] ? 'La moneta' : nameOf(k)}</option>`).join('')}</select></label>
       ${fxButtons('market')}</details>
       <details class="group"><summary>Tesoriere MasSETTEonico</summary>
       ${fxButtons('vault')}</details>

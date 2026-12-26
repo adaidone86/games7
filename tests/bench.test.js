@@ -88,3 +88,19 @@ test('comandi: modifiche, turno, giro, dado fisso, niente uscita in caso di erro
   b.add('rebranding');
   assert.equal(b.priv.hand.at(-1).key, 'rebranding');
 });
+
+test('chi fa il Mercato resta quello scelto, anche cambiando carta, annullando o ricominciando', async () => {
+  const b = bench();
+  for (const keeper of ['vip1-m', 'vip2-m', 'moneta']) {
+    b.edit('keeper', keeper);
+    const is = when => assert.equal(b.pub.market.keeper, keeper, when);
+    is('subito');
+    b.prepare('usucapione');
+    is('dopo una carta');
+    b.edit('coins', 20);
+    b.undo();
+    is('dopo Annulla');
+    b.reset();
+    is('ricominciando');
+  }
+});

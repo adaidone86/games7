@@ -57,3 +57,23 @@ test('dice perché una carta non si può giocare', () => {
   assert.match(whyNot(see(b), 'bustarella'), /tiro di dado/);
   assert.match(whyNot(see(b, 'T2'), 'dividendi'), /tuo turno/);
 });
+
+test('le frasi segrete girano in ordine, con uno spazio in più a ogni giro', async () => {
+  const { line, SPEAKERS } = await import('../gioco/tavolo/segreto.js');
+  for (const s of Object.values(SPEAKERS)) assert.ok(`seg_${s.key}_${s.lines.length}`.length <= 24, 'nome accettato dalle regole');
+  const { lines } = SPEAKERS['vip2-m'];
+  const all = Array.from({ length: 15 }, (_, i) => line(lines, i));
+  assert.equal(new Set(all).size, 15);
+  for (let i = 0; i < 15; i++) {
+    assert.equal(line(lines, i + 15), ` ${all[i]}`);
+    assert.equal(line(lines, i + 30), `  ${all[i]}`);
+  }
+});
+
+test('ha scoperto tutto solo chi ha visto ogni frase di tutti i personaggi', async () => {
+  const { allFound, SPEAKERS } = await import('../gioco/tavolo/segreto.js');
+  const found = Object.fromEntries(Object.values(SPEAKERS).map(s => [s.key, s.lines.length]));
+  assert.equal(allFound({}), false);
+  assert.equal(allFound(found), true);
+  for (const key of Object.keys(found)) assert.equal(allFound({ ...found, [key]: found[key] - 1 }), false, key);
+});

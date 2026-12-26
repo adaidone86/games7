@@ -26,6 +26,7 @@ import { paintSounds, play, setSounds, startSounds, swapSounds } from './suoni/s
 import { helping, refreshHelp, startHelp, toggleHelp } from './aiuto/aiuto.js';
 import { Tutorial, coachHTML, placeCoach } from './tutorial/tutorial.js';
 import { ANIMATIONS, TestBench, benchHTML, paintBench } from './admin/testbench.js';
+import { speak } from './tavolo/segreto.js';
 import { atTable, install, isApp, paintInstall } from './webapp/webapp.js';
 
 // ------------------------------------------------------------------ stato
@@ -338,7 +339,7 @@ async function playFx(name, key) {
   if (name.startsWith('market')) {
     const el = $('market');
     const mood = name.slice(6).toLowerCase();
-    const feels = { up: 'joy', down: 'anger', bankrupt: 'crack' }[mood];
+    const feels = { up: 'joy', down: 'anger', bankrupt: 'crack', laugh: 'laugh' }[mood];
     const mine = marketShow = { mood, at: Date.now() };
     if (feels) moods.play(moods.MARKET, feels);
     el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -1360,6 +1361,7 @@ async function keepAwake() {
 }
 document.addEventListener('visibilitychange', keepAwake);
 document.addEventListener('click', keepAwake);
+for (const id of ['stand', 'vault']) $(id).addEventListener('click', () => pub && speak(id === 'vault' ? 'tesoriere' : pub.market.keeper, $(id), !(session instanceof TestBench)));
 
 // ------------------------------------------------------------------ avvio
 

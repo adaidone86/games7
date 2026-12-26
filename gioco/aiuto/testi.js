@@ -143,7 +143,7 @@ export const TOPICS = [
   ['.ground span', 'Carta giocata', () => 'Resta a terra fino a fine turno. Toccala per leggerla.'],
   ['#marketCard :is(h2, p)', c => MARKET_BY_KEY[c.pub.market.active]?.name ?? 'Nessuna legge', c => { const d = MARKET_BY_KEY[c.pub.market.active]; return d ? `${d.text} Vale per tutti finché non arriva un'altra legge.` : 'Quando si gira una Carta Mercato, il suo effetto vale per tutti.'; }],
   ['#vault', 'Il forziere', c => `Il Tesoro della MasSETTEria: ora ci sono ${mon(c.pub.market.tesoro)}. Le prende chi pesca il Capo della MasSETTEria.`],
-  ['#market', 'Il Mercato', c => `Oggi compra e vende Setteh™ a ${mon(c.pub.market.price)}. Il prezzo cambia a ogni giro con un dado.`],
+  ['#stand', 'Il Mercato', c => `Oggi compra e vende Setteh™ a ${mon(c.pub.market.price)}. Il prezzo cambia a ogni giro con un dado.`],
   // in alto e di lato
   ['.ticker dl div:nth-child(1)', 'Giro', c => (c.pub.giro < TAX ? 'Dal giro 7 le tasse raddoppiano, dal 14 arriva l\'Assessment.' : c.pub.giro < ASSESSMENT ? 'Le tasse sono raddoppiate: 2 monete per Setteh™. Dal giro 14 arriva l\'Assessment.' : 'A ogni giro perdi metà delle monete e ne paghi 1, poi arrivano le tasse.')],
   ['.ticker dl div:nth-child(2)', 'Prezzo', () => 'Quanto costa un Setteh™ in questo giro, per comprare e per vendere.'],

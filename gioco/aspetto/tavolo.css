@@ -567,3 +567,10 @@ html[data-cards="originali"] .hand .card.card[data-key] { background-size: 100% 
 .riffle + .caption { position: relative; z-index: 61; margin-top: calc(var(--gap, 10px) * 2); }
 .mixing-action [data-pile="action-deck"] svg, .mixing-market [data-pile="market-deck"] svg { visibility: hidden; }
 @media (max-width: 899px), (max-height: 559px) { .riffle { --m: 165px; --cw: 78px; } }
+
+/* il fumetto di chi fa il Mercato: la punta (--tip) guarda la sua bocca */
+.speech { position: fixed; z-index: 30; width: max-content; max-width: min(300px, 44vw); margin: 0; padding: 10px 14px; font: 600 1rem/1.35 var(--sans); white-space: pre-wrap; color: var(--ink); background: #fffdf6; border: 2.5px solid var(--ink); border-radius: 16px; box-shadow: 3px 4px 0 var(--ink); pointer-events: none; transform-origin: 100% var(--tip); animation: parla .22s ease-out; }
+.speech::after { content: ''; position: absolute; left: calc(100% - 9px); top: clamp(12px, calc(var(--tip) - 10px), calc(100% - 32px)); width: 16px; height: 16px; background: inherit; border: solid var(--ink); border-width: 2.5px 2.5px 0 0; transform: rotate(45deg); }
+@keyframes parla { from { transform: scale(.4); opacity: 0; } 70% { transform: scale(1.05); opacity: 1; } }
+#stand.talking .stall:not([class*="mood-"]) .keeper .p-head, #vault.talking .treasurer .p-head { animation: annuisce .3s ease-in-out infinite alternate; }
+@media (max-height: 499px) { .speech { padding: 7px 11px; font-size: .875rem; } }

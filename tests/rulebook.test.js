@@ -348,6 +348,15 @@ test('a fine turno Monopolio, Influencer, Bolla e Usucapione valgono solo per ch
   }
 });
 
+test('Usucapione: il Mercato ride solo se porta via un Setteh™', async () => {
+  for (const [setteh, laughs] of [[3, 1], [0, 0]]) {
+    const b = table({ T1: { coins: 10, setteh }, T2: { coins: 10 }, T3: { coins: 10 } }, { law: 'usucapione' });
+    await b.send('pass');
+    await drawAll(b);
+    assert.equal(b.s.market.laughs ?? 0, laughs);
+  }
+});
+
 test('OPI del 7: nel turno solo il primo Setteh™ venduto al Mercato vale 5', async () => {
   for (const price of [2, 7]) {
     const b = table({ T1: { coins: 0, setteh: 4, plus: 1 }, T2: { coins: 0, setteh: 2 } });

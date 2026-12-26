@@ -565,6 +565,7 @@ const TASKS = {
         if (!s.turn.traded) {
           if (plain(p) > 0) {
             moveSetteh(s, uid, 'market', 1);
+            s.market.laughs = (s.market.laughs || 0) + 1; // al tavolo il Mercato ride
             log(s, `🏚️ Usucapione: ${p.name} non ha fatto compravendite e perde un Setteh™.`);
           } else pay(s, uid, 2, 'market', 'Usucapione');
         }
@@ -1494,7 +1495,7 @@ function projectPublic(s) {
     market: {
       price: s.status === 'playing' || s.status === 'finished' ? price(s) : null,
       keeper: s.market.keeper ?? KEEPERS[0], basePrice: s.market.basePrice, active: activeMarket(s), tesoro: s.market.tesoro,
-      deckCount: s.market.deck.length, discard: pileOf(s, s.market.discard), crackNext: s.market.crackNext,
+      deckCount: s.market.deck.length, discard: pileOf(s, s.market.discard), crackNext: s.market.crackNext, laughs: s.market.laughs || 0,
     },
     actionDeckCount: s.actionDeck.length, actionDiscard: pileOf(s, freeDiscard(s)),
     ground: (s.ground?.cards || []).map(c => ({ ...c, key: key(s, c.id) })),

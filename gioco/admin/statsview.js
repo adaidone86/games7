@@ -2,6 +2,7 @@
 import { ACTION_CARDS, MARKET_CARDS } from '../motore/cards.js';
 import { nameOf } from '../personaggi/roster.js';
 import { stepsFor } from '../tutorial/steps.js';
+import { SPEAKERS } from '../tavolo/segreto.js';
 import { count, monthOf, pick, summarize } from './stats.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -61,11 +62,19 @@ function useHTML(d, uso) {
     return bars(name, start ? steps.map((s, i) => [`${i + 1}. ${s.title.replace(/&[a-z]+;/g, ' ')}`, v(`tut${n}_${i + 1}`), `${v(`tut${n}_${i + 1}`)} (${pct(v(`tut${n}_${i + 1}`), start)})`]) : [],
       { of: Math.max(1, start), note: start ? `Iniziato ${start} volte, finito ${v(`tut${n}_${steps.length}`)}. Dove la barra cala, lì si sono fermati.` : '' });
   };
+  // chi ha toccato i personaggi che parlano, e a che frase si è fermato
+  const talkers = Object.values(SPEAKERS).filter(s => s.lines.length);
+  const found = (s, i) => v(`seg_${s.key}_${i}`);
+  const ends = s => found(s, s.lines.length);
+  const all = v('seg_tutti'), touched = Math.max(1, ...talkers.map(s => found(s, 1)));
+  const secrets = bars('Chi tocca i personaggi', talkers.map(s => [s.name, found(s, 1)]), { of: touched, note: 'Su quanti dispositivi è stato toccato almeno una volta durante una partita.' })
+    + bars('Chi ha visto tutte le frasi', [...talkers.map(s => [`${s.name} (${s.lines.length})`, ends(s), found(s, 1) ? `${ends(s)} su ${found(s, 1)} (${pct(ends(s), found(s, 1))})` : '0']), ['Tutti e quattro', all]], { of: touched, note: 'Su quanti lo hanno toccato. Tra parentesi, quante frasi ha. Ogni dispositivo conta una volta.' })
+    + talkers.filter(s => s.lines.length > 1 && found(s, 1)).map(s => bars(`Dove si fermano: ${s.name}`, s.lines.map((text, i) => [`${i + 1}. ${text}`, found(s, i + 1), `${found(s, i + 1)} (${pct(found(s, i + 1), found(s, 1))})`, text]), { of: found(s, 1) })).join('');
   return `<div class="tiles-row">${tile('Visite', num(v('apre')))}${tile('Da telefono', pct(v('tel'), v('tel') + v('pc')))}${tile('Con l\'app', pct(v('app'), v('app') + v('web')))}${tile('Contro i bot', num(d.solo), 'partite da soli')}</div>
     <div class="stat-grid">${group('Sezioni aperte', [['regolamento', 'Regolamento'], ['galleria', 'Tutte le carte'], ['aiuto', 'Aiuto acceso'], ['opzioni', 'Opzioni'], ['novita', 'Novità delle versioni'], ['installa', 'Installa l\'app']].sort((a, b) => v(b[0]) - v(a[0])))}
     ${group('Aspetto delle carte', [['carte_gioco', 'Del gioco'], ['carte_originali', 'Originali']], 'Quello scelto a ogni visita.')}
     ${bars('Personaggi più scelti', share(Object.fromEntries(sorted(d.figures).slice(0, 8).map(([k, n]) => [nameOf(k), n])), Object.values(d.figures).reduce((a, b) => a + b, 0)))}
-    ${funnel(6, 'Tutorial da 2 a 6', false)}${funnel(7, 'Tutorial in 7', true)}</div>`;
+    ${funnel(6, 'Tutorial da 2 a 6', false)}${funnel(7, 'Tutorial in 7', true)}${secrets}</div>`;
 }
 
 const SECTIONS = { partite: 'Partite', carte: 'Carte', uso: 'Uso del gioco' };
@@ -81,7 +90,7 @@ export function statsHTML({ games, uso }, f) {
       ${select('period', 'Periodo', [['sempre', 'Sempre'], ['mese', 'Questo mese'], ['scorso', 'Mese scorso']])}
       ${select('n', 'Giocatori', [['', 'Tutti'], ...[2, 3, 4, 5, 6, 7].map(n => [String(n), `In ${n}`])])}
       ${select('who', 'Partite', [['persone', 'Solo persone'], ['bot', 'Con i bot'], ['tutte', 'Tutte']])}</div>
-    <p class="${d.total < FEW ? 'few' : 'muted'}">${d.total === 1 ? 'Calcolato su 1 partita.' : `Calcolato su ${d.total} partite.`}${d.total < FEW ? ` Sotto le ${FEW} le percentuali sono solo indicative.` : ''}${f.sub === 'uso' ? ' Visite, sezioni e tutorial dipendono solo dal periodo.' : ''}</p>
+    <p class="${d.total < FEW ? 'few' : 'muted'}">${d.total === 1 ? 'Calcolato su 1 partita.' : `Calcolato su ${d.total} partite.`}${d.total < FEW ? ` Sotto le ${FEW} le percentuali sono solo indicative.` : ''}${f.sub === 'uso' ? ' Visite, sezioni, tutorial e frasi segrete dipendono solo dal periodo.' : ''}</p>
     ${f.sub === 'carte' ? cardsHTML(d) : f.sub === 'uso' ? useHTML(d, used) : gamesHTML(d)}`;
 }
 
