@@ -1,7 +1,7 @@
 // Quali carte vedere: quelle disegnate dal gioco o le originali per intero. Lo sceglie ognuno sul proprio dispositivo.
 // Cambia solo lo stile (html[data-cards]); all'apertura lo imposta già lo script in index.html.
 const DECKS = { gioco: 'Del gioco', originali: 'Originali' };
-const deck = () => (document.documentElement.dataset.cards === 'originali' ? 'originali' : 'gioco');
+export const deck = () => (document.documentElement.dataset.cards === 'originali' ? 'originali' : 'gioco');
 
 export function setDeck(id) {
   if (!Object.hasOwn(DECKS, id)) return;

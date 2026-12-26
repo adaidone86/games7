@@ -1,6 +1,7 @@
 // La partita vista da un giocatore: ascolta le viste pubblicate da chi ospita e invia le mosse.
 // Se il giocatore è chi ospita, avvia anche l'arbitro (Host).
 import { Host } from './host.js';
+import { save } from '../admin/stats.js';
 
 const REPLY_TIMEOUT = 8000;
 
@@ -100,6 +101,7 @@ export class Session {
     if (this.hostUid !== this.net.uid) return this.send('leave');
     this.host?.stop(); // un bot non deve riscrivere una partita appena cancellata
     this.stops.splice(0).forEach(stop => stop());
+    if (this.host?.s.status === 'playing') save(this.net, this.host.s, 'interrotta'); // da soli contro i bot
     await this.net.update({ [this.base]: null, [`tables/${this.code}`]: null });
   }
 

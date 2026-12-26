@@ -1,6 +1,6 @@
 // SETTEH come app, con la sua icona. Le impostazioni sono in due file, che index.html sceglie in base al dispositivo:
 // manifest.json per telefoni e tablet (tutto schermo, orizzontale), manifest-pc.json per il PC (una finestra senza barre).
-const isApp = () => ['fullscreen', 'standalone'].some(m => matchMedia(`(display-mode: ${m})`).matches) || navigator.standalone === true;
+export const isApp = () => ['fullscreen', 'standalone'].some(m => matchMedia(`(display-mode: ${m})`).matches) || navigator.standalone === true;
 const isApple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 
 export function paintInstall() {

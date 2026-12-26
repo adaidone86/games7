@@ -196,3 +196,32 @@ test('attività e partite: le legge solo l\'amministratore, nessuno le falsifica
   no(canWrite(db, 'capo', { [`${g}/pub`]: '{}' }), 'l\'amministratore altera una partita');
   yes(canWrite(db, 'capo', { 'users/cattivo': null, 'approved/cattivo': null, 'blocked/cattivo': null, 'seen/cattivo': null }), 'rimuovere un utente');
 });
+
+test('statistiche, errori e pareri: tutti aggiungono, solo l\'amministratore legge e cancella', () => {
+  const game = { at: NOW, info: '{}' };
+  const error = n => ({ 'errors/abc/text': 'x', 'errors/abc/v': '0.0.21', 'errors/abc/where': 'home', 'errors/abc/device': 'PC', 'errors/abc/at': NOW, 'errors/abc/n': n });
+  const opinion = { vote: 1, text: 'bello', v: '0.0.21', at: NOW };
+  const full = { ...db, stats: { games: { g1: { at: 1, info: '{}' } }, uso: { '2026-12': { apre: 3 } } }, errors: { abc: { text: 'x', v: '1', where: 'home', device: 'PC', at: 1, n: 4 } }, feedback: { anna: { ...opinion, at: 1 } } };
+  for (const path of ['stats/games', 'stats/uso', 'errors', 'feedback']) {
+    yes(canRead(full, 'capo', path), `amministratore legge ${path}`);
+    for (const uid of [null, 'nuovo', 'anna', 'cattivo']) no(canRead(full, uid, path), `${uid} legge ${path}`);
+  }
+  yes(canWrite(full, 'anna', { 'stats/games/g2': game }), 'salvare il riassunto di una partita');
+  no(canWrite(full, 'anna', { 'stats/games/g1': game }), 'riscrivere un riassunto');
+  no(canWrite(full, 'anna', { 'stats/games/g1': null }), 'cancellare un riassunto');
+  no(canWrite(full, 'anna', { 'stats/games/g2': { ...game, chi: 'anna' } }), 'aggiungere campi al riassunto');
+  yes(canWrite(full, 'capo', { 'stats/games/g1': null }), 'l\'amministratore cancella un riassunto');
+  yes(canWrite(full, 'anna', { 'stats/uso/2026-12/apre': 4, 'stats/uso/2027-01/apre': 1 }), 'aumentare un contatore');
+  no(canWrite(full, 'anna', { 'stats/uso/2026-12/apre': 2 }), 'diminuire un contatore');
+  no(canWrite(full, 'anna', { 'stats/uso/2026-12/apre': 999 }), 'gonfiare un contatore');
+  yes(canWrite(full, 'anna', error(5)), 'contare di nuovo un errore');
+  yes(canWrite(db, 'anna', error(1)), 'segnalare un errore nuovo');
+  no(canWrite(full, 'anna', { 'errors/abc': null }), 'cancellare un errore');
+  yes(canWrite(full, 'capo', { 'errors/abc': null }), 'segnare risolto un errore');
+  yes(canRead(full, 'anna', 'feedback/anna'), 'rileggere il proprio parere');
+  yes(canWrite(full, 'anna', { 'feedback/anna': { ...opinion, vote: -1 } }), 'cambiare parere');
+  no(canWrite(full, 'anna', { 'feedback/bruno': opinion }), 'dare un parere per un altro');
+  no(canWrite(full, 'anna', { 'feedback/anna': { ...opinion, vote: 5 } }), 'voto inventato');
+  yes(canWrite(full, 'capo', { 'feedback/anna': null }), 'l\'amministratore toglie un parere');
+  for (const uid of ['nuovo', 'cattivo']) for (const patch of [{ 'stats/games/g2': game }, { 'stats/uso/2026-12/apre': 4 }, error(5), { [`feedback/${uid}`]: opinion }]) no(canWrite(full, uid, patch), `${uid} scrive ${Object.keys(patch)[0]}`);
+});

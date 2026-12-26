@@ -92,14 +92,12 @@ test('il nome è quello dell\'account, non quello scritto nella mossa', async t 
   assert.equal(g.pub().players.u8.name, 'Vero');
 });
 
-test('registro e riassunto per l\'amministratore', async t => {
+test('riassunto per l\'amministratore', async t => {
   const g = await table();
   t.after(() => g.host.stop());
-  const log = () => [...g.net.db].filter(([k]) => k.startsWith('log/')).map(([, e]) => [e.type, e.who, e.code]);
-  assert.deepEqual(log(), [['crea', undefined, g.code], ['entra', 'u1', g.code], ['entra', 'u2', g.code]]);
   g.send('u2', 'leave');
   g.host.local('start', {});
-  assert.deepEqual(log().slice(3), [['esce', 'u2', g.code], ['avvia', undefined, g.code]]);
+  assert.ok(![...g.net.db.keys()].some(k => k.startsWith('log/')), 'le attività non si registrano più');
   const info = JSON.parse(g.net.db.get(`tables/${g.code}`).info);
   assert.deepEqual([info.status, info.seats], ['playing', ['host', 'u1']]);
 });

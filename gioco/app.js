@@ -7,9 +7,11 @@ import * as effects from './giocatore/effects.js';
 import { sayOutcome } from './giocatore/esiti.js';
 import { showCard, showPages, toBlocks } from './giocatore/cardview.js';
 import { demoCheques, resetCheques, updateCheques } from './tavolo/cheques.js';
-import { logEntry } from './admin/activity.js';
+import { save, VERSION } from './admin/stats.js';
+import { note, report, startUsage } from './admin/usage.js';
+import { errorsHTML, feedbackHTML, statsHTML } from './admin/statsview.js';
 import { holds, setHolds, paintHolds } from './giocatore/holds.js';
-import { art, setDeck, swapDeck, paintDeck } from './carte/deck.js';
+import { art, deck, setDeck, swapDeck, paintDeck } from './carte/deck.js';
 import { followPrice, marketHTML } from './tavolo/tycoon.js';
 import * as vault from './tavolo/vault.js';
 import { lootHTML } from './tavolo/loot.js';
@@ -21,10 +23,10 @@ import { FIGURES, figureOf, nameOf } from './personaggi/roster.js';
 import { characterOf } from './bot/characters.js';
 import { myFigure, setFigure, pickerHTML, unlockReserved } from './personaggi/picker.js';
 import { paintSounds, play, setSounds, startSounds, swapSounds } from './suoni/suoni.js';
-import { refreshHelp, startHelp, toggleHelp } from './aiuto/aiuto.js';
+import { helping, refreshHelp, startHelp, toggleHelp } from './aiuto/aiuto.js';
 import { Tutorial, coachHTML, placeCoach } from './tutorial/tutorial.js';
 import { ANIMATIONS, TestBench, benchHTML, paintBench } from './admin/testbench.js';
-import { atTable, install, paintInstall } from './webapp/webapp.js';
+import { atTable, install, isApp, paintInstall } from './webapp/webapp.js';
 
 // ------------------------------------------------------------------ stato
 
@@ -44,8 +46,9 @@ let isAdmin = false;
 let adminOpen = false;
 let gallery = null;     // la raccolta delle carte: null = chiusa, 'action' o 'market'
 const people = { users: null, approved: {}, blocked: {}, roles: {}, online: {}, seen: {}, tables: {} };
-const panel = { tab: 'users', who: null, log: {} };
-const LOG_SIZE = 300;
+const panel = { tab: 'users', stats: { sub: 'partite', period: 'sempre', n: '', who: 'persone' } };
+// Statistiche, errori e pareri: `n` cambia a ogni lettura e fa ridisegnare la scheda.
+const insight = { n: 0, games: null, uso: {}, errors: {}, feedback: {}, denied: false };
 let stopOnline = null;
 const ui = { form: null, grab: null, selected: null, target: null, aimKey: null, manipPick: null, lastDiceAt: null, shownReveal: null, endClosed: false };
 
@@ -68,6 +71,7 @@ async function guarded(task) {
     await task();
     return true;
   } catch (e) {
+    if (e instanceof TypeError || e instanceof ReferenceError || e instanceof RangeError) report(e);
     toast(e.message || 'Errore di rete');
     return false;
   } finally {
@@ -98,7 +102,7 @@ function openSession(code) {
       render();
     },
     onGone: msg => { if (session === s) leaveLocal(leaving ? null : msg); },
-    onError: e => { console.error(e); toast('Problema di collegamento con la partita.'); },
+    onError: e => { console.error(e); report(e); toast('Problema di collegamento con la partita.'); },
   });
   session = s;
   return s;
@@ -433,11 +437,6 @@ const stateOf = u => (people.blocked[u] ? 'blocked' : people.roles[u] === 'admin
 const when = t => (t ? new Date(t).toLocaleString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'mai');
 const userName = id => (id === 'market' ? 'il Mercato' : id?.startsWith('bot-') ? `${nameOf(id.slice(4))} (bot)` : people.users?.[id]?.name ?? 'utente rimosso');
 const STATES = { waiting: 'In attesa', ok: 'Approvato', admin: 'Amministratore', blocked: 'Bloccato' };
-const EVENTS = {
-  iscrizione: 'si registra', accesso: 'apre il gioco', crea: 'crea la partita', entra: 'entra nella partita',
-  esce: 'esce dalla partita', avvia: 'avvia la partita', fine: 'vince la partita',
-  approva: 'approva', blocca: 'blocca', sblocca: 'sblocca', chiude: 'chiude d\'ufficio la partita',
-};
 
 // Le azioni senza ritorno chiedono un secondo tocco.
 function sure(el, task) {
@@ -464,8 +463,7 @@ function userRows(list, tables) {
         <div class="muted">Iscritto il ${new Date(u.createdAt).toLocaleDateString('it-IT')}</div></div>
       <div class="row">${u.state === 'waiting' ? button('approve', u.id, 'Approva', 'primary') : ''}
         ${u.state === 'waiting' || u.state === 'ok' ? button('block', u.id, 'Blocca', 'danger') : ''}
-        ${u.state === 'blocked' ? button('unblock', u.id, 'Sblocca') + button('removeUser', u.id, 'Rimuovi', 'danger') : ''}
-        ${button('userLog', u.id, 'Attività')}</div></div>`;
+        ${u.state === 'blocked' ? button('unblock', u.id, 'Sblocca') + button('removeUser', u.id, 'Rimuovi', 'danger') : ''}</div></div>`;
   }).join('') || '<p class="muted">Nessun iscritto.</p>';
 }
 
@@ -480,20 +478,33 @@ function tableRows(tables) {
   }).join('') || '<p class="muted">Nessuna partita aperta.</p>';
 }
 
-function logRows() {
-  const list = Object.entries(panel.log).sort(([a], [b]) => (a < b ? 1 : -1)).map(([, e]) => e)
-    .filter(e => !panel.who || e.uid === panel.who || e.who === panel.who);
-  const ofPlayer = ['entra', 'esce', 'fine']; // scritte da chi ospita, ma riguardano un giocatore
-  const text = e => {
-    if (e.type === 'fine' && !e.who) return `Partita <b>${esc(e.code)}</b> finita`;
-    const subject = ofPlayer.includes(e.type) && e.who ? e.who : e.uid;
-    const object = subject === e.uid && e.who && e.who !== e.uid ? ` <b>${esc(userName(e.who))}</b>` : '';
-    return `<b>${esc(userName(subject))}</b> ${EVENTS[e.type] || esc(e.type)}${object}${e.code ? ` <b>${esc(e.code)}</b>` : ''}`;
-  };
-  return `<div class="section-head">${panel.who
-    ? `<span>Attività di <b>${esc(userName(panel.who))}</b></span><button class="link" data-act="allLog">Mostra tutti</button>`
-    : `<span class="muted">Ultime ${LOG_SIZE} attività</span><button class="link" data-act="clearLog">Svuota registro</button>`}</div>`
-    + (list.map(e => `<div class="log-row"><time>${when(e.at)}</time><span>${text(e)}</span></div>`).join('') || '<p class="muted">Nessuna attività.</p>');
+const DENIED = '<p class="notice">Il database non accetta ancora questi dati: ripubblica le regole di Firebase (firebase/database.rules.json).</p>';
+const INSIGHTS = {
+  stats: () => (insight.games ? statsHTML(insight, panel.stats) : '<p class="muted">Leggo i dati…</p>'),
+  errors: () => errorsHTML(insight.errors, when),
+  feedback: () => feedbackHTML(insight.feedback, userName, when),
+};
+const denied = () => { insight.denied = true; render(); };
+
+// Si leggono solo aprendo la scheda. Restano le ultime partite: le più vecchie si tolgono da sole.
+const KEEP_GAMES = 500;
+async function loadStats() {
+  try {
+    const [games, uso] = [await net.get('stats/games') || {}, await net.get('stats/uso') || {}];
+    const ids = Object.keys(games).sort();
+    const old = ids.splice(0, Math.max(0, ids.length - KEEP_GAMES));
+    if (old.length) net.update(Object.fromEntries(old.map(id => [`stats/games/${id}`, null]))).catch(console.warn);
+    Object.assign(insight, { n: insight.n + 1, games: ids.map(id => ({ ...JSON.parse(games[id].info), at: games[id].at })), uso, denied: false });
+    render();
+  } catch (e) { console.warn(e); denied(); }
+}
+
+// Nel database resta l'essenziale: via le partite finite da un'ora, quelle ferme da un mese e il vecchio registro delle attività.
+async function tidy() {
+  const tables = await net.get('tables') || {};
+  const age = t => net.now() - t.at;
+  const gone = Object.entries(tables).filter(([, t]) => age(t) > (JSON.parse(t.info).status === 'finished' ? 3600_000 : 30 * 86400_000)).map(([code]) => code);
+  await net.update(Object.fromEntries(['log', ...gone.flatMap(c => [`games/${c}`, `tables/${c}`])].map(path => [path, null])));
 }
 
 function renderAdmin() {
@@ -511,11 +522,12 @@ function renderAdmin() {
   if (!adminOpen) return;
   const playing = tables.filter(t => t.status === 'playing' && t.live).length;
   $('adminSummary').textContent = `${list.filter(u => u.online).length} online, ${playing} ${playing === 1 ? 'partita' : 'partite'} in corso, ${waiting} in attesa`;
-  const tabs = [['users', `Utenti (${list.length})`], ['tables', `Partite (${tables.length})`], ['log', 'Attività']];
+  const tabs = [['users', `Utenti (${list.length})`], ['tables', `Partite (${tables.length})`],
+    ['stats', 'Statistiche'], ['errors', `Errori (${Object.keys(insight.errors).length})`], ['feedback', `Pareri (${Object.keys(insight.feedback).length})`]];
   patch($('adminTabs'), JSON.stringify([panel.tab, tabs]), () => tabs.map(([id, text]) =>
     `<button data-act="adminTab" data-tab="${id}" aria-pressed="${id === panel.tab}">${text}</button>`).join(''));
-  patch($('adminBody'), JSON.stringify([panel, list, tables, people.seen]), () =>
-    (panel.tab === 'users' ? userRows(list, tables) : panel.tab === 'tables' ? tableRows(tables) : logRows()));
+  patch($('adminBody'), INSIGHTS[panel.tab] ? JSON.stringify([panel.tab, panel.stats, insight.n, insight.denied]) : JSON.stringify([panel, list, tables, people.seen]), () =>
+    (INSIGHTS[panel.tab] ? insight.denied ? DENIED : INSIGHTS[panel.tab]() : panel.tab === 'users' ? userRows(list, tables) : tableRows(tables)));
 }
 
 // L'amministratore vede gli iscritti in tempo reale, anche durante una partita.
@@ -529,25 +541,46 @@ function watchPeople() {
       render();
     }, () => toast('Non riesco a leggere i dati di amministrazione.'));
   }
-  net.onLast('log', LOG_SIZE, value => { panel.log = value || {}; render(); }, () => toast('Non riesco a leggere le attività.'));
+  for (const key of ['errors', 'feedback']) net.on(key, value => { insight[key] = value || {}; insight.n++; render(); }, denied);
+  tidy().catch(e => console.warn('Pulizia non riuscita', e));
 }
+
+// ------------------------------------------------------------------ parere sul gioco, solo per chi lo vuole dare
+
+let opinion = null; // { vote: 1 o -1, text, at, v }: uno per giocatore, si può cambiare
+let thumb = 1;
+function paintThumb() { $('thumbBtn').setAttribute('aria-pressed', String(!!opinion)); }
+function askOpinion() {
+  thumb = opinion?.vote ?? 1;
+  openModal(`<h2>Ti piace SETTEH?</h2><div class="thumbs" role="group" aria-label="Il tuo voto">
+      <button type="button" data-act="thumb" data-vote="1" aria-pressed="${thumb === 1}"><i class="thumb"></i>Mi piace</button>
+      <button type="button" data-act="thumb" data-vote="-1" aria-pressed="${thumb === -1}"><i class="thumb down"></i>Non mi piace</button></div>
+    <label class="field">Vuoi aggiungere qualcosa? (facoltativo)<textarea id="opinionText" maxlength="300" rows="3">${esc(opinion?.text || '')}</textarea></label>
+    <p class="muted">Lo legge l'amministratore, insieme al tuo nome. Puoi cambiarlo quando vuoi.</p>
+    <div class="row ask"><button class="btn primary" data-act="sendOpinion">${opinion ? 'Aggiorna' : 'Invia'}</button></div>`);
+}
+const sendOpinion = () => guarded(async () => {
+  const mine = { vote: thumb, text: $('opinionText').value.trim(), v: VERSION };
+  await net.update({ [`feedback/${uid}`]: { ...mine, at: net.stamp() } }).catch(e => { console.warn(e); throw new Error('Non riesco a inviarlo ora. Riprova più tardi.'); });
+  opinion = mine;
+  paintThumb();
+  $('modal').hidden = true;
+  toast('Grazie, parere inviato!', true);
+});
 
 function setAccess(value) {
   if (access === value) return;
   access = value;
   if (value !== 'ok') return session ? leaveLocal() : render();
+  startUsage(net, () => [matchMedia('(pointer: coarse)').matches ? 'tel' : 'pc', isApp() ? 'app' : 'web', `carte_${deck()}`]);
+  net.get(`feedback/${uid}`).then(v => { opinion = v; paintThumb(); }).catch(() => {});
   render();
   resume().catch(e => toast(e.message));
 }
 
-// Segna chi è collegato e scrive l'accesso nel registro, una volta sola se si ricarica la pagina.
-async function noteAccess(isNew) {
-  try {
-    const last = await net.get(`seen/${uid}`);
-    stopOnline = net.presence(`online/${uid}`, `seen/${uid}`);
-    if (isNew) await net.update(logEntry(net, 'iscrizione'));
-    else if (!last || net.now() - last > 30 * 60_000) await net.update(logEntry(net, 'accesso'));
-  } catch (e) { console.warn('Accesso non registrato', e); } // per esempio un account bloccato
+// Segna chi è collegato e quando è passato l'ultima volta.
+function notePresence() {
+  try { stopOnline = net.presence(`online/${uid}`, `seen/${uid}`); } catch (e) { console.warn('Presenza non registrata', e); }
 }
 
 // Dopo l'accesso: completa il profilo e segue approvazione e blocco in tempo reale.
@@ -556,7 +589,6 @@ async function openAccount() {
   isAdmin = (await net.get(`roles/${uid}`)) === 'admin';
   unlockReserved(isAdmin);
   let profile = await net.get(`users/${uid}`);
-  const isNew = !profile;
   if (!profile) {
     profile = { name: net.username, createdAt: net.stamp() };
     await net.update({ [`users/${uid}`]: profile });
@@ -564,7 +596,7 @@ async function openAccount() {
   net.name = profile.name;
   if (isAdmin) watchPeople();
   const state = {};
-  noteAccess(isNew);
+  notePresence();
   const follow = key => net.on(`${key}/${uid}`, value => {
     state[key] = !!value;
     if ('approved' in state && 'blocked' in state) setAccess(state.blocked ? 'blocked' : isAdmin || state.approved ? 'ok' : 'waiting');
@@ -1134,10 +1166,11 @@ const HANDLERS = {
   skipAfk: () => act('skipAfk'),
   closeEnd: () => { ui.endClosed = true; },
   rules: el => {
+    note('regolamento');
     const [title, ...rest] = $('rulesText').content.children;
     showPages([{ name: title.textContent, blocks: toBlocks(rest.map(e => e.outerHTML).join('')) }], el);
   },
-  notes: el => openNotes(el),
+  notes: el => { note('novita'); return openNotes(el); },
   home: () => leaveLocal(),
   askQuit: () => {
     if (pub.status === 'finished' || session instanceof TestBench) return leaveLocal();
@@ -1163,9 +1196,10 @@ const HANDLERS = {
   addBot: () => guarded(() => session.send('addBot', { figure: $('botSelect').value || undefined })),
   kick: el => guarded(async () => session.host?.remove(el.dataset.uid)),
   admin: () => { adminOpen = true; },
-  install: () => install(openModal, toast),
-  help: () => toggleHelp(),
+  install: () => { note('installa'); return install(openModal, toast); },
+  help: () => { toggleHelp(); if (helping()) note('aiuto'); },
   options: () => {
+    note('opzioni');
     openModal(`<h2>Opzioni</h2><div class="options">
       <div class="holds-pick" role="group" aria-label="Mano che tiene le carte"></div>
       <div class="holds-pick deck-pick" role="group" aria-label="Aspetto delle carte"></div>
@@ -1180,7 +1214,7 @@ const HANDLERS = {
   tutorBack: () => tutorStep(t => t.go(t.at - 1)),
   tutorEnd: () => leaveLocal(),
   tutorSolo: () => { leaveLocal(); return create(3); },
-  gallery: () => { gallery = 'action'; },
+  gallery: () => { gallery = 'action'; note('galleria'); },
   galleryTab: el => { gallery = el.dataset.tab; },
   closeGallery: () => { gallery = null; },
   figure: el => {
@@ -1214,19 +1248,22 @@ const HANDLERS = {
   toggleBench: () => { $('game').classList.remove('open'); $('game').classList.toggle('bench-open'); },
   test: () => openBench(),
   bench: el => guarded(async () => benchCommand(el.dataset.cmd, el)),
-  adminTab: el => { panel.tab = el.dataset.tab; panel.who = null; },
-  userLog: el => { panel.tab = 'log'; panel.who = el.dataset.uid; },
-  allLog: () => { panel.who = null; },
+  adminTab: el => { panel.tab = el.dataset.tab; if (panel.tab === 'stats') loadStats(); },
+  statsTab: el => { panel.stats.sub = el.dataset.tab; },
+  fixError: el => guarded(() => net.update({ [`errors/${el.dataset.id}`]: null })),
+  dropFeedback: el => sure(el, () => net.update({ [`feedback/${el.dataset.id}`]: null })),
+  opinion: () => askOpinion(),
+  thumb: el => { thumb = +el.dataset.vote; document.querySelectorAll('.thumbs button').forEach(b => b.setAttribute('aria-pressed', String(b === el))); },
+  sendOpinion,
   closeAdmin: () => { adminOpen = false; },
-  approve: el => guarded(() => net.update({ [`approved/${el.dataset.uid}`]: true, ...logEntry(net, 'approva', { who: el.dataset.uid }) })),
-  block: el => guarded(() => net.update({ [`blocked/${el.dataset.uid}`]: true, ...logEntry(net, 'blocca', { who: el.dataset.uid }) })),
-  unblock: el => guarded(() => net.update({ [`blocked/${el.dataset.uid}`]: null, ...logEntry(net, 'sblocca', { who: el.dataset.uid }) })),
+  approve: el => guarded(() => net.update({ [`approved/${el.dataset.uid}`]: true })),
+  block: el => guarded(() => net.update({ [`blocked/${el.dataset.uid}`]: true })),
+  unblock: el => guarded(() => net.update({ [`blocked/${el.dataset.uid}`]: null })),
   removeUser: el => sure(el, () => {
     const id = el.dataset.uid;
-    return net.update({ [`users/${id}`]: null, [`approved/${id}`]: null, [`blocked/${id}`]: null, [`seen/${id}`]: null });
+    return net.update({ [`users/${id}`]: null, [`approved/${id}`]: null, [`blocked/${id}`]: null, [`seen/${id}`]: null }).then(() => { net.update({ [`feedback/${id}`]: null }).catch(() => {}); });
   }),
-  closeTable: el => sure(el, () => net.update({ [`games/${el.dataset.code}`]: null, [`tables/${el.dataset.code}`]: null, ...logEntry(net, 'chiude', { code: el.dataset.code }) })),
-  clearLog: el => sure(el, () => net.update({ log: null })),
+  closeTable: el => sure(el, () => net.update({ [`games/${el.dataset.code}`]: null, [`tables/${el.dataset.code}`]: null })),
   signOut: async () => { session?.close(); stopOnline?.(); await net.signOut(); location.href = location.pathname; },
 };
 
@@ -1260,13 +1297,19 @@ document.addEventListener('click', e => {
   }
 });
 
+document.addEventListener('change', e => { const key = e.target.dataset?.filter; if (key) { panel.stats[key] = e.target.value; render(); } });
+
 const CODE = /^[A-HJ-NP-Z2-9]{5}$/;
 
 const create = bots => guarded(async () => {
   const code = await createGame(net, net.name, myFigure(), bots);
   // La partita precedente creata da qui non serve più: non resta nel database.
   const old = store.getItem('setteh.hosted');
-  if (old) net.update({ [`games/${old}`]: null, [`tables/${old}`]: null }).catch(() => {});
+  if (old) {
+    const left = await net.get(`games/${old}/state`).then(JSON.parse).catch(() => null);
+    if (left?.status === 'playing') save(net, left, 'interrotta');
+    net.update({ [`games/${old}`]: null, [`tables/${old}`]: null }).catch(() => {});
+  }
   store.setItem('setteh.hosted', code);
   await enter(code);
 });

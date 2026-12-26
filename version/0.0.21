@@ -1,0 +1,32 @@
+🆕 Versione 0.0.21
+
+📅 26 dicembre 2026
+
+📊 AMMINISTRAZIONE
+
+   📈 Statistiche
+      • Partite: durata, tipi di vittoria, vantaggio di chi inizia,
+        bancarotte e partite interrotte
+      • Carte: quante volte ognuna è giocata o scartata e quanto
+        vince chi la gioca; quanto pesano le leggi
+      • Uso: sezioni aperte, telefono o PC, passi del tutorial
+      • Filtri per periodo, giocatori e partite con o senza bot;
+        accanto c'è sempre su quante partite è calcolato
+
+   🐞 Errori
+      • Se il gioco sbaglia, l'errore arriva da solo
+        all'amministratore
+
+   🔒 Riservatezza
+      • I conti sono anonimi: non dicono chi ha fatto cosa
+
+👍 IL TUO PARERE
+
+   • Nella home, accanto al Regolamento, il pollice permette di
+     dire se il gioco piace e di aggiungere un commento
+
+🧹 PULIZIA
+
+   • Le partite finite si cancellano da sole dal database
+   • Il registro delle attività non c'è più: al suo posto ci sono
+     le statistiche

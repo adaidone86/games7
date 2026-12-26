@@ -91,8 +91,6 @@ input[type=checkbox] { min-height: 0; width: 20px; height: 20px; }
 .here::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: currentColor; }
 .tabs { display: flex; gap: 4px; margin: 12px 0; border-bottom: 2px solid var(--ink); }
 .tabs button { flex: 1; min-height: 44px; padding: 8px 4px; font: 600 .9375rem var(--sans); color: var(--ink); background: none; border: 0; border-radius: 4px 4px 0 0; cursor: pointer; }
-.log-row { display: grid; grid-template-columns: 7.5em 1fr; gap: 12px; padding: 8px 0; border-top: 1px solid var(--rule); }
-.log-row time { color: var(--soft); font-size: .875rem; }
 
 /* scelta della mano che tiene le carte */
 .holds-pick { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; }

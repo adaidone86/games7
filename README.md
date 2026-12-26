@@ -63,7 +63,7 @@ Il gioco sta in `gioco/`, una cartella per argomento.
 | `gioco/suoni/` | I suoni, creati dal codice | `suoni.js` |
 | `gioco/webapp/` | L'app da installare: icone e istruzioni | `webapp.js` · le impostazioni sono in `manifest.json` (telefono) e `manifest-pc.json` (PC) |
 | `gioco/tutorial/` | Il tutorial | `steps.js` i passi con i loro testi, si ritoccano solo qui · `tutorial.js` il tavolo guidato e il riquadro che spiega · `tutorial.css` |
-| `gioco/admin/` | Solo per l'amministratore | `testbench.js` test delle carte · `activity.js` registro attività |
+| `gioco/admin/` | Solo per l'amministratore | `testbench.js` test delle carte · `tables.js` partite aperte · `stats.js` e `statsview.js` statistiche · `usage.js` uso del gioco ed errori |
 
 `gioco/app.js` mette insieme le parti e gestisce le schermate.
 

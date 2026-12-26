@@ -174,6 +174,7 @@ function pay(s, uid, amount, to = 'market', why) {
 function bankrupt(s, uid, to, why) {
   const p = s.players[uid];
   log(s, `💥 ${p.name} non può pagare${why ? ` (${why})` : ''}: BANCAROTTA!`);
+  p.fell = why; // per le statistiche
   eliminate(s, uid, to);
 }
 
@@ -376,7 +377,7 @@ const TASKS = {
 
   superCheck(s) {
     if (aliveCaps(s).every(u => s.players[u].setteh === 0))
-      return finish(s, s.superUid, 'Il S.U.P.e.R. Mercato possiede tutti i Setteh™: Egemone dei Setteh™!');
+      return finish(s, s.superUid, 'Il S.U.P.e.R. Mercato possiede tutti i Setteh™: Egemone dei Setteh™!', 'mercato');
   },
 
   rollPrice(s) {
@@ -482,8 +483,8 @@ const TASKS = {
     s.market.specBonus = 0;
     newTurn(s, uid);
     log(s, `▶️ Turno di ${p.name}.`);
-    if (p.coins === 77) return finish(s, uid, `${p.name} possiede esattamente 77 monete: vittoria per Ricchezza!`);
-    if (p.setteh === 7) return finish(s, uid, `${p.name} possiede esattamente 7 Setteh™: vittoria per Accumulo!`);
+    if (p.coins === 77) return finish(s, uid, `${p.name} possiede esattamente 77 monete: vittoria per Ricchezza!`, 'monete');
+    if (p.setteh === 7) return finish(s, uid, `${p.name} possiede esattamente 7 Setteh™: vittoria per Accumulo!`, 'sette');
     if (a === 'austerity') next(s, { op: 'austerity', uid });
   },
 
@@ -707,7 +708,9 @@ const TASKS = {
   },
 };
 
-function finish(s, winner, text) {
+// `how`: il tipo di vittoria, per le statistiche.
+function finish(s, winner, text, how) {
+  s.how = how;
   s.status = 'finished';
   s.winner = winner;
   s.result = text;
@@ -723,10 +726,10 @@ function checkElimination(s) {
   const caps = aliveCaps(s);
   const total = s.seats.filter(u => isCap(s, u)).length;
   if (caps.length === 0)
-    s.superUid ? finish(s, s.superUid, 'Tutti i Capitalisti sono in BANCAROTTA: vince il S.U.P.e.R. Mercato!')
-      : finish(s, null, 'Tutti i Capitalisti sono in BANCAROTTA: non vince nessuno.');
+    s.superUid ? finish(s, s.superUid, 'Tutti i Capitalisti sono in BANCAROTTA: vince il S.U.P.e.R. Mercato!', 'mercato')
+      : finish(s, null, 'Tutti i Capitalisti sono in BANCAROTTA: non vince nessuno.', 'nessuno');
   else if (caps.length === 1 && total > 1)
-    finish(s, caps[0], `${name(s, caps[0])} è l'ultimo Capitalista rimasto: Monopolio!`);
+    finish(s, caps[0], `${name(s, caps[0])} è l'ultimo Capitalista rimasto: Monopolio!`, 'ultimo');
 }
 
 // Cosa comporta il dado di adesso, detto in fatti: chi, contro chi, quante monete. Non cambia nulla:

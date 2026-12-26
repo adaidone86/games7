@@ -6,12 +6,12 @@
 //   signIn, signUp, signOut accesso, registrazione, uscita
 //   now()                   orario del server
 //   stamp()                 valore da scrivere per ottenere l'orario del server
+//   add(n)                  valore da scrivere per aumentare un contatore di n
 //   get(path)               lettura singola
 //   on(path, cb, onError)   valore attuale e successivi; restituisce la funzione per smettere
 //   onAdd(path, cb)         cb(id, valore) per ogni figlio presente o aggiunto
 //   update({path: valore})  scrittura atomica di più percorsi (null = cancella)
 //   newId(path)             nuovo id, ordinato nel tempo
-//   onLast(path, n, cb)     gli ultimi n figli, in tempo reale
 //   presence(path, seen)    segna il percorso finché la scheda è collegata; in seen resta l'ultimo orario
 import { APP_CONFIG } from '../../config.js';
 
@@ -72,10 +72,10 @@ async function firebaseNet(config) {
     signOut: () => U.signOut(auth),
     now: () => Date.now() + offset,
     stamp: () => D.serverTimestamp(),
+    add: n => D.increment(n),
     get: async path => (await D.get(ref(path))).val(),
     on: (path, cb, onError) => D.onValue(ref(path), s => cb(s.val()), onError),
     onAdd: (path, cb) => D.onChildAdded(ref(path), s => cb(s.key, s.val())),
-    onLast: (path, n, cb, onError) => D.onValue(D.query(ref(path), D.orderByKey(), D.limitToLast(n)), s => cb(s.val()), onError),
     update: patch => D.update(ref('/'), patch),
     newId: path => D.push(ref(path)).key,
     presence(path, seen) {
@@ -146,6 +146,7 @@ function localNet() {
     async signOut() { uid = null; sessionStorage.removeItem('setteh.uid'); },
     now: () => Date.now(),
     stamp: () => Date.now(),
+    add: n => ({ add: n }),
     get: async path => read(path),
     on(path, cb) {
       let last;
@@ -155,7 +156,6 @@ function localNet() {
         if (sig !== last) { last = sig; cb(value); }
       });
     },
-    onLast: (path, n, cb) => net.on(path, all => cb(all && Object.fromEntries(Object.entries(all).sort(([a], [b]) => (a < b ? -1 : 1)).slice(-n)))),
     onAdd(path, cb) {
       const seen = new Set();
       return listen(path, () => {
@@ -165,7 +165,7 @@ function localNet() {
     async update(patch) {
       for (const [path, value] of Object.entries(patch)) {
         if (value === null) [PREFIX + path, ...under(path)].forEach(k => localStorage.removeItem(k));
-        else localStorage.setItem(PREFIX + path, JSON.stringify(value));
+        else localStorage.setItem(PREFIX + path, JSON.stringify(value?.add ? (read(path) || 0) + value.add : value));
       }
       queueMicrotask(() => Object.keys(patch).forEach(notify));
     },

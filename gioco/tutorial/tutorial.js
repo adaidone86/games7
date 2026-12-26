@@ -2,6 +2,7 @@
 // Nasce dal banco di prova, quindi non scrive nulla nel database. I passi sono in steps.js.
 import * as E from '../motore/engine.js';
 import { TestBench } from '../admin/testbench.js';
+import { note } from '../admin/usage.js';
 import { stepsFor } from './steps.js';
 
 const { tools } = E;
@@ -54,6 +55,7 @@ export class Tutorial extends TestBench {
     this.die = 0;
     this.steps = stepsFor(seven);
     this.saved = [];
+    this.far = -1; // il passo più avanti raggiunto
     this.reset();
     this.go(0);
   }
@@ -62,6 +64,7 @@ export class Tutorial extends TestBench {
   go(i) {
     if (i < 0) { this.at = -1; this.uid = ME; return; }
     const forward = i > this.at;
+    if (i > this.far) { this.far = i; note(`tut${this.seven ? 7 : 6}_${i + 1}`); }
     this.at = i;
     const old = !forward && this.saved[i];
     if (old) Object.assign(this, { s: old.s, uid: old.uid, die: old.die });

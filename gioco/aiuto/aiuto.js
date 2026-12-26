@@ -65,6 +65,7 @@ function point(node) {
   if (topic.el !== shown) explain(topic);
 }
 
+export const helping = () => on;
 export function toggleHelp() {
   on = !on;
   try { localStorage.setItem(KEY, on ? '1' : '0'); } catch { /* vale per questa visita */ }

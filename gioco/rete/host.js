@@ -7,7 +7,9 @@
 //   games/{codice}/inbox/{id}       mosse in arrivo (il nome è garantito dalle regole del database)
 //   games/{codice}/replies/{uid}    esito delle mosse
 import * as E from '../motore/engine.js';
-import { track, tableEntry } from '../admin/activity.js';
+import { tableChange, tableEntry } from '../admin/tables.js';
+import { tally, save } from '../admin/stats.js';
+import { report } from '../admin/usage.js';
 import { Bots } from '../bot/players.js';
 
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -41,7 +43,7 @@ export async function createGame(net, name, figure, bots = 0) {
     if (await net.get(`${base}/host`)) continue;
     const s = E.withCtx({ now: net.now }, () => E.createGame(net.uid, name, code, figure));
     for (let i = 0; i < bots; i++) E.apply(s, net.uid, 'addBot', {}, { now: net.now, rand: randomInt });
-    await net.update({ [`${base}/host`]: net.uid, [`${base}/createdAt`]: net.stamp(), ...views(base, s), ...track(net, code, null, s) });
+    await net.update({ [`${base}/host`]: net.uid, [`${base}/createdAt`]: net.stamp(), ...views(base, s), ...tableEntry(net, code, s) });
     return code;
   }
   throw new Error('Non riesco a creare la partita, riprova.');
@@ -76,7 +78,9 @@ export class Host {
   apply(uid, type, params) {
     const s = structuredClone(this.s);
     E.apply(s, uid, type, type === 'join' ? { name: cleanName(params.name), figure: params.figure } : params, this.ctx);
-    const patch = { ...views(this.base, s), ...track(this.net, this.code, this.s, s) };
+    tally(this.s, s, uid, type, params, this.net.now());
+    if (s.status === 'finished' && this.s.status === 'playing') save(this.net, s);
+    const patch = { ...views(this.base, s), ...tableChange(this.net, this.code, this.s, s) };
     for (const u of this.s.seats) if (!s.players[u]) patch[`${this.base}/hands/${u}`] = null;
     this.bots.watch(this.s, s, uid);
     this.bots.rest(this.s, s, this.net.now());
@@ -122,7 +126,7 @@ export class Host {
       const params = JSON.parse(cmd.params || '{}');
       patch = this.apply(cmd.uid, String(cmd.type), cmd.type === 'join' ? { name: cmd.name, figure: params?.figure } : params && typeof params === 'object' ? params : {});
     } catch (e) {
-      if (!(e instanceof E.GameError)) console.error(e);
+      if (!(e instanceof E.GameError)) { console.error(e); report(e); }
       reply = { error: e instanceof E.GameError ? e.message : 'Mossa non valida.' };
     }
     this.publish({ ...patch, [`${this.base}/inbox/${id}`]: null, [`${this.base}/replies/${cmd.uid}/${id}`]: reply });
