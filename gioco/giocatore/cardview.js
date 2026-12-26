@@ -1,10 +1,12 @@
 // La carta in grande, in 3D: parte da dove si è toccato e ci ritorna quando si chiude, si inclina seguendo il puntatore e con un tocco mostra il retro.
+// Anche il Regolamento e le novità delle versioni sono carte così: ogni mezzo giro verso destra porta avanti, verso sinistra riporta indietro.
 
 import { play } from '../suoni/suoni.js';
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 const TILT = 24; // gradi, al bordo dello schermo
 
 let view = null;
+let angle = 0; // di quanto è girata
 let source = null; // da dove è partita: l'elemento toccato e la sua ultima posizione nota
 
 // Il tavolo può essere stato ridisegnato mentre la carta era aperta: si ritrova lo stesso oggetto.
@@ -40,11 +42,10 @@ export function closeCard() {
   if (still.matches) old.remove();
   else {
     const to = toSource(place(box));
-    const turned = box.classList.contains('flipped');
     ['--rx', '--ry'].forEach(v => box.style.setProperty(v, '0deg'));
     old.classList.add('closing');
     const timing = { duration: 520, easing: 'cubic-bezier(.5, 0, .3, 1)', fill: 'forwards' };
-    box.firstElementChild.animate({ transform: [`translate(0, 0) scale(1) rotateY(${turned ? 180 : 0}deg)`, `${to} rotateY(360deg)`] }, timing);
+    box.firstElementChild.animate({ transform: [`translate(0, 0) scale(1) rotateY(${angle}deg)`, `${to} rotateY(${Math.ceil(angle / 360) * 360 + 360}deg)`] }, timing);
     old.animate({ backgroundColor: 'transparent' }, timing);
     setTimeout(() => old.remove(), timing.duration);
   }
@@ -66,9 +67,23 @@ export function showCard(cardHTML, name, from) {
     <button type="button" class="btn primary">Chiudi</button>`;
   // Sulle carte originali alcune regole sono superate: sotto si legge sempre quella in uso.
   view.querySelector('.card-rule').textContent = `Regola in uso: ${view.querySelector('.ctext, .newspaper > p:last-child')?.textContent}`;
+  const box = enter(name);
+  let down = [0, 0];
+  view.onpointerdown = e => { down = [e.clientX, e.clientY]; };
+  view.onclick = e => {
+    if (e.detail && Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 10) return; // l'ha trascinata, non toccata
+    if (e.target.closest('.card3d')) angle = box.classList.toggle('flipped') ? 180 : 0;
+    else closeCard();
+  };
+  if (still.matches) view.querySelector('.card-view-hint').textContent = 'Tocca la carta per girarla';
+  view.querySelector('.btn').focus({ preventScroll: true });
+}
+
+// La carta entra girando dal punto toccato, poi segue il puntatore.
+function enter(name) {
+  angle = 0;
   document.body.append(view);
   play('whoosh');
-
   const box = view.firstElementChild;
   box.setAttribute('aria-label', name);
   if (!still.matches) {
@@ -76,15 +91,13 @@ export function showCard(cardHTML, name, from) {
     box.firstElementChild.animate({ transform: [`${toSource(place(box))} rotateY(-360deg)`, 'translate(0, 0) scale(1) rotateY(0deg)'] }, timing);
     view.animate({ backgroundColor: ['transparent', getComputedStyle(view).backgroundColor] }, timing);
   }
-  let flipped = false;
   const tilt = (x, y) => { // da -1 a 1, dal centro della carta
     box.style.setProperty('--ry', `${x * TILT}deg`);
     box.style.setProperty('--rx', `${-y * TILT}deg`);
     box.style.setProperty('--sx', `${50 + x * 50}%`);
     box.style.setProperty('--sy', `${50 + y * 50}%`);
   };
-  if (still.matches) view.querySelector('.card-view-hint').textContent = 'Tocca la carta per girarla';
-  else {
+  if (!still.matches) {
     view.onpointermove = e => {
       const r = view.getBoundingClientRect();
       const limit = v => Math.max(-1, Math.min(1, v));
@@ -92,18 +105,137 @@ export function showCard(cardHTML, name, from) {
     };
     view.onpointerleave = () => tilt(0, 0);
   }
-  let down = [0, 0];
-  view.onpointerdown = e => { down = [e.clientX, e.clientY]; };
-  view.onclick = e => {
-    if (e.detail && Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 10) return; // l'ha trascinata, non toccata
-    if (e.target.closest('.card3d')) box.classList.toggle('flipped', flipped = !flipped);
-    else closeCard();
+  return box;
+}
+
+// Divide il testo su tante carte quante ne servono: un titolo non resta mai solo in fondo.
+function deal(blocks, body) {
+  const pages = [];
+  let page = [];
+  const fits = list => { body.innerHTML = list.join(''); return body.scrollHeight <= body.clientHeight; };
+  for (const b of blocks) {
+    if (page.length && !fits([...page, b])) {
+      const title = [];
+      while (page.length > 1 && /^<h[34]/.test(page.at(-1))) title.unshift(page.pop());
+      pages.push(page);
+      page = title;
+    }
+    page.push(b);
+  }
+  return [...pages, page].map(p => p.join(''));
+}
+
+// Dal testo ai pezzi che si possono dividere: titoli, paragrafi e singole voci degli elenchi.
+export function toBlocks(html) {
+  const t = document.createElement('template');
+  t.innerHTML = html;
+  return [...t.content.children].flatMap(el => (el.tagName === 'UL' ? [...el.children].map(li => `<p class="dot">${li.innerHTML}</p>`) : [el.outerHTML]));
+}
+
+// I capitoli si leggono di seguito, girando la carta. Ognuno ha: name (il titolo in alto),
+// note (accanto al numero di pagina, facoltativa) e blocks. Se sono più di uno, un menù salta da uno all'altro.
+export function showPages(chapters, from) {
+  closeCard();
+  source = { el: from, at: { x: innerWidth / 2, y: innerHeight, h: 60 } };
+  const side = cls => `<div class="card-side ${cls}"><div class="rule-card"><h2></h2><div class="rule-text"></div><b class="rule-page"></b></div><i class="shine"></i></div>`;
+  view = document.createElement('div');
+  view.className = 'overlay card-view rules';
+  view.innerHTML = `<div class="card3d" role="dialog" aria-modal="true"><div class="turning">${side('')}${side('behind')}</div></div>
+    <p class="card-view-hint">Gira la carta verso destra per andare avanti, verso sinistra per rileggere</p>
+    <div class="rule-nav"><button type="button" class="btn" data-turn="-1" aria-label="Carta precedente">◀</button><button type="button" class="btn primary">Chiudi</button><button type="button" class="btn" data-turn="1" aria-label="Carta successiva">▶</button>
+      ${chapters.length > 1 ? `<select class="btn" aria-label="Vai a">${chapters.map((c, i) => `<option value="${i}">${c.name}</option>`).join('')}</select>` : ''}</div>`;
+  const box = enter(chapters[0].name);
+  const own = view;
+  const turning = box.firstElementChild;
+  const sides = [...turning.children];
+  let [at, pages, drag] = [0, [], null];
+
+  const pick = own.querySelector('select');
+  const write = (el, n) => {
+    const { chapter, html, count } = pages[n];
+    el.querySelector('h2').textContent = chapters[chapter].name;
+    el.querySelector('.rule-text').innerHTML = html;
+    el.querySelector('.rule-page').textContent = [chapters[chapter].note, count].filter(Boolean).join(' · ');
   };
-  view.querySelector('.btn').focus({ preventScroll: true });
+  // Le due facce si alternano: quella in vista è la prima quando la carta ha fatto giri interi.
+  const facing = () => sides[Math.abs(angle / 180) % 2];
+  const settle = () => {
+    write(facing(), at);
+    sides.forEach(s => s.toggleAttribute('inert', s !== facing()));
+    turning.style.transform = `rotateY(${angle}deg)`;
+    if (pick) pick.value = pages[at].chapter;
+    own.querySelector('[data-turn="-1"]').disabled = at === 0;
+    own.querySelector('[data-turn="1"]').disabled = at === pages.length - 1;
+  };
+  const layout = () => {
+    if (!own.isConnected) return removeEventListener('resize', layout);
+    // cambiando misura si resta nello stesso capitolo, allo stesso punto
+    const { chapter = 0, n = 0, of = 1 } = pages[at] || {};
+    const body = sides[0].querySelector('.rule-text');
+    pages = chapters.flatMap((c, i) => deal(c.blocks, body).map((html, k, all) => ({ chapter: i, html, n: k, of: all.length, count: `${k + 1} di ${all.length}` })));
+    const first = pages.findIndex(p => p.chapter === chapter);
+    at = first + Math.min(pages[first].of - 1, Math.floor(n / of * pages[first].of));
+    settle();
+  };
+  const go = to => {
+    if (!pages[to] || to === at) return settle();
+    angle += Math.sign(to - at) * 180;
+    at = to;
+    play('flick');
+    settle();
+    if (own.contains(document.activeElement) && !document.activeElement.disabled) return;
+    own.querySelector('.primary').focus({ preventScroll: true });
+  };
+  const turn = step => go(at + step);
+  view.turn = turn;
+  if (pick) pick.onchange = () => go(pages.findIndex(p => p.chapter === Number(pick.value)));
+  layout();
+  document.fonts?.ready.then(() => own === view && layout());
+  addEventListener('resize', layout);
+
+  // Trascinandola la carta segue il dito e mostra già la pagina che sta arrivando.
+  own.addEventListener('pointerdown', e => { if (e.target.closest('.card3d')) drag = { x: e.clientX, y: e.clientY, by: 0 }; });
+  own.addEventListener('pointermove', e => {
+    if (!drag || still.matches) return;
+    drag.by = e.clientX - drag.x;
+    const step = Math.sign(drag.by);
+    const next = pages[at + step];
+    if (next !== undefined && step) write(sides.find(s => s !== facing()), at + step);
+    turning.style.transition = 'none';
+    turning.style.transform = `rotateY(${angle + Math.max(-1, Math.min(1, drag.by / box.offsetWidth)) * (next === undefined ? 25 : 150)}deg)`;
+  });
+  const drop = e => {
+    if (!drag) return;
+    const by = e.type === 'pointerup' ? e.clientX - drag.x : 0;
+    const moved = Math.hypot(by, e.clientY - drag.y) > 10;
+    drag = null;
+    turning.style.transition = '';
+    if (Math.abs(by) > 40) turn(Math.sign(by));
+    else {
+      settle();
+      if (!moved && e.type === 'pointerup') turn(e.clientX < innerWidth / 2 ? -1 : 1); // un tocco: metà destra avanti, metà sinistra indietro
+    }
+    own.dataset.dragged = '1';
+    setTimeout(() => delete own.dataset.dragged);
+  };
+  own.addEventListener('pointerup', drop);
+  own.addEventListener('pointercancel', drop);
+  own.onclick = e => {
+    const b = e.target.closest('[data-turn]');
+    if (b) turn(Number(b.dataset.turn));
+    else if (!own.dataset.dragged && !e.target.closest('.card3d') && (e.target === own || e.target.closest('.primary'))) closeCard();
+  };
+  own.querySelector('.primary').focus({ preventScroll: true });
 }
 
 addEventListener('keydown', e => {
   if (!view) return;
   if (e.key === 'Escape') { e.stopImmediatePropagation(); closeCard(); }
-  if (e.key === 'Tab') e.preventDefault(); // c'è un solo pulsante
+  const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+  if (step && e.target.tagName !== 'SELECT') view?.turn?.(step);
+  if (e.key === 'Tab') { // si resta tra i pulsanti della carta
+    e.preventDefault();
+    const all = [...view.querySelectorAll('.btn:not(:disabled)')];
+    all[(all.indexOf(document.activeElement) + (e.shiftKey ? -1 : 1) + all.length) % all.length].focus();
+  }
 }, true);

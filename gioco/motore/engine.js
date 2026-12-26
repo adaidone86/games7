@@ -3,7 +3,7 @@
 // pubblica e private. Tutto è sincrono e serializzabile in JSON: il flusso di gioco è
 // una coda di task (`s.queue`) che si ferma quando serve un input (`s.pending`).
 
-import { ACTION_CARDS, MARKET_CARDS, ACTION_BY_KEY, MARKET_BY_KEY } from './cards.js';
+import { ACTION_CARDS, MARKET_CARDS, ACTION_BY_KEY, MARKET_BY_KEY, discardGain } from './cards.js';
 import { FIGURES, freeFigure, known, nameOf, KEEPERS } from '../personaggi/roster.js';
 
 const MAX_PLAYERS = 7;
@@ -271,6 +271,12 @@ function drawMarket(s) {
   return s.market.deck.pop();
 }
 
+// Il turno di un Capitalista: con la Liberalizzazione ha un'azione in più.
+function newTurn(s, uid) {
+  const extra = activeMarket(s) === 'liberalizzazione';
+  s.turn = { uid, actionsLeft: ACTIONS + (extra ? 1 : 0), extra, traded: false, futureDone: false, startedAt: CTX.now() };
+}
+
 // Attiva una Carta Mercato. `flipper` è chi l'ha fatta girare (uid o 'super').
 function activateMarket(s, id, flipper, owner) {
   const k = key(s, id);
@@ -296,6 +302,13 @@ function activateMarket(s, id, flipper, owner) {
   if (s.market.active) s.market.discard.push(s.market.active);
   s.market.active = id;
   log(s, `📜 Nuova Carta Mercato attiva: «${cardName(s, id)}».`);
+  // Vale subito anche per chi è di turno, una volta sola per turno.
+  const t = s.turn;
+  if (k === 'liberalizzazione' && isCap(s, t.uid) && alive(s, t.uid) && !t.extra && !t.ending) {
+    t.extra = true;
+    t.actionsLeft++;
+    log(s, `➕ ${name(s, t.uid)} ha un'azione in più in questo turno.`);
+  }
 }
 
 function flipMarket(s, uid, id) {
@@ -467,10 +480,7 @@ const TASKS = {
     const p = s.players[uid];
     const a = activeMarket(s);
     s.market.specBonus = 0;
-    s.turn = {
-      uid, actionsLeft: ACTIONS + (a === 'liberalizzazione' ? 1 : 0), traded: false,
-      futureDone: false, startedAt: CTX.now(),
-    };
+    newTurn(s, uid);
     log(s, `▶️ Turno di ${p.name}.`);
     if (p.coins === 77) return finish(s, uid, `${p.name} possiede esattamente 77 monete: vittoria per Ricchezza!`);
     if (p.setteh === 7) return finish(s, uid, `${p.name} possiede esattamente 7 Setteh™: vittoria per Accumulo!`);
@@ -1095,9 +1105,9 @@ const COMMANDS = {
     useAction(s);
     s.actionDiscard.push(card);
     const p = s.players[uid];
-    const bonus = activeMarket(s) === 'etico' && p.setteh > 0 ? 1 : 0;
-    log(s, `🗑️ ${p.name} scarta «${cardName(s, card)}» e guadagna ${1 + bonus} moneta${bonus ? 'e' : ''}.`);
-    receive(s, uid, 1 + bonus);
+    const gain = discardGain(activeMarket(s), p);
+    log(s, `🗑️ ${p.name} scarta «${cardName(s, card)}» e guadagna ${mon(gain)}.`);
+    receive(s, uid, gain);
   },
 
   pass(s, uid) {
@@ -1476,7 +1486,7 @@ function projectPublic(s) {
   }
   return {
     code: s.code, status: s.status, hostUid: s.hostUid, seats: s.seats, superUid: s.superUid,
-    giro: s.giro, turn: { uid: s.turn.uid, actionsLeft: s.turn.actionsLeft, futureDone: !!s.turn.futureDone, opiUsed: !!s.turn.opiUsed },
+    giro: s.giro, turn: { uid: s.turn.uid, actionsLeft: s.turn.actionsLeft, extra: !!s.turn.extra, futureDone: !!s.turn.futureDone, opiUsed: !!s.turn.opiUsed },
     players,
     market: {
       price: s.status === 'playing' || s.status === 'finished' ? price(s) : null,
@@ -1510,6 +1520,6 @@ function projectPrivate(s, uid) {
 }
 
 // Per il banco di prova delle carte (js/testbench.js): in partita non si usano.
-const tools = { run, flipMarket, drawAction, emptyFront, ACTIONS, DIE };
+const tools = { run, flipMarket, drawAction, emptyFront, newTurn, DIE };
 
 export { GameError, createGame, apply, projectPublic, projectPrivate, withCtx, price, MAX_PLAYERS, tools };

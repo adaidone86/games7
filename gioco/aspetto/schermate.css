@@ -47,15 +47,6 @@
   #gallery .sheet { max-width: 1240px; grid-template-rows: auto auto minmax(0, 1fr); }
   :is(#admin, #gallery) .tabs { margin: 0; }
   :is(#adminBody, #galleryBody) { min-height: 0; overflow-y: auto; scrollbar-width: thin; padding-right: 10px; }
-
-  /* testi lunghi su più colonne */
-  .modal-box:has(.long) { max-width: 1240px; max-height: 94dvh; }
-  #modalBody:has(> .long) { display: block; }
-  .long { columns: 3 300px; column-gap: 36px; }
-  .long > * { break-inside: avoid; }
-  .long > h2 { column-span: all; }
-  .long > * + * { margin-top: 10px; }
-  .long :is(h2, h3, h4) { break-after: avoid; }
 }
 
 /* portatili con lo schermo basso */
@@ -206,3 +197,9 @@
   .options .holds-pick button { min-height: 40px; padding-block: 2px; white-space: nowrap; }
 }
 @media (min-width: 540px) and (max-height: 375px) { #home .or { display: none; } #home .hello-row .btn { min-height: 28px; height: 28px; } }
+/* Tutte le carte sul telefono in verticale: la scelta dell'aspetto va a capo */
+@media (max-width: 760px) and (orientation: portrait) {
+  .section-head:has(.deck-pick) { flex-wrap: wrap; }
+  .section-head .deck-pick { order: 1; flex: 1 0 100%; justify-content: center; }
+  .section-head .deck-pick > span { display: none; }
+}

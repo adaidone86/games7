@@ -31,7 +31,7 @@ const HINTS = {
   futuro: 'Prova a comprare dal Mercato: devi prima fare un\'offerta al Rivale 1. Poi gioca come lui per rispondere.',
   opi: 'Vendi due Setteh™ al Mercato: il primo frutta 5 monete, il secondo il prezzo di mercato.',
   austerity: 'Il turno è appena iniziato: scegli se pagare o perdere un\'azione.',
-  liberalizzazione: 'Il turno è appena iniziato: hai 4 azioni invece di 3.',
+  liberalizzazione: 'Hai 4 azioni invece di 3. Vale subito anche per chi la gira nel suo turno.',
   nuovetasse: 'Gioca Dividendi, già in mano: il guadagno supera 2 monete e ne paghi 1.',
   essenziale: 'Chiedi un Setteh™ a un Rivale con Tratta: non può rifiutare e il prezzo lo decide il dado.',
   sussidi: 'Vendi un Setteh™ a un Rivale con Tratta e accetta giocando come lui: ricevi 3 monete in più.',
@@ -95,7 +95,7 @@ export class TestBench {
   turnTo(s, uid) {
     if (s.ground) s.ground.over = true;
     s.turnIndex = s.order.indexOf(uid);
-    s.turn = { uid, actionsLeft: tools.ACTIONS, traded: false, futureDone: false, startedAt: this.now() };
+    tools.newTurn(s, uid);
   }
 
   reset() {

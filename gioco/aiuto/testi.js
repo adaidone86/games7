@@ -1,6 +1,6 @@
 // Cosa dice l'Aiuto. Solo testi e conti, senza toccare la pagina: per cambiare una spiegazione basta ritoccarla qui.
 // c = { pub, priv, uid } come li vede chi gioca, quindi l'Aiuto non sa nulla che il giocatore non possa vedere.
-import { ACTION_CARDS, MARKET_BY_KEY } from '../motore/cards.js';
+import { ACTION_CARDS, MARKET_BY_KEY, discardGain } from '../motore/cards.js';
 
 const CARD = Object.fromEntries(ACTION_CARDS.map(d => [d.key, d]));
 const mon = n => (n === 1 ? '1 moneta' : `${n} monete`);
@@ -111,7 +111,7 @@ export const TOPICS = [
   ['[data-act=trade], [data-act=future]', 'Invia la proposta', (c, el) => `L'altro Capitalista riceve l'offerta e decide.${off(el, 'prima tocca un Capitalista.')}`],
   // riquadro della carta
   ['[data-act=playCard]', 'Gioca la carta', (c, el) => `Usa l'effetto della carta. ${c.pub.turn.uid === c.uid ? 'Costa 1 azione.' : 'Fuori turno puoi farlo una volta per giro.'}${off(el, 'prima tocca un Capitalista, al tavolo o a sinistra.')}`],
-  ['[data-act=discardCard]', 'Scarta', () => 'Butti la carta e guadagni 1 moneta. Costa 1 azione.'],
+  ['[data-act=discardCard]', 'Scarta', c => `Butti la carta e guadagni ${mon(discardGain(c.pub.market.active, me(c)))}. Costa 1 azione.`],
   ['[data-act=readCard]', 'Leggi la carta', () => 'La apre in grande. Non costa nulla.'],
   ['[data-act=deselect]', 'Lascia stare', () => 'Chiude il riquadro senza fare nulla.'],
   // risposte
@@ -155,6 +155,6 @@ export const TOPICS = [
   ['[data-act=swapHands]', 'Cambia mano', () => 'Sposta le carte nell\'altra mano.'],
   ['[data-act=swapDeck]', 'Cambia carte', () => 'Passa dalle carte del gioco a quelle originali, e viceversa.'],
   ['[data-act=swapSounds]', 'Suoni', () => 'Li spegne o li riaccende. Il volume si sceglie nelle Opzioni, dalla home.'],
-  ['#game [data-act=rules]', 'Regolamento', () => 'Tutte le regole, in una finestra.'],
+  ['#game [data-act=rules]', 'Regolamento', () => 'Tutte le regole, su carte da girare.'],
   ['.chronicle', 'Cronaca', () => 'Racconta cosa succede. Tocca il nome di una carta per rivederla.'],
 ];

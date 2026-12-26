@@ -2,10 +2,10 @@
 import { connect, IS_LOCALHOST } from './rete/net.js';
 import { createGame } from './rete/host.js';
 import { Session } from './rete/session.js';
-import { ACTION_CARDS, MARKET_CARDS } from './motore/cards.js';
+import { ACTION_CARDS, MARKET_CARDS, discardGain } from './motore/cards.js';
 import * as effects from './giocatore/effects.js';
 import { sayOutcome } from './giocatore/esiti.js';
-import { showCard } from './giocatore/cardview.js';
+import { showCard, showPages, toBlocks } from './giocatore/cardview.js';
 import { demoCheques, resetCheques, updateCheques } from './tavolo/cheques.js';
 import { logEntry } from './admin/activity.js';
 import { holds, setHolds, paintHolds } from './giocatore/holds.js';
@@ -873,12 +873,12 @@ function renderGrab() {
 // Di chi è il turno e quante azioni gli restano: un assegno per azione.
 let passSeen;
 function renderTurn() {
-  const { uid: who, actionsLeft } = pub.turn;
+  const { uid: who, actionsLeft, extra } = pub.turn;
   const playing = pub.status === 'playing';
   if (!playing) resetCheques();
   const pass = pub.log.findLast(l => /^(⏭️|⏰)/u.test(l.text))?.t; // ha passato, o è stato saltato
   updateCheques({
-    key: `${pub.code}:${who}:${playing}`, left: playing ? actionsLeft : 0, base: who === pub.superUid ? 2 : 3,
+    key: `${pub.code}:${who}:${playing}`, left: playing ? actionsLeft : 0, base: who === pub.superUid ? 2 : extra ? 4 : 3,
     label: !playing ? 'Partita finita' : who === uid ? 'Tocca a te' : who === 'market' ? 'Turno del Mercato' : `Turno di ${esc(pname(who))}`,
     passed: !!pass && pass !== passSeen,
   });
@@ -968,7 +968,7 @@ function renderCardDetail() {
     ${def.outOfTurn ? '<div class="muted">⚡ Nel tuo turno costa un\'azione; fuori turno puoi giocare una sola carta ⚡ per giro.</div>' : ''}${body}
     <div class="row">
       ${canPlay ? `<button class="btn primary" data-act="playCard" ${def.target === 'player' ? 'data-needs="target" disabled' : ''}>${outOfTurn ? '⚡ Gioca fuori turno' : 'Gioca la carta'}</button>` : ''}
-      ${ownTurn && !def.noDiscard ? `<button class="btn" data-act="discardCard">Scarta (+1 moneta)</button>` : ''}
+      ${ownTurn && !def.noDiscard ? `<button class="btn" data-act="discardCard">Scarta (+${coins(discardGain(pub.market.active, p))})</button>` : ''}
       <button class="btn" data-act="readCard">Leggi la carta</button>
       <button class="btn ghost" data-act="deselect">Annulla</button>
     </div>`;
@@ -1044,7 +1044,7 @@ function renderEnd() {
 
 // Le note di versione sono testo impaginato a mano: titolo, data, sezioni, voci rientrate ed elenchi con •.
 function notesHTML(text) {
-  let html = '', title = '', date = '', items = null, after = true; // after: la riga prima era vuota
+  let html = '', date = '', items = null, after = true; // after: la riga prima era vuota
   const close = () => { if (items) html += `<ul>${items.map(i => `<li>${esc(i)}</li>`).join('')}</ul>`; items = null; };
   text.split(/\r?\n/).forEach((line, n) => {
     const s = line.trim();
@@ -1054,51 +1054,36 @@ function notesHTML(text) {
     else if (items && !after) items.push(`${items.pop()} ${s}`); // l'elenco continua a capo
     else {
       close();
-      if (n === 0) title = esc(s);
-      else if (s.startsWith('📅')) date = esc(s);
+      if (n === 0) return; // il titolo: la versione si sa già
+      if (s.startsWith('📅')) date = esc(s);
       else html += line.startsWith(' ') ? `<h4>${esc(s)}</h4>` : `<h3>${esc(s)}</h3>`;
     }
     after = false;
   });
   close();
-  return { title, date, html };
+  return { date, html };
 }
 
-// Le novità, una versione alla volta: le frecce sfogliano i rilasci elencati in version/elenco.json.
-const release = { list: [], at: 0 };
+// Le novità su carte da girare: prima la versione in uso, poi le precedenti elencate in version/elenco.json.
 const readRelease = async file => {
   const res = await fetch(`version/${file}`, { cache: 'no-cache' }).catch(() => null);
   return res?.ok ? res.text() : null;
 };
-async function openNotes() {
+let openingNotes = false;
+async function openNotes(from) {
+  if (openingNotes) return; // un secondo clic mentre si caricano
+  openingNotes = true;
   const now = $('version').textContent;
   let list = [];
   try { list = JSON.parse(await readRelease('elenco.json')) || []; } catch { /* resta solo la versione in uso */ }
-  release.list = list.includes(now) ? list : [now];
-  openModal(`<div class="pager"><button class="btn" data-act="notesStep" data-step="-1" aria-label="Versione precedente" title="Versione precedente">◀</button>
-    <div role="status"><h2></h2><p class="muted"></p></div>
-    <button class="btn" data-act="notesStep" data-step="1" aria-label="Versione successiva" title="Versione successiva">▶</button></div><div class="notes" tabindex="0"><div class="long"></div></div>`);
-  await showNotes(release.list.indexOf(now));
+  const chapters = await Promise.all((list.includes(now) ? list.slice(0, list.indexOf(now) + 1).reverse() : [now]).map(async v => {
+    const text = await readRelease(v);
+    const { date, html } = text ? notesHTML(text) : { date: '', html: '<p>Novità non disponibili: controlla la connessione e riprova.</p>' };
+    return { name: `Versione ${v}`, note: date.replace('📅', '').trim(), blocks: toBlocks(html) };
+  }));
+  openingNotes = false;
+  showPages(chapters, from);
 }
-async function showNotes(at) {
-  if (!release.list[at]) return;
-  release.at = at;
-  const text = await readRelease(release.list[at]);
-  const pager = document.querySelector('#modal .pager');
-  if (!pager || release.at !== at) return; // chiuso, o già passati a un'altra
-  const { title, date, html } = text ? notesHTML(text) : { title: 'Novità non disponibili', date: `Versione ${release.list[at]}`, html: '<p>Controlla la connessione e riprova.</p>' };
-  pager.querySelector('h2').innerHTML = title;
-  pager.querySelector('p').innerHTML = `${date} · ${at + 1}/${release.list.length}`;
-  pager.querySelector('[data-step="-1"]').disabled = at === 0;
-  pager.querySelector('[data-step="1"]').disabled = at === release.list.length - 1;
-  const notes = document.querySelector('#modal .notes');
-  notes.firstElementChild.innerHTML = html;
-  notes.scrollTop = 0;
-}
-addEventListener('keydown', e => {
-  const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
-  if (step && !$('modal').hidden && document.querySelector('#modal .pager')) showNotes(release.at + step);
-});
 
 let modalOnClose = null;
 function openModal(html, onClose) {
@@ -1148,9 +1133,11 @@ const HANDLERS = {
   deselect: () => { ui.selected = ui.grab = ui.form = null; render(); },
   skipAfk: () => act('skipAfk'),
   closeEnd: () => { ui.endClosed = true; },
-  rules: () => openModal(`<div class="long">${$('rulesText').innerHTML}</div>`),
-  notes: () => openNotes(),
-  notesStep: el => showNotes(release.at + Number(el.dataset.step)),
+  rules: el => {
+    const [title, ...rest] = $('rulesText').content.children;
+    showPages([{ name: title.textContent, blocks: toBlocks(rest.map(e => e.outerHTML).join('')) }], el);
+  },
+  notes: el => openNotes(el),
   home: () => leaveLocal(),
   askQuit: () => {
     if (pub.status === 'finished' || session instanceof TestBench) return leaveLocal();

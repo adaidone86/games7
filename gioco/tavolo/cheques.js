@@ -43,11 +43,12 @@ function step(settle = false) {
   if (!latest || (shown && same(shown, latest))) return settle && paint(shown);
   const before = shown;
   const turnOver = before && before.key !== latest.key;
-  const used = before && !turnOver && latest.left < before.left;
+  const grown = before && !turnOver ? latest.total - before.total : 0; // un'azione guadagnata a metà turno
+  const used = before && !turnOver && latest.left < before.left + grown;
   const animate = before && before.total && !calm.matches && !document.hidden && (used || (turnOver && before.left > 0));
   if (!animate) { shown = latest; return paint(shown); }
   shown = turnOver ? { ...before, left: 0 } : latest;
-  paint(shown, { from: before.left, lost: turnOver && latest.passed });
+  paint(shown, { from: before.left + grown, lost: turnOver && latest.passed });
   play(turnOver && latest.passed ? 'whoosh' : 'tear');
   timer = setTimeout(step, TEAR_MS, true);
 }

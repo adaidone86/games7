@@ -1,6 +1,6 @@
 // Come decide un bot. Vede solo ciò che vedrebbe una persona al suo posto: la vista pubblica e la propria mano.
 // Ogni funzione restituisce le mosse possibili dalla migliore alla peggiore, con i punti espressi in monete.
-import { ACTION_BY_KEY } from '../motore/cards.js';
+import { ACTION_BY_KEY, discardGain } from '../motore/cards.js';
 
 const DIE = [1, 2, 3, 4, 5, 6, 7];
 const avg = list => list.reduce((a, b) => a + b, 0) / list.length;
@@ -87,7 +87,7 @@ export class Brain {
       const def = ACTION_BY_KEY[key];
       const play = def.reaction || def.auto ? null : this.card(key);
       if (play) add(play.score, 'play', { card: id, ...play.params });
-      if (!def.noDiscard) add((law === 'etico' && me.setteh > 0 ? 2 : 1) - this.keep(key), 'discard', { card: id });
+      if (!def.noDiscard) add(discardGain(law, me) - this.keep(key), 'discard', { card: id });
     }
     return this.sort(moves);
   }

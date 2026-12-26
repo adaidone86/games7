@@ -568,3 +568,28 @@ test('Crisi del Setteh™: ferma i Setteh™ normali, non i Setteh™+', async (
   await b.send('respond', { accept: true });
   assert.deepEqual(own(b), [15, 1, 0]);
 });
+
+test('Il 7 è Etico: scartare vale 2 monete con almeno un Setteh™, altrimenti 1', async () => {
+  for (const [law, setteh, gain, text] of [['etico', 1, 2, '2 monete.'], ['etico', 0, 1, '1 moneta.'], ['moda', 1, 1, '1 moneta.']]) {
+    const b = table({ T1: { coins: 5, setteh, plus: 0 } }, { law });
+    b.change(s => b.give(s, 'T1', 'rebranding'));
+    await b.send('discard', { card: b.priv.hand.at(-1).id });
+    assert.equal(P(b).T1.coins, 5 + gain);
+    assert.ok(b.s.log.some(l => l.text.endsWith(`guadagna ${text}`)));
+  }
+});
+
+test('Liberalizzazione: un\'azione in più anche a chi la gira nel suo turno, una volta sola', async () => {
+  const b = table({ T1: { coins: 10 }, T2: { coins: 10 } });
+  b.change(s => s.market.deck.push(b.take(s, 'liberalizzazione')));
+  await play(b, 'lobbying');
+  while (b.pub.pending) { b.uid = b.pub.pending.eligible.find(u => !b.pub.pending.passed.includes(u)); await b.send('windowPass'); }
+  assert.equal(b.pub.turn.actionsLeft, 3); // 3 − 1 giocata + 1 guadagnata
+  assert.equal(b.pub.turn.extra, true);
+  // anche giocandola con l'ultima azione il turno continua
+  const c = table({ T1: { coins: 10 } });
+  c.change(s => { s.market.deck.push(c.take(s, 'liberalizzazione')); s.turn.actionsLeft = 1; });
+  await play(c, 'lobbying');
+  while (c.pub.pending) { c.uid = c.pub.pending.eligible.find(u => !c.pub.pending.passed.includes(u)); await c.send('windowPass'); }
+  assert.deepEqual([c.pub.turn.uid, c.pub.turn.actionsLeft], ['T1', 1]);
+});

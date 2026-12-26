@@ -87,3 +87,6 @@ const ACTION_BY_KEY = Object.fromEntries(ACTION_CARDS.map(c => [c.key, c]));
 const MARKET_BY_KEY = Object.fromEntries(MARKET_CARDS.map(c => [c.key, c]));
 
 export { ACTION_CARDS, MARKET_CARDS, ACTION_BY_KEY, MARKET_BY_KEY };
+
+// Quanto si guadagna scartando una carta: 1 moneta, 2 con Il 7 è Etico se si ha almeno un Setteh™.
+export const discardGain = (law, p) => (law === 'etico' && p.setteh > 0 ? 2 : 1);

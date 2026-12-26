@@ -209,11 +209,38 @@ input, select { background: #fff; border: 2px solid var(--ink); border-radius: 4
 .card3d .back.market b { color: #17130f; }
 .back-name { font: 400 17px/1 var(--display); }
 .card3d .back span { font: 400 calc(var(--ch) * .07)/1 var(--display); }
-.card-view-hint { color: #fffdf6; font-size: .9375rem; }
+.card-view-hint { color: #fffdf6; font-size: .9375rem; text-align: center; }
+/* Regolamento e novità: una carta con il testo diviso su più pagine */
+html .card-view.rules.rules { --ch: min(76dvh, 620px, 126vw); grid-template: 1fr auto auto / 1fr; }
+.rules .card3d { touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+.rules .behind { transform: rotateY(180deg); }
+.rule-card { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: var(--sheet); border: 5px solid var(--ink); border-radius: inherit; }
+.rule-card h2 { margin: 0; padding: 8px; text-align: center; font: 400 max(1.25rem, calc(var(--ch) * .055))/1.1 var(--display); color: #fffdf6; background: var(--ink); }
+.rule-text { overflow: hidden; padding: 0 16px; margin-top: 14px; font-size: clamp(.875rem, calc(var(--ch) * .028), 1.0625rem); line-height: 1.4; }
+.rule-text > * { margin: 0; padding-bottom: 10px; }
+.rule-text h3 { font: 400 1.35em/1.15 var(--display); }
+.rule-text h4 { font-size: 1em; }
+.rule-text .dot { position: relative; padding-left: 18px; }
+.rule-text .dot::before { content: '7'; position: absolute; left: 2px; font: 400 1.1em/1.3 var(--display); color: #5f8646; }
+.rule-page { padding: 4px 0 8px; text-align: center; font-size: .8125rem; }
+.rule-nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.rule-nav select { appearance: auto; font-size: .9375rem; }
+.rule-nav [data-turn] { width: 56px; padding-inline: 0; }
 @media (max-height: 559px) {
   .card-view { --ch: min(88dvh, 118vw); grid-template: none; }
   .card-view.law { --ch: min(76dvh, 50vw); }
   .card-view-hint { display: none; }
+  /* telefono in orizzontale: carta larga, pulsanti ai lati */
+  html .card-view.rules.rules { --ch: min(90dvh, 54vw); grid-template: none; }
+  .rules .card3d { aspect-ratio: 1.5; }
+  .rule-card h2 { padding: 4px; font-size: 1.125rem; }
+  .rule-text { margin-top: 8px; font-size: .875rem; line-height: 1.35; }
+  .rule-text > * { padding-bottom: 7px; }
+  .rule-page { padding: 2px 0 4px; }
+  .rule-nav { display: contents; }
+  .card-view .rule-nav select { right: auto; left: max(10px, env(safe-area-inset-left)); width: calc(50vw - min(67.5dvh, 40.5vw) - 20px); padding-inline: 4px; font-size: .75rem; }
+  .card-view .rule-nav [data-turn] { top: 50%; translate: 0 -50%; }
+  .card-view .rule-nav [data-turn="-1"] { right: auto; left: max(16px, env(safe-area-inset-left)); }
   .card-view .btn { position: absolute; right: max(16px, env(safe-area-inset-right)); top: 16px; }
 }
 /* solo attesa: un cartellino leggibile, che non copre le facce degli avversari */
