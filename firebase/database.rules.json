@@ -175,6 +175,16 @@
         }
       }
     },
+    "settings": {
+      "superPowers": {
+        ".read": "auth != null && !root.child('blocked/' + auth.uid).exists() && (root.child('approved/' + auth.uid).val() === true || root.child('roles/' + auth.uid).val() === 'admin')",
+        ".write": "auth != null && root.child('roles/' + auth.uid).val() === 'admin' && !root.child('blocked/' + auth.uid).exists()",
+        ".validate": "newData.isBoolean()"
+      },
+      "$altro": {
+        ".validate": false
+      }
+    },
     "stats": {
       ".read": "auth != null && root.child('roles/' + auth.uid).val() === 'admin' && !root.child('blocked/' + auth.uid).exists()",
       "games": {

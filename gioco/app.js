@@ -10,7 +10,7 @@ import { demoCheques, resetCheques, updateCheques } from './tavolo/cheques.js';
 import { save, VERSION } from './admin/stats.js';
 import { note, report, startUsage } from './admin/usage.js';
 import { errorsHTML, feedbackHTML, statsHTML } from './admin/statsview.js';
-import { openPaper, startPaper } from './giocatore/giornale.js';
+import { closePaper, openPaper, startPaper, warmPaper } from './giocatore/giornale.js';
 import { holds, setHolds, paintHolds } from './giocatore/holds.js';
 import { art, deck, setDeck, swapDeck, paintDeck } from './carte/deck.js';
 import { followPrice, marketHTML } from './tavolo/tycoon.js';
@@ -27,6 +27,7 @@ import { endListen, musicFor, paintMusic, startMusic, toggleListen } from './suo
 import { startAudio, openAudio, toggleSilence } from './suoni/audio.js';
 import { paintSounds, play, startSounds } from './suoni/suoni.js';
 import { helping, refreshHelp, startHelp, toggleHelp } from './aiuto/aiuto.js';
+import { whyNot } from './aiuto/testi.js';
 import { Tutorial, coachHTML, placeCoach } from './tutorial/tutorial.js';
 import { ANIMATIONS, TestBench, benchHTML, paintBench } from './admin/testbench.js';
 import { speak } from './tavolo/segreto.js';
@@ -198,6 +199,11 @@ function patch(el, sig, build) {
 
 function show(screen) {
   for (const s of ['login', 'waiting', 'home', 'gallery', 'admin', 'lobby', 'game']) $(s).hidden = s !== screen;
+  const label = document.querySelector('.version'); // il giornale si legge solo dal menù
+  label.disabled = screen !== 'home';
+  label.title = label.disabled ? '' : 'Vedi le novità di questa versione';
+  if (label.disabled) closePaper();
+  else warmNotes();
   atTable(screen === 'game');
   musicFor(screen === 'game' ? 'game' : 'menu');
 }
@@ -405,14 +411,15 @@ function benchCommand(cmd, el) {
     show.catch(e => toast(e.message));
     return;
   }
-  const fresh = ['prepare', 'reset', 'undo', 'as'].includes(cmd); // il tavolo cambia di colpo: niente animazioni
+  const fresh = ['prepare', 'reset', 'boss', 'undo', 'as'].includes(cmd); // il tavolo cambia di colpo: niente animazioni
   if (fresh) { stage = marketShow = vaultShow = null; effects.reset(); resetCheques(); vault.reset(); }
   if (fresh || cmd === 'turn') Object.assign(ui, { form: null, grab: null, selected: null, manipPick: null, shownReveal: null, endClosed: false });
   if (cmd === 'prepare') ui.selected = session.prepare(card);
   if (cmd === 'add') session.add(card);
   if (cmd === 'as') session.uid = el.dataset.uid;
   if (cmd === 'undo') session.undo();
-  if (cmd === 'reset') session.reset();
+  if (cmd === 'reset') { session.boss = false; session.reset(); }
+  if (cmd === 'boss') session.asBoss();
   if (cmd === 'turn') session.giveTurn();
   if (cmd === 'round') session.nextRound();
   showBench();
@@ -483,6 +490,15 @@ function tableRows(tables) {
   }).join('') || '<p class="muted">Nessuna partita aperta.</p>';
 }
 
+// I nuovi poteri del S.U.P.e.R. Mercato: li accende l'amministratore, valgono dalle partite avviate dopo.
+// Se le regole del database non sono aggiornate restano spenti.
+const rules = { powers: false, denied: false };
+const powersOn = async () => (await net.get('settings/superPowers').catch(() => null)) === true;
+const rulesHTML = () => `${rules.denied ? DENIED : ''}<div class="user-row"><div><b>Nuovi poteri del S.U.P.e.R. Mercato</b><span class="state ${rules.powers ? 'ok' : ''}">${rules.powers ? 'Attivi' : 'Spenti'}</span>
+    <div><b>Nuovo Prezzo di mercato</b> e <b>TorOrso</b>, solo nelle partite in 7.</div>
+    <div class="muted">Vale per tutti, dalle partite avviate da ora in poi. Quelle già iniziate non cambiano. Attivi, compaiono anche nel tutorial in 7.</div></div>
+    <button class="btn small ${rules.powers ? '' : 'primary'}" data-act="powers" ${rules.denied ? 'disabled' : ''}>${rules.powers ? 'Disattiva' : 'Attiva'}</button></div>`;
+
 const DENIED = '<p class="notice">Il database non accetta ancora questi dati: ripubblica le regole di Firebase (firebase/database.rules.json).</p>';
 const INSIGHTS = {
   stats: () => (insight.games ? statsHTML(insight, panel.stats) : '<p class="muted">Leggo i dati…</p>'),
@@ -528,11 +544,11 @@ function renderAdmin() {
   const playing = tables.filter(t => t.status === 'playing' && t.live).length;
   $('adminSummary').textContent = `${list.filter(u => u.online).length} online, ${playing} ${playing === 1 ? 'partita' : 'partite'} in corso, ${waiting} in attesa`;
   const tabs = [['users', `Utenti (${list.length})`], ['tables', `Partite (${tables.length})`],
-    ['stats', 'Statistiche'], ['errors', `Errori (${Object.keys(insight.errors).length})`], ['feedback', `Pareri (${Object.keys(insight.feedback).length})`]];
+    ['rules', 'Regole'], ['stats', 'Statistiche'], ['errors', `Errori (${Object.keys(insight.errors).length})`], ['feedback', `Pareri (${Object.keys(insight.feedback).length})`]];
   patch($('adminTabs'), JSON.stringify([panel.tab, tabs]), () => tabs.map(([id, text]) =>
     `<button data-act="adminTab" data-tab="${id}" aria-pressed="${id === panel.tab}">${text}</button>`).join(''));
-  patch($('adminBody'), INSIGHTS[panel.tab] ? JSON.stringify([panel.tab, panel.stats, insight.n, insight.denied]) : JSON.stringify([panel, list, tables, people.seen]), () =>
-    (INSIGHTS[panel.tab] ? insight.denied ? DENIED : INSIGHTS[panel.tab]() : panel.tab === 'users' ? userRows(list, tables) : tableRows(tables)));
+  patch($('adminBody'), INSIGHTS[panel.tab] ? JSON.stringify([panel.tab, panel.stats, insight.n, insight.denied]) : JSON.stringify([panel, list, tables, people.seen, rules]), () =>
+    (INSIGHTS[panel.tab] ? insight.denied ? DENIED : INSIGHTS[panel.tab]() : panel.tab === 'rules' ? rulesHTML() : panel.tab === 'users' ? userRows(list, tables) : tableRows(tables)));
 }
 
 // L'amministratore vede gli iscritti in tempo reale, anche durante una partita.
@@ -547,6 +563,7 @@ function watchPeople() {
     }, () => toast('Non riesco a leggere i dati di amministrazione.'));
   }
   for (const key of ['errors', 'feedback']) net.on(key, value => { insight[key] = value || {}; insight.n++; render(); }, denied);
+  net.on('settings/superPowers', value => { rules.powers = value === true; render(); }, () => { rules.denied = true; render(); });
   tidy().catch(e => console.warn('Pulizia non riuscita', e));
 }
 
@@ -664,6 +681,7 @@ function renderGame() {
     back: backHTML,
     news: () => lawHTML(pub.market.active),
   });
+  tellHost();
   renderCoach();
   refreshHelp();
   // Un richiamo quando il gioco aspetta una mia risposta.
@@ -742,6 +760,11 @@ function renderPending() {
     else body = '<div class="muted">Finestra di reazione: qualcuno potrebbe giocare una carta…</div>';
     return `<div class="box ${react.length ? 'urgent' : ''}"><div class="title">${head}</div>${body}${countdown(pd.deadline, 10000)}</div>`;
   }
+  if (pd.type === 'quick') {
+    if (pd.uid === uid) return ''; // il tempo che resta è nel riquadro della carta
+    return `<div class="box calm"><div class="title">⚡ ${esc(pname(pd.uid))} sta per giocare una carta rapida!</div>
+      ${countdown(pd.deadline, 20000)}</div>`;
+  }
   if (pd.type === 'trade') {
     const verb = pd.dir === 'buy' ? 'comprare da' : 'vendere a';
     const what = `un Setteh™${pd.plus ? '+' : ''} per ${coins(pd.unit)}`;
@@ -799,10 +822,32 @@ function caproBox({ owed, why, sale, deadline }) {
 // Si tocca il personaggio al tavolo o il suo riquadro a sinistra; il pulsante del pannello conferma.
 
 const canPlayCard = def => {
-  const idle = !pub.pending && pub.status === 'playing';
-  const p = me();
-  return ownTurnNow() || (idle && pub.turn.uid !== uid && def.outOfTurn && !p.oot && !p.bankrupt);
+  return ownTurnNow() || (announced() && def.outOfTurn && !def.reaction);
 };
+// Ho annunciato una carta rapida nel turno di un altro: il gioco aspetta me.
+const announced = () => pub.pending?.type === 'quick' && pub.pending.uid === uid;
+const quickCard = () => { const c = priv?.hand?.find(h => h.id === ui.selected); return c && ACTION[c.key].outOfTurn && !ACTION[c.key].reaction ? c : null; };
+// La carta scelta si può annunciare adesso? Se una compravendita è già partita ci pensa l'arbitro a dire "Troppo tardi!".
+function canAnnounce() {
+  const c = quickCard();
+  if (!c || pub.status !== 'playing' || pub.turn.uid === uid || me().bankrupt) return false;
+  const tradeOn = pub.pending?.type === 'trade' && c.key !== 'difesa';
+  return !whyNot({ pub: tradeOn ? { ...pub, pending: null } : pub, priv, uid }, c.key) && !announced();
+}
+const announce = () => act('quick', { card: ui.selected });
+
+// Tiene allineato l'arbitro con quello che ho in mano: monete o Setteh™ presi nel mio turno, carta rapida posata.
+let telling = false;
+function tellHost() {
+  if (busy || telling || !session || session instanceof Tutorial || pub?.status !== 'playing' || !me() || me().left) return;
+  const grabbed = !!ui.grab;
+  let msg = null;
+  if (pub.turn.uid === uid && me().role === 'cap' && grabbed !== !!pub.turn.declared) msg = ['declare', { on: grabbed }];
+  else if (announced() && !quickCard()) msg = ['quickCancel'];
+  if (!msg) return;
+  telling = true;
+  session.send(...msg).catch(() => {}).finally(() => { telling = false; });
+}
 const ownTurnNow = () => !pub.pending && pub.status === 'playing' && pub.turn.uid === uid && pub.turn.actionsLeft > 0 && !priv?.futureLeft;
 
 // Chi si può scegliere adesso: { key, uids }, oppure null se non c'è niente da scegliere.
@@ -810,7 +855,7 @@ function aims() {
   if (!pub || pub.status !== 'playing' || !me()) return null;
   const others = aliveCaps().filter(u => u !== uid);
   const pd = pub.pending;
-  if (pd) return null;
+  if (pd && !announced()) return null;
   const card = priv?.hand?.find(c => c.id === ui.selected);
   if (card) {
     if (ACTION[card.key].target !== 'player' || !canPlayCard(ACTION[card.key])) return null;
@@ -943,9 +988,14 @@ function renderActions() {
     return `<div class="action-grid">
       <button class="btn" data-form="inspect">Anti-Corruzione</button>
       <button class="btn" data-act="manipulate">Manipolazione del Mercato</button>
+      ${pub.powers ? `<button class="btn" data-act="newPrice">Nuovo Prezzo di mercato</button>
+      <button class="btn" data-form="torOrso" aria-expanded="${ui.form === 'torOrso'}">TorOrso</button>` : ''}
       ${pass}</div>
       ${ui.form === 'inspect' ? `<div class="subform">${aimSlot('Ispeziona')}
-        <button class="btn primary" data-act="inspect" data-needs="target" disabled>Ispeziona la mano</button></div>` : ''}`;
+        <button class="btn primary" data-act="inspect" data-needs="target" disabled>Ispeziona la mano</button></div>` : ''}
+      ${pub.powers && ui.form === 'torOrso' ? `<div class="subform"><span>Il dado sarà…</span>
+        <button class="btn small primary" data-act="torOrso" data-side="basso">Basso 1-3</button>
+        <button class="btn small primary" data-act="torOrso" data-side="alto">Alto 4-6</button></div>` : ''}`;
   }
 
   const a = pub.market.active;
@@ -967,6 +1017,11 @@ function renderHand() {
   return hand.map((c, i) => cardHTML('action', c.key, { i, cls: `clickable ${c.id === ui.selected ? 'selected' : ''}`, id: c.id })).join('');
 }
 
+// Perché adesso la carta rapida non si può annunciare.
+function quickNote(c) {
+  const why = announced() || canAnnounce() ? '' : whyNot({ pub, priv, uid }, c.key);
+  return why ? `<div class="muted">${why}</div>` : '';
+}
 function renderCardDetail() {
   const c = (priv?.hand || []).find(x => x.id === ui.selected);
   if (!c) return '';
@@ -976,6 +1031,7 @@ function renderCardDetail() {
   const ownTurn = ownTurnNow();
   let body = '';
   let canPlay = false;
+  let rapid = false; // carta rapida nel turno di un altro
   if (def.reaction) {
     body = `<div class="muted">${def.reaction === 'dice'
       ? 'Si gioca subito dopo un tiro di dado, dal riquadro della finestra di reazione.'
@@ -984,6 +1040,7 @@ function renderCardDetail() {
     body = '<div class="muted">Si gioca da sola appena pescata.</div>';
   } else {
     canPlay = canPlayCard(def);
+    rapid = def.outOfTurn && t.uid !== uid && pub.status === 'playing';
     if (def.target === 'player' && canPlay) body = aimSlot('Contro');
     if (def.target === 'richest') {
       body = priv.aim?.richest ? `<div>Capitalista con più Setteh™: <b>${esc(pname(priv.aim.richest))}</b></div>` : '<div class="muted">Nessun avversario ha Setteh™ da prendere.</div>';
@@ -998,11 +1055,11 @@ function renderCardDetail() {
         : '<div class="muted">Non hai Querele o Denunce da annullare.</div>';
     }
   }
-  const outOfTurn = canPlay && t.uid !== uid;
   return `<div class="title"><b>${esc(def.name)}</b></div><div>${esc(def.text)}</div>
-    ${def.outOfTurn ? '<div class="muted">⚡ Nel tuo turno costa un\'azione; fuori turno puoi giocare una sola carta ⚡ per giro.</div>' : ''}${body}
+    ${def.outOfTurn ? '<div class="muted">⚡ Nel tuo turno costa un\'azione; fuori turno puoi giocare una sola carta ⚡ per giro.</div>' : ''}${body}${rapid ? quickNote(c) : ''}${rapid && canPlay ? `<div><b>⚡ Gli altri aspettano te.</b></div>${countdown(pub.pending.deadline, 20000)}` : ''}
     <div class="row">
-      ${canPlay ? `<button class="btn primary" data-act="playCard" ${def.target === 'player' ? 'data-needs="target" disabled' : ''}>${outOfTurn ? '⚡ Gioca fuori turno' : 'Gioca la carta'}</button>` : ''}
+      ${canPlay ? `<button class="btn primary" data-act="playCard" ${def.target === 'player' ? 'data-needs="target" disabled' : ''}>${rapid ? '⚡ ' : ''}Gioca la carta</button>` : ''}
+      ${rapid && !canPlay ? `<button class="btn primary" data-act="quick" ${canAnnounce() ? '' : 'disabled'}>⚡ Gioca fuori turno</button>` : ''}
       ${ownTurn && !def.noDiscard ? `<button class="btn" data-act="discardCard">Scarta (+${coins(discardGain(pub.market.active, p))})</button>` : ''}
       <button class="btn" data-act="readCard">Leggi la carta</button>
       <button class="btn ghost" data-act="deselect">Annulla</button>
@@ -1071,10 +1128,10 @@ function renderEnd() {
   el.hidden = pub.status !== 'finished' || ui.endClosed || shouting;
   if (el.hidden) return;
   const w = pub.winner;
-  patch(el, `${w}:${pub.result}`, () => `<div class="modal-box end"><p class="kicker">Fine della partita</p>
+  patch(el, `${w}:${pub.result}`, () => `${w === uid ? effects.moneyHTML() : ''}<div class="modal-box end"><p class="kicker">Fine della partita</p>
     ${w ? winnerHTML(figureOf(pub, w)) : ''}<h2>${!w ? 'Non vince nessuno' : w === uid ? 'Hai vinto!' : `Vince ${esc(pname(w))}`}</h2><p>${esc(pub.result)}</p>
     <div class="row"><button class="btn" data-act="closeEnd">Guarda il tavolo</button>
-    <button class="btn primary" data-act="home">Torna alla home</button></div></div>`);
+    <button class="btn primary" data-act="home">Torna alla home</button></div></div>${w === uid ? effects.moneyHTML(true) : ''}`);
 }
 
 // Le note di versione sono testo impaginato a mano: titolo, data, sezioni, voci rientrate ed elenchi con •.
@@ -1104,20 +1161,36 @@ const readRelease = async file => {
   const res = await fetch(`version/${file}`, { cache: 'no-cache' }).catch(() => null);
   return res?.ok ? res.text() : null;
 };
+async function readReleases() {
+  const now = $('version').textContent;
+  let list = [];
+  try { list = JSON.parse(await readRelease('elenco.json')) || []; } catch { /* resta solo la versione in uso */ }
+  let whole = list.length > 0;
+  const chapters = await Promise.all((list.includes(now) ? list.slice(0, list.indexOf(now) + 1).reverse() : [now]).map(async v => {
+    const text = await readRelease(v);
+    whole &&= !!text;
+    const { date, html } = text ? notesHTML(text) : { date: '', html: '<p>Novità non disponibili: controlla la connessione e riprova.</p>' };
+    return { name: `Versione ${v}`, note: date.replace('📅', '').trim(), blocks: toBlocks(html) };
+  }));
+  if (!whole) releases = null; // senza connessione: al prossimo clic si riprova
+  return chapters;
+}
+// Si leggono una volta sola, già dal menù: al clic il giornale è pronto.
+let releases = null;
+const allReleases = () => (releases ||= readReleases());
 let openingNotes = false;
 async function openNotes(from) {
   if (openingNotes) return; // un secondo clic mentre si caricano
   openingNotes = true;
-  const now = $('version').textContent;
-  let list = [];
-  try { list = JSON.parse(await readRelease('elenco.json')) || []; } catch { /* resta solo la versione in uso */ }
-  const chapters = await Promise.all((list.includes(now) ? list.slice(0, list.indexOf(now) + 1).reverse() : [now]).map(async v => {
-    const text = await readRelease(v);
-    const { date, html } = text ? notesHTML(text) : { date: '', html: '<p>Novità non disponibili: controlla la connessione e riprova.</p>' };
-    return { name: `Versione ${v}`, note: date.replace('📅', '').trim(), blocks: toBlocks(html) };
-  }));
+  const chapters = await allReleases();
   openingNotes = false;
-  openPaper(chapters, from);
+  if (!document.querySelector('.version').disabled) openPaper(chapters, from);
+}
+let warmed = false;
+function warmNotes() {
+  if (warmed) return;
+  warmed = true;
+  setTimeout(() => allReleases().then(warmPaper).catch(console.warn), 1200);
 }
 
 let modalOnClose = null;
@@ -1147,6 +1220,8 @@ const HANDLERS = {
   pass: () => act('pass'),
   draw: () => act('draw'),
   manipulate: () => { ui.form = null; return act('manipulate'); },
+  newPrice: () => { ui.form = null; return act('newPrice'); },
+  torOrso: el => { ui.form = null; return act('torOrso', { side: el.dataset.side }); },
   inspect: () => { ui.form = null; return act('inspect', { target: ui.target }); },
   trade: () => {
     return spend('trade', { target: ui.target, dir: val('tradeDir'), price: num('tradePrice'), plus: !!$('tradePlus')?.checked });
@@ -1158,6 +1233,7 @@ const HANDLERS = {
   react: el => act('play', { card: el.dataset.card, delta: Number(el.dataset.delta || 1) }),
   choose: el => act('choose', { option: el.dataset.option }),
   manipConfirm: () => { const pick = ui.manipPick; ui.manipPick = null; return act('choose', { pick }); },
+  quick: announce,
   playCard: () => {
     const card = ui.selected;
     ui.selected = null;
@@ -1214,7 +1290,8 @@ const HANDLERS = {
     paintMusic();
   },
   tutorial: () => openTutorial(),
-  tutorBegin: el => tutorStep(t => t.begin(!!el.dataset.seven)),
+  tutorBegin: el => guarded(async () => { const seven = !!el.dataset.seven, powers = seven && await powersOn(); tutorStep(t => t.begin(seven, powers)); }),
+  powers: () => guarded(() => net.update({ 'settings/superPowers': !rules.powers }).catch(e => { console.warn(e); throw new Error('Non salvato: prima ripubblica le regole di Firebase.'); })),
   tutorNext: () => tutorStep(t => t.go(t.at + 1)),
   tutorBack: () => tutorStep(t => t.go(t.at - 1)),
   tutorEnd: () => leaveLocal(),
@@ -1297,10 +1374,12 @@ document.addEventListener('click', e => {
   if (aimAt(e.target)) return;
   const card = e.target.closest('.card.clickable[data-card]');
   if (card) {
-    if (card.closest('#hand')) ui.grab = null;
-    if (card.closest('#hand')) ui.selected = ui.selected === card.dataset.card ? null : card.dataset.card;
+    const inHand = !!card.closest('#hand'); // prima di ridisegnare: dopo, questa carta non è più nella pagina
+    if (inHand) ui.grab = null;
+    if (inHand) ui.selected = ui.selected === card.dataset.card ? null : card.dataset.card;
     else if (card.closest('#pendingPanel')) ui.manipPick = card.dataset.card;
     render();
+    if (inHand && canAnnounce()) announce().then(() => render()); // un tocco basta: gli altri vengono avvisati
   }
 });
 
@@ -1331,7 +1410,10 @@ $('joinBtn').onclick = () => guarded(async () => {
 });
 
 $('codeInput').addEventListener('keydown', e => { if (e.key === 'Enter') $('joinBtn').click(); });
-$('startBtn').onclick = () => act('start', { superUid: $('superPick').hidden ? null : $('superSelect').value });
+$('startBtn').onclick = () => guarded(async () => {
+  const seven = !$('superPick').hidden;
+  await session.send('start', { superUid: seven ? $('superSelect').value : null, powers: seven && await powersOn() });
+});
 $('leaveBtn').onclick = async () => {
   leaving = true;
   const done = await guarded(() => session.leave());

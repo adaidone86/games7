@@ -28,7 +28,7 @@ export class Tutorial extends TestBench {
     return E.withCtx(this.ctx, () => {
       const s = E.createGame(ME, this.playerName, 'TUTORIAL', this.figure);
       for (let i = 2; i <= total; i++) E.apply(s, `T${i}`, 'join', { name: i === 7 ? 'Il Mercato' : `Rivale ${i - 1}`, figure: RIVALS[i - 2] });
-      E.apply(s, ME, 'start', { superUid: this.seven ? 'T7' : null });
+      E.apply(s, ME, 'start', { superUid: this.seven ? 'T7' : null, powers: this.powers });
       const caps = s.seats.filter(u => u !== s.superUid);
       for (const u of caps) { // le carte pescate a caso tornano nel mazzo
         s.actionDeck.unshift(...s.players[u].hand.splice(0));
@@ -50,10 +50,11 @@ export class Tutorial extends TestBench {
     });
   }
 
-  begin(seven) {
+  begin(seven, powers = false) {
     this.seven = seven;
+    this.powers = powers;
     this.die = 0;
-    this.steps = stepsFor(seven);
+    this.steps = stepsFor(seven, powers);
     this.saved = [];
     this.far = -1; // il passo più avanti raggiunto
     this.reset();
@@ -64,7 +65,7 @@ export class Tutorial extends TestBench {
   go(i) {
     if (i < 0) { this.at = -1; this.uid = ME; return; }
     const forward = i > this.at;
-    if (i > this.far) { this.far = i; note(`tut${this.seven ? 7 : 6}_${i + 1}`); }
+    if (i > this.far) { this.far = i; const n = stepsFor(this.seven).indexOf(this.steps[i]); if (n >= 0) note(`tut${this.seven ? 7 : 6}_${n + 1}`); } // stessi numeri con o senza i nuovi poteri
     this.at = i;
     const old = !forward && this.saved[i];
     if (old) Object.assign(this, { s: old.s, uid: old.uid, die: old.die });

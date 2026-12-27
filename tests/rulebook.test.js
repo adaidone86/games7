@@ -321,6 +321,60 @@ test('carte ⚡: fuori turno una sola per giro, nel proprio turno costano un\'az
   assert.deepEqual(b.waitingFor(), ['T2']);
 });
 
+test('carta rapida nel turno di un altro: si annuncia, ferma il gioco e poi si gioca', async () => {
+  const b = table({}, { die: 5 });
+  const id = {};
+  b.change(s => { id.q = b.give(s, 'T2', 'querela'); id.d = b.give(s, 'T1', 'difesa'); id.d3 = b.give(s, 'T3', 'difesa'); });
+  b.uid = 'T1';
+  await assert.rejects(b.send('quick', { card: id.d }), /non va annunciata/);
+  b.uid = 'T3';
+  await assert.rejects(b.send('quick', { card: id.d3 }), /Non hai Querele o Denunce/);
+  // Chi è di turno ha già le monete in mano.
+  await assert.rejects(b.send('declare', { on: true }), /Non è il tuo turno/);
+  b.uid = 'T1'; await b.send('declare', { on: true });
+  assert.equal(b.pub.turn.declared, true);
+  b.uid = 'T2';
+  await assert.rejects(b.send('quick', { card: id.q }), /Troppo tardi! Anna ha già dichiarato/);
+  await assert.rejects(b.send('play', { card: id.q, target: 'T1' }), /Troppo tardi!/);
+  b.uid = 'T1'; await b.send('buy');
+  assert.equal(b.pub.turn.declared, false, 'a cosa fatta si può di nuovo');
+  await b.send('trade', { target: 'T3', dir: 'buy', price: 1 });
+  b.uid = 'T2'; await assert.rejects(b.send('quick', { card: id.q }), /Troppo tardi!/);
+  b.uid = 'T3'; await b.send('respond', { accept: false });
+
+  b.uid = 'T2'; await b.send('quick', { card: id.q });
+  assert.deepEqual([b.pub.pending.type, b.pub.pending.uid, b.pub.pending.card], ['quick', 'T2', undefined], 'gli altri non sanno quale carta');
+  b.uid = 'T1';
+  await assert.rejects(b.send('buy'), /in sospeso/);
+  await assert.rejects(b.send('pass'), /in sospeso/);
+  await assert.rejects(b.send('quickCancel'), /Nessuna carta rapida/);
+  await b.send('declare', { on: true }); // toccarle adesso non ferma chi ha già annunciato
+  b.uid = 'T2'; await b.send('play', { card: id.q, target: 'T1' });
+  assert.equal(b.s.pending, null);
+  assert.equal(b.s.players.T1.front.querela.by, 'T2');
+  b.uid = 'T1'; await assert.rejects(b.send('buy'), /Querela/);
+  // La Difesa Legale di chi l'ha subita, nel turno di un altro e anche se quello ha già dichiarato.
+  b.change(s => b.turnTo(s, 'T3'));
+  b.uid = 'T3'; await b.send('declare', { on: true });
+  b.uid = 'T1'; await b.send('quick', { card: id.d }); await b.send('play', { card: id.d });
+  assert.equal(b.s.players.T1.front.querela, null);
+});
+
+test('carta rapida annunciata e non giocata: il gioco riprende, e non si può bloccare all\'infinito', async () => {
+  const b = table();
+  let q;
+  b.change(s => { q = b.give(s, 'T2', 'querela'); });
+  b.uid = 'T2';
+  await b.send('quick', { card: q }); await b.send('quickCancel');
+  assert.equal(b.s.pending, null);
+  await b.send('quick', { card: q });
+  b.change(s => { E.apply(s, 'T1', 'tick', {}, { now: () => s.pending.deadline + 1 }); });
+  assert.equal(b.s.pending, null, 'scaduta');
+  assert.equal(b.s.players.T2.oot, false);
+  await assert.rejects(b.send('quick', { card: q }), /ripensato due volte/);
+  await b.send('play', { card: q, target: 'T1' }).then(() => assert.ok(b.s.players.T1.front.querela));
+});
+
 test('seconda MasSETTEria: la prima in fondo al mazzo, monete al Tesoro, la seconda si attiva', () => {
   const b = table();
   let first, second;
@@ -635,4 +689,60 @@ test('Manipolazione: Membro della MasSETTEria non si può attivare, le altre sì
   await b.send('choose', { pick: law });
   assert.equal(b.s.market.active, law);
   assert.deepEqual([b.s.pending, P(b).T1.front.massetteria ?? null], [null, null]);
+});
+
+// Il banco di prova con il S.U.P.e.R. Mercato: tre Capitalisti con 14 monete e 3, 4 e 2 Setteh™.
+function boss(die) {
+  const b = table();
+  b.asBoss();
+  b.die = die;
+  return b;
+}
+const caps = (b, field) => ['T1', 'T2', 'T3'].map(u => P(b)[u][field]);
+
+test('Nuovo Prezzo: il dado diventa il prezzo del giro e costa un\'azione', async () => {
+  const b = boss(6);
+  await b.send('newPrice');
+  assert.deepEqual([b.pub.market.price, b.s.turn.actionsLeft], [6, 1]);
+  assert.deepEqual(b.pub.outcomes.at(-1).facts, { uid: null, kind: 'prezzo', n: 6, fresh: true });
+});
+
+test('TorOrso: indovinato, sbagliato e 7', async () => {
+  for (const [die, side, coins, setteh, tesoro, how] of [
+    [1, 'basso', [13, 13, 13], [3, 4, 2], 3, 'ok'], [6, 'alto', [13, 13, 13], [3, 4, 2], 3, 'ok'],
+    [4, 'basso', [16, 16, 16], [3, 4, 2], 0, 'no'], [3, 'alto', [16, 16, 16], [3, 4, 2], 0, 'no'],
+    [7, 'basso', [14, 14, 14], [2, 3, 1], 0, 'sette'], [7, 'alto', [14, 14, 14], [2, 3, 1], 0, 'sette'],
+  ]) {
+    const b = boss(die);
+    await b.send('torOrso', { side });
+    assert.deepEqual([caps(b, 'coins'), caps(b, 'setteh'), b.s.market.tesoro, b.s.turn.actionsLeft], [coins, setteh, tesoro, 1], `${side}, ${die}`);
+    assert.equal(b.pub.outcomes.at(-1).facts.how, how);
+  }
+});
+
+test('TorOrso: la Bustarella cambia l\'esito, chi non può pagare vende o fallisce, il 7 non tocca i Setteh™+', async () => {
+  const b = boss(3);
+  b.change(s => { b.give(s, 'T1', 'bustarella'); Object.assign(s.players.T2, { coins: 0, setteh: 1 }); Object.assign(s.players.T3, { coins: 0, setteh: 0 }); });
+  await b.send('torOrso', { side: 'basso' });
+  const c = structuredClone(b.s);
+  b.uid = 'T1';
+  await b.send('play', { card: P(b).T1.hand[0], delta: 1 });
+  assert.equal(P(b).T1.coins, 16);
+  b.s = c;
+  await b.send('windowPass');
+  assert.deepEqual([P(b).T2.setteh, P(b).T2.coins, P(b).T3.bankrupt], [0, 1, true]);
+  const d = boss(7);
+  d.change(s => { Object.assign(s.players.T1, { setteh: 2, plus: 2 }); });
+  await d.send('torOrso', { side: 'alto' });
+  assert.equal(P(d).T1.setteh, 2);
+});
+
+test('i nuovi poteri: solo del S.U.P.e.R. Mercato e solo se accesi', async () => {
+  const b = boss(1);
+  await assert.rejects(async () => b.send('torOrso', { side: 'boh' }), /basso o alto/);
+  b.change(s => { s.powers = false; });
+  await assert.rejects(async () => b.send('newPrice'), /non è attivo/);
+  b.change(s => { s.powers = true; b.turnTo(s, 'T1'); });
+  b.uid = 'T1';
+  await assert.rejects(async () => b.send('torOrso', { side: 'alto' }), /Solo il S\.U\.P/);
 });

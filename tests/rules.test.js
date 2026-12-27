@@ -225,3 +225,13 @@ test('statistiche, errori e pareri: tutti aggiungono, solo l\'amministratore leg
   yes(canWrite(full, 'capo', { 'feedback/anna': null }), 'l\'amministratore toglie un parere');
   for (const uid of ['nuovo', 'cattivo']) for (const patch of [{ 'stats/games/g2': game }, { 'stats/uso/2026-12/apre': 4 }, error(5), { [`feedback/${uid}`]: opinion }]) no(canWrite(full, uid, patch), `${uid} scrive ${Object.keys(patch)[0]}`);
 });
+
+test('regole del gioco: le legge chi può giocare, le cambia solo l\'amministratore', () => {
+  const path = 'settings/superPowers';
+  for (const uid of ['anna', 'capo']) yes(canRead(db, uid, path), `${uid} legge`);
+  for (const uid of [null, 'nuovo', 'cattivo']) no(canRead(db, uid, path), `${uid} legge`);
+  for (const value of [true, false]) yes(canWrite(db, 'capo', { [path]: value }), 'l\'amministratore cambia');
+  for (const uid of ['nuovo', 'anna', 'cattivo']) no(canWrite(db, uid, { [path]: true }), `${uid} cambia`);
+  no(canWrite(db, 'capo', { [path]: 'si' }), 'valore inventato');
+  no(canWrite(db, 'capo', { 'settings/altro': true }), 'altra impostazione');
+});

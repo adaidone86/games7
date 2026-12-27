@@ -77,6 +77,30 @@ test('li aggiunge solo chi ospita, con personaggi liberi e fino a 7 posti', () =
   assert.equal(s.seats.length, 6);
 });
 
+test('fuori turno annunciano la carta rapida e poi la giocano; se chi è di turno compra, aspettano', () => {
+  const s = createGame('h', 'H', 'AAAAA', 'barone-m');
+  for (let i = 0; i < 2; i++) apply(s, 'h', 'addBot');
+  apply(s, 'h', 'start');
+  const bot = s.seats[1];
+  Object.assign(s, { queue: [], pending: null });
+  s.turn = { uid: 'h', actionsLeft: 3, declared: true };
+  for (const u of s.seats.slice(1)) s.players[u].hand = [];
+  s.cards.X = 'difesa';
+  Object.assign(s.players[bot], { hand: ['X'], coins: 9 });
+  s.players[bot].front.querela = { by: 'h' };
+  s.players[bot].frontCards.querela = 'Y'; s.cards.Y = 'querela';
+  const bots = new Bots();
+  const step = () => bots.step(s, (uid, type, params) => { did.push(type); apply(s, uid, type, params); });
+  const did = [];
+  assert.equal(step(), false);
+  s.turn.declared = false;
+  assert.equal(step(), true);
+  assert.equal(s.pending.type, 'quick');
+  step();
+  assert.deepEqual(did, ['quick', 'play']);
+  assert.equal(s.players[bot].front.querela, null);
+});
+
 test('l\'arbitro li fa muovere con calma e non passa mai a un bot', async t => {
   const db = new Map();
   let seq = 0;

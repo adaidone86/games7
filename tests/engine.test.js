@@ -66,7 +66,7 @@ function randomCommand(s, uid, r) {
     const card = me.hand.length && pick(me.hand);
     return ['play', { card: card?.id, target, lawsuit: pick(['querela', 'denuncia']) }];
   }
-  if (uid === s.superUid) return pick([['inspect', { target }], ['manipulate'], ['pass']]);
+  if (uid === s.superUid) return pick([['inspect', { target }], ['manipulate'], ['newPrice'], ['torOrso', { side: pick(['basso', 'alto']) }], ['pass']]);
   if (me.futureLeft) return ['trade', { target: me.futureLeft, dir: 'buy', price: 2 }];
   const card = me.hand.length ? pick(me.hand).id : null;
   return pick([
@@ -98,7 +98,7 @@ for (const n of process.env.PLAYERS ? [Number(process.env.PLAYERS)] : [2, 3, 4, 
       const uids = Array.from({ length: n }, (_, i) => `u${i}`);
       const s = createGame(uids[0], 'P0', 'TEST');
       for (let i = 1; i < n; i++) apply(s, uids[i], 'join', { name: `P${i}` }, ctx);
-      apply(s, uids[0], 'start', {}, ctx);
+      apply(s, uids[0], 'start', { powers: seed % 2 === 0 }, ctx);
       invariants(s);
       let steps = 0, ok = 0;
       while (s.status === 'playing' && s.giro < 60 && steps < 20000) {

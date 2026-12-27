@@ -559,20 +559,19 @@ const reach = (hands, x, y) => {
   hands.style.setProperty('--py', `${y - box.top}px`);
 };
 
-function confetti() {
-  const colors = ['#c8102e', '#007a4d', '#1f3fbf', '#ffc928'];
-  for (let i = 0; i < 44; i++) {
-    const el = document.createElement('span');
-    el.className = 'confetto';
-    el.textContent = '7';
-    el.style.left = `${Math.random() * 100}%`;
-    el.style.color = colors[i % colors.length];
-    el.style.fontSize = `${22 + Math.random() * 34}px`;
-    $('stage').append(el);
-    done(el.animate(
-      { transform: ['translateY(-12vh) rotate(0)', `translateY(112vh) rotate(${Math.random() * 1080 - 540}deg)`] },
-      { duration: 2400 + Math.random() * 2200, delay: Math.random() * 900, easing: 'linear', fill: 'backwards' }), 6000).then(() => el.remove());
-  }
+// Quando vinci piovono soldi: banconote e monete da 7. Quelle dietro continuano, quelle davanti cadono una volta sola
+// e poi lasciano leggere il riquadro.
+export function moneyHTML(front = false) {
+  if (calm.matches) return '';
+  const between = (a, b) => a + Math.random() * (b - a);
+  return `<div class="money-rain ${front ? 'front' : ''}" aria-hidden="true">${Array.from({ length: front ? 16 : 34 }, (_, i) =>
+    `<i class="${i % 3 ? 'bill' : 'coin'}" style="left:${between(-2, 97).toFixed(1)}%;--size:${between(.75, 1.35).toFixed(2)};--sway:${between(-70, 70).toFixed(0)}px;--turn:${between(-260, 260).toFixed(0)}deg;animation-duration:${between(2.6, 5).toFixed(2)}s;animation-delay:${front ? between(0, 1.4).toFixed(2) : between(-4, .6).toFixed(2)}s"><b></b></i>`).join('')}</div>`;
+}
+function showMoney() {
+  const el = document.createElement('div');
+  el.innerHTML = moneyHTML() + moneyHTML(true);
+  $('stage').append(el);
+  setTimeout(() => el.remove(), 4800);
 }
 
 // ---------------------------------------------------------------- anteprime (banco di prova)
@@ -619,7 +618,7 @@ export async function demo(name, { pub, uid, rival, card: cardHtml, news: newsHt
     discard: () => onScreen($('piles'), () => dropOn('action-discard')),
     shuffle: () => onScreen($('piles'), () => shuffle('action')),
     shuffleMarket: () => onScreen($('piles'), () => shuffle('market')),
-    win: () => { play('win'); confetti(); },
+    win: () => { play('win'); showMoney(); },
   };
   await shows[name]();
   await wait({ win: 5000, price: 700 }[name] ?? 1500);
@@ -638,6 +637,7 @@ export function reset() {
 export function update(pub, uid, hand, draw) {
   const now = {
     code: pub.code, status: pub.status, giro: pub.giro, players: pub.players, market: pub.market.active, price: pub.market.price,
+    quick: pub.pending?.type === 'quick' ? pub.pending.deadline : null,
     dice: pub.dice?.at ?? null, outcome: pub.outcomes?.at(-1)?.n ?? 0, turn: pub.turn.uid, line: pub.log.at(-1), ground: (pub.ground || []).map(c => c.id),
     hand: hand?.map(c => c.id), // dopo un ricaricamento la mano arriva un attimo più tardi: non è una pescata
     action: { deck: pub.actionDeckCount, discard: pub.actionDiscard?.count ?? 0 },
@@ -663,6 +663,7 @@ export function update(pub, uid, hand, draw) {
   if (big && now.status === 'playing') alarm(big, pub);
   if (pub.dice && now.dice !== before.dice) dice(pub.dice.value, pub.dice.purpose, pub.dice.by === uid);
   for (const { n, facts } of pub.outcomes || []) if (n > before.outcome) outcome(sayOutcome(facts, uid, nameIn(pub)));
+  if (now.quick && now.quick !== before.quick && pub.pending.uid !== uid) outcome({ title: '⚡ Attenzione', text: `${pub.players[pub.pending.uid].name} sta per giocare una carta rapida!`, tone: 'calm' });
   if (now.market && now.market !== before.market) news(draw.news());
   if (now.price !== before.price) pop($('statPrice'));
   // Dopo dado e carte, altrimenti il risultato si vedrebbe in anticipo.
@@ -676,6 +677,5 @@ export function update(pub, uid, hand, draw) {
     landing.clear(); hideLanding();
     $('stage').replaceChildren();
     play(pub.winner === uid ? 'win' : 'lose');
-    if (pub.winner === uid) confetti();
   } else if (now.turn === uid && before.turn !== uid) yourTurn();
 }

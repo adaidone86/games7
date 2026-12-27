@@ -3,9 +3,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Tutorial } from '../gioco/tutorial/tutorial.js';
 
-const open = seven => {
+const open = (seven, powers) => {
   const t = new Tutorial('Anna', { now: () => Date.now(), onChange() {}, figure: 'cambiale-f' });
-  t.begin(seven);
+  t.begin(seven, powers);
   return t;
 };
 const card = (t, k) => t.s.players[t.uid].hand.find(id => t.s.cards[id] === k);
@@ -23,13 +23,15 @@ const MOVES = {
   'Scarta una carta': t => t.send('discard', { card: card(t, 'rebranding') }),
   'Chiudi il turno e pesca': async t => { await t.send('pass'); while (t.s.pending) await t.send('draw'); },
   'Fai tu il Mercato: Anti-Corruzione': async t => { await t.send('inspect', { target: 'T2' }); assert.ok(t.priv.reveal.cards.some(c => c.key === 'bustarella')); await t.send('dismissReveal'); },
+  'Fai tu il Mercato: Nuovo Prezzo': async t => { await t.send('newPrice'); assert.equal(t.s.market.basePrice, 2); },
+  'Fai tu il Mercato: TorOrso': t => t.send('torOrso', { side: 'alto' }),
   'Fai tu il Mercato: Manipolazione': async t => { await t.send('manipulate'); await t.send('choose', { pick: t.s.pending.cards.find(id => t.s.cards[id] !== 'massetteria') }); },
 };
 
-for (const seven of [false, true]) {
-  const name = seven ? 'in 7' : 'da 2 a 6';
+for (const [seven, powers] of [[false], [true], [true, true]]) {
+  const name = seven ? `in 7${powers ? ' con i nuovi poteri' : ''}` : 'da 2 a 6';
   test(`percorso ${name}: ogni mossa riesce`, async () => {
-    const t = open(seven);
+    const t = open(seven, powers);
     for (;;) {
       const { title, done, allow } = t.step;
       if (done) {
@@ -44,10 +46,11 @@ for (const seven of [false, true]) {
       t.go(t.at + 1);
     }
     assert.equal(t.s.giro, 4);
-    assert.equal(t.s.market.basePrice, 5);
+    assert.equal(t.s.market.basePrice, powers ? 2 : 5);
+    assert.equal(t.steps.some(p => /TorOrso/.test(p.title)), !!powers);
   });
   test(`percorso ${name}: si può saltare tutto e tornare all'inizio`, () => {
-    const t = open(seven);
+    const t = open(seven, powers);
     while (!t.step.end) { t.go(t.at + 1); assert.equal(t.s.pending, null, t.step.title); }
     while (t.at >= 0) t.go(t.at - 1);
     assert.equal(t.s.giro, 3);
@@ -55,7 +58,7 @@ for (const seven of [false, true]) {
     assert.equal(t.s.seats.length, seven ? 4 : 7);
   });
   test(`percorso ${name}: si salta anche una mossa lasciata a metà`, async () => {
-    const t = open(seven);
+    const t = open(seven, powers);
     while (t.step.title !== (seven ? 'Fai tu il Mercato: Manipolazione' : 'Gioca in Borsa')) t.go(t.at + 1);
     await (seven ? t.send('manipulate') : t.send('borsa', { bet: 2 }));
     assert.ok(t.s.pending);

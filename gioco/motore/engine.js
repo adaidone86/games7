@@ -15,6 +15,8 @@ const REACTION_MS = 10_000;
 const TRADE_MS = 60_000;
 const DRAW_MS = 20_000; // poi le carte arrivano da sole, così nessuno resta ad aspettare
 const CAPRO_MS = 30_000;
+const QUICK_MS = 20_000; // per scegliere contro chi va la carta rapida annunciata
+const QUICK_REGRETS = 2; // quante volte ci si può ripensare nel turno di un altro: poi non si ferma più il gioco
 const AFK_MS = 180_000;
 const LOG_MAX = 80;
 
@@ -126,6 +128,7 @@ function receive(s, uid, amount, why) {
 
 function credit(s, to, amount) {
   if (to === 'market' || amount <= 0) return;
+  if (to === 'tesoro') { s.market.tesoro += amount; return; }
   if (to.massetteria) { s.players[to.massetteria].front.massetteria.coins += amount; return; }
   if (alive(s, to)) s.players[to].coins += amount;
 }
@@ -164,7 +167,7 @@ function pay(s, uid, amount, to = 'market', why) {
   if (p.coins >= amount) {
     p.coins -= amount;
     credit(s, to, amount);
-    if (why) log(s, `${p.name} paga ${mon(amount)} ${to === 'market' ? 'al Mercato' : typeof to === 'string' ? `a ${name(s, to)}` : 'alla MasSETTEria'} (${why}).`);
+    if (why) log(s, `${p.name} paga ${mon(amount)} ${to === 'market' ? 'al Mercato' : to === 'tesoro' ? 'nel Tesoro' : typeof to === 'string' ? `a ${name(s, to)}` : 'alla MasSETTEria'} (${why}).`);
     return true;
   }
   bankrupt(s, uid, to, why);
@@ -337,7 +340,7 @@ function canSpendCard(s, uid) {
 }
 
 function spendCard(s, uid) {
-  if (s.turn.uid === uid) s.turn.actionsLeft--;
+  if (s.turn.uid === uid) { s.turn.actionsLeft--; s.turn.declared = false; }
   else s.players[uid].oot = true;
 }
 
@@ -396,6 +399,21 @@ const TASKS = {
   setPrice(s) {
     s.market.basePrice = s.dice.value;
     log(s, `💲 Prezzo di mercato del giro: ${price(s)}.`);
+  },
+
+  // TorOrso: `boss` e non `uid`, perché il S.U.P.e.R. Mercato non è un Capitalista in gioco.
+  torOrsoResolve(s, { side }) {
+    const how = torOrso(side, s.dice.value);
+    if (how === 'sette') {
+      log(s, '🐂🐻 TorOrso: è uscito 7, ogni Capitalista perde un Setteh™.');
+      for (const u of aliveCaps(s)) moveSetteh(s, u, 'market', 1);
+    } else if (how === 'ok') {
+      log(s, `🐂🐻 TorOrso: il S.U.P.e.R. Mercato indovina (${side}), ogni Capitalista versa 1 moneta nel Tesoro.`);
+      for (const u of aliveCaps(s)) pay(s, u, 1, 'tesoro', 'TorOrso');
+    } else {
+      log(s, `🐂🐻 TorOrso: il S.U.P.e.R. Mercato sbaglia (${side}), ogni Capitalista riceve 2 monete.`);
+      for (const u of aliveCaps(s)) receive(s, u, 2);
+    }
   },
 
   taxes(s) {
@@ -730,6 +748,9 @@ function finish(s, winner, text, how) {
   log(s, `🏆 ${text}`);
 }
 
+// Com'è andata: 'sette', 'ok' se la scommessa è giusta, 'no' se è sbagliata.
+const torOrso = (side, v) => (v === 7 ? 'sette' : (v <= 3) === (side === 'basso') ? 'ok' : 'no');
+
 function checkElimination(s) {
   if (s.status !== 'playing') return;
   // Debiti e tasse ancora aperti: chi è rimasto potrebbe fallire anche lui.
@@ -751,8 +772,9 @@ const OUTCOMES = {
     s.market.basePrice = v;
     const n = price(s);
     s.market.basePrice = basePrice;
-    return { kind: 'prezzo', n };
+    return { kind: 'prezzo', n, fresh: !!t.fresh };
   },
+  torOrsoResolve: (s, t, v) => ({ kind: 'tororso', uid: t.boss, how: torOrso(t.side, v) }),
   borsaResolve: (s, t, v) => ({ kind: 'borsa', ok: v === 7 || v % 2 === 0, n: v === 7 ? 7 : t.bet }),
   difesaResolve(s, t, v) {
     if (v <= 3) return { kind: 'difesa', ok: false, n: 2 };
@@ -916,7 +938,7 @@ function releasePending(s, uid) {
   if (!w) return;
   if (w.type === 'window' && w.eligible.includes(uid) && !w.passed.includes(uid)) w.passed.push(uid);
   else if (w.type === 'trade' && (w.uid === uid || w.from === uid)) s.pending = null;
-  else if (w.type === 'draw' && w.uid === uid) s.pending = null;
+  else if (['draw', 'quick'].includes(w.type) && w.uid === uid) s.pending = null;
   else if (w.type === 'choice' && w.uid === uid) {
     dropChoice(s);
   }
@@ -960,6 +982,7 @@ function start(s, uid, opts = {}) {
   }
   shuffle(s.actionDeck);
   shuffle(s.market.deck);
+  s.powers = !!(s.superUid && opts.powers); // Nuovo Prezzo e TorOrso: li accende l'amministratore
   s.status = 'playing';
   s.order = [s.superUid || 'market', ...caps];
   for (const u of caps) {
@@ -983,6 +1006,12 @@ function start(s, uid, opts = {}) {
 
 // ---------------------------------------------------------------- comandi in partita
 
+function requirePowers(s, uid) {
+  requireIdleTurn(s, uid);
+  check(uid === s.superUid, 'Solo il S.U.P.e.R. Mercato può farlo.');
+  check(s.powers, 'Questo potere non è attivo in questa partita.');
+}
+
 function requireIdleTurn(s, uid) {
   check(s.status === 'playing', 'La partita non è in corso.');
   check(s.turn.uid === uid, 'Non è il tuo turno.');
@@ -1001,6 +1030,7 @@ function futureObligation(s, uid) {
 function useAction(s) {
   if (s.ground?.over) clearGround(s);
   s.turn.actionsLeft--;
+  s.turn.declared = false;
 }
 
 function removeFromHand(s, uid, id) {
@@ -1131,6 +1161,7 @@ const COMMANDS = {
     log(s, `⏭️ ${name(s, uid)} passa.`);
     clearGround(s);
     s.turn.actionsLeft = 0;
+    s.turn.declared = false;
   },
 
   // A fine turno: una carta alla volta dal mazzo Azione, fino ad averne 3.
@@ -1140,6 +1171,36 @@ const COMMANDS = {
     drawAction(s, uid, 1);
     if (mustDraw(s, uid)) w.deadline = CTX.now() + DRAW_MS;
     else s.pending = null;
+  },
+
+  // Chi è di turno ha preso in mano le monete o i Setteh™: sta per comprare o vendere.
+  declare(s, uid, { on }) {
+    check(s.turn.uid === uid, 'Non è il tuo turno.');
+    s.turn.declared = !!on;
+  },
+
+  // Carta rapida nel turno di un altro: prima si annuncia, e il gioco aspetta che venga giocata o ritirata.
+  quick(s, uid, { card }) {
+    check(alive(s, uid), 'Solo i Capitalisti in gioco hanno carte.');
+    const k = key(s, card), def = ACTION_BY_KEY[k];
+    check(def && s.players[uid].hand.includes(card), 'Non hai questa carta.');
+    check(s.turn.uid !== uid && def.outOfTurn && !def.reaction, 'Questa carta non va annunciata.');
+    check(!s.players[uid].oot, 'Hai già giocato una carta fuori turno in questo giro.');
+    checkInTime(s, k);
+    check(!s.pending && !s.queue.length, 'C\'è un\'azione in sospeso.');
+    if (k === 'difesa') validateCard(s, uid, k, {});
+    else {
+      check(s.players[uid].coins >= 2, `Servono ${mon(2)}.`);
+      check(aliveCaps(s).some(u => u !== uid && !s.players[u].front[k]), 'Hanno già tutti questa carta davanti.');
+    }
+    check((s.turn.regrets?.[uid] || 0) < QUICK_REGRETS, 'Ci hai già ripensato due volte: riprova nel prossimo turno.');
+    s.pending = { type: 'quick', uid, deadline: CTX.now() + QUICK_MS };
+    log(s, `⚡ ${name(s, uid)} sta per giocare una carta rapida.`);
+  },
+
+  quickCancel(s, uid) {
+    check(s.pending?.type === 'quick' && s.pending.uid === uid, 'Nessuna carta rapida annunciata.');
+    regret(s);
   },
 
   play(s, uid, params) {
@@ -1159,9 +1220,12 @@ const COMMANDS = {
       return playReaction(s, uid, card, k, params);
     }
 
-    check(!w && !s.queue.length, 'C\'è un\'azione in sospeso.');
+    const announced = !own && w?.type === 'quick' && w.uid === uid;
+    if (!own) check(def.outOfTurn, 'Questa carta si gioca solo nel tuo turno.');
+    if (announced) s.pending = null;
+    else if (!own) checkInTime(s, k);
+    check(!s.pending && !s.queue.length, 'C\'è un\'azione in sospeso.');
     if (!own) {
-      check(def.outOfTurn, 'Questa carta si gioca solo nel tuo turno.');
       check(!s.players[uid].oot, 'Hai già giocato una carta fuori turno in questo giro.');
     } else {
       check(s.turn.actionsLeft > 0, 'Non hai più azioni.');
@@ -1243,6 +1307,22 @@ const COMMANDS = {
     next(s, { op: 'manipulate', uid });
   },
 
+  newPrice(s, uid) {
+    requirePowers(s, uid);
+    useAction(s);
+    log(s, '💲 Il S.U.P.e.R. Mercato ritira il prezzo di mercato.');
+    s.market.specBonus = 0;
+    next(s, { op: 'roll', purpose: 'Prezzo di mercato', by: uid, then: { op: 'setPrice', fresh: true } });
+  },
+
+  torOrso(s, uid, { side }) {
+    requirePowers(s, uid);
+    check(['basso', 'alto'].includes(side), 'Scegli basso o alto.');
+    useAction(s);
+    log(s, `🐂🐻 TorOrso: il S.U.P.e.R. Mercato scommette su ${side}.`);
+    next(s, { op: 'roll', purpose: `TorOrso, ${side}`, by: uid, then: { op: 'torOrsoResolve', boss: uid, side } });
+  },
+
   dismissReveal(s, uid) {
     if (s.priv[uid] && s.priv[uid].reveal?.kind === 'inspect') s.priv[uid].reveal = null;
   },
@@ -1280,10 +1360,25 @@ const COMMANDS = {
       COMMANDS.choose(s, p.uid, { option: 'capro' });
     } else {
       if (p.type === 'draw') refillHand(s, p.uid);
+      if (p.type === 'quick') regret(s);
       s.pending = null;
     }
   },
 };
+
+// Querela e Denuncia non fermano più chi ha già cominciato a comprare o vendere.
+function checkInTime(s, k) {
+  const trading = s.pending?.type === 'trade' && s.pending.from === s.turn.uid;
+  check(k === 'difesa' || !(s.turn.declared || trading), `Troppo tardi! ${name(s, s.turn.uid)} ha già dichiarato la sua azione! Aspetta che finisca e riprova!`);
+}
+
+// La carta rapida annunciata non viene giocata: il turno riprende.
+function regret(s) {
+  const { uid } = s.pending;
+  (s.turn.regrets ??= {})[uid] = (s.turn.regrets[uid] || 0) + 1;
+  log(s, `⚡ ${name(s, uid)} ci ripensa: niente carta rapida.`);
+  s.pending = null;
+}
 
 function validateCard(s, uid, k, params) {
   const p = s.players[uid];
@@ -1491,14 +1586,14 @@ function projectPublic(s) {
   const pd = s.pending;
   if (pd) {
     if (pd.type === 'window') pending = { type: 'window', kind: pd.kind, deadline: pd.deadline, flipper: pd.flipper || null, outcome: pd.kind === 'dice' ? outcomeOf(s, s.queue[0]) : null };
-    else if (pd.type === 'trade') pending = { ...pd };
+    else if (['trade', 'quick'].includes(pd.type)) pending = { ...pd };
     else if (pd.type === 'choice') pending = { type: 'choice', kind: pd.kind, uid: pd.uid };
     if (pd.kind === 'capro') Object.assign(pending, { owed: pd.owed, why: pd.why, deadline: pd.deadline, sale: debtSale(s, s.players[pd.uid], pd.owed) });
     else if (pd.type === 'draw') pending = { ...pd, left: HAND_SIZE - s.players[pd.uid].hand.length };
   }
   return {
-    code: s.code, status: s.status, hostUid: s.hostUid, seats: s.seats, superUid: s.superUid,
-    giro: s.giro, turn: { uid: s.turn.uid, actionsLeft: s.turn.actionsLeft, extra: !!s.turn.extra, futureDone: !!s.turn.futureDone, opiUsed: !!s.turn.opiUsed },
+    code: s.code, status: s.status, hostUid: s.hostUid, seats: s.seats, superUid: s.superUid, powers: !!s.powers,
+    giro: s.giro, turn: { uid: s.turn.uid, actionsLeft: s.turn.actionsLeft, extra: !!s.turn.extra, futureDone: !!s.turn.futureDone, opiUsed: !!s.turn.opiUsed, declared: !!s.turn.declared },
     players,
     market: {
       price: s.status === 'playing' || s.status === 'finished' ? price(s) : null,

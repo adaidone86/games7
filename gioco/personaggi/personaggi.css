@@ -87,8 +87,9 @@
 .mood-win.live :is(.p-brow-l, .p-brow-r) { transform: translateY(-7px); }
 @keyframes festeggia { from { transform: scale(1.03, .97); } to { transform: translateY(-6%); } }
 @keyframes lancia { 0%, 12%, 92%, 100% { transform: none; } 50% { transform: translateY(-86px) rotate(180deg); } 80% { transform: rotate(360deg); } }
-@keyframes evviva-l { from { transform: rotate(170deg); } to { transform: rotate(194deg); } }
-@keyframes evviva-r { from { transform: rotate(-170deg); } to { transform: rotate(-194deg); } }
+/* il braccio si ribalta sulla spalla, non ruota: così il gomito resta in fuori */
+@keyframes evviva-l { from { transform: rotate(-30deg) scaleY(-1); } to { transform: rotate(-50deg) scaleY(-1); } }
+@keyframes evviva-r { from { transform: rotate(30deg) scaleY(-1); } to { transform: rotate(50deg) scaleY(-1); } }
 
 /* ---- ognuno a modo suo: qui i gesti del Barone vengono sostituiti da quelli del personaggio ---- */
 .live .c-rendita { --testa: 140px 126px; --sx: 84px 196px; --dx: 196px 196px; }
@@ -101,8 +102,8 @@
 /* con la bocca della reazione sparisce quella di sempre (Bonus ride già di suo) */
 .mood-joy .p-mouth:has(~ .p-grin), .mood-win .p-mouth:has(~ .p-grin), :is(.mood-anger, .mood-ruin, .mood-fear, .mood-cry) .p-mouth { display: none; }
 /* braccia al cielo per chi tiene i gomiti larghi: il braccio si ribalta sulla spalla */
-@keyframes alza-l { from { transform: rotate(-26deg) scaleY(-1); } to { transform: rotate(-50deg) scaleY(-1); } }
-@keyframes alza-r { from { transform: rotate(26deg) scaleY(-1); } to { transform: rotate(50deg) scaleY(-1); } }
+@keyframes alza-l { from { transform: rotate(-40deg) scaleY(-1); } to { transform: rotate(-60deg) scaleY(-1); } }
+@keyframes alza-r { from { transform: rotate(40deg) scaleY(-1); } to { transform: rotate(60deg) scaleY(-1); } }
 .mood-win :is(.c-rendita, .c-dividendo, .c-bonus) .p-arm-l { animation-name: alza-l; }
 .mood-win :is(.c-dividendo, .c-cambiale, .c-vip1) .p-arm-r { animation-name: alza-r; }
 

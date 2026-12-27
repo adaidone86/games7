@@ -202,7 +202,6 @@ button.holds { min-height: 44px; padding: 6px 16px; }
 .masthead-line { color: var(--down); font-weight: 700; font-size: .875rem; padding-bottom: 6px; }
 .stamp { font: 900 clamp(2.5rem, 13vw, 5rem)/1 var(--display); padding: 12px 22px; }
 .float { position: absolute; font-weight: 800; font-size: 1.25rem; padding: 1px 9px; border-radius: 12px; color: #fff; white-space: nowrap; }
-.confetto { position: absolute; top: 0; font-family: var(--display); line-height: 1; }
 .modal-box.end { animation: spin-in .7s cubic-bezier(.15, .7, .3, 1); }
 @keyframes spin-in { from { transform: rotate(-720deg) scale(.05); } }
 

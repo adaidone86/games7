@@ -6,6 +6,7 @@ import { characterOf } from './characters.js';
 
 const THINK = 2300; // tra una mossa e l'altra
 const DIE_TIME = 4600; // dopo un dado: il tiro si deve vedere
+const NOTICE = 2400; // dopo l'annuncio di una carta rapida: si deve leggere
 const QUICK = 1200; // risposte, e tutto quando in gioco restano solo bot
 
 export class Bots {
@@ -32,7 +33,7 @@ export class Bots {
   rest(before, now, time) {
     const rolled = now.dice && JSON.stringify(now.dice) !== JSON.stringify(before.dice);
     const people = now.seats.some(u => !now.players[u].bot && !now.players[u].bankrupt && !now.players[u].left);
-    this.at = time + (people ? (rolled ? DIE_TIME : now.pending ? QUICK : THINK) : QUICK);
+    this.at = time + (people ? (rolled ? DIE_TIME : now.pending?.type === 'quick' ? NOTICE : now.pending ? QUICK : THINK) : QUICK);
   }
 
   // Le mosse da provare adesso, dalla migliore: { uid, moves }, oppure null se non tocca a un bot.
@@ -46,14 +47,21 @@ export class Bots {
     }
     if (w?.type === 'trade') return bot(w.uid) ? { uid: w.uid, moves: [this.brain(s, w.uid, rand).respond(w), { type: 'respond', params: { accept: false } }] } : null;
     if (w?.type === 'choice') return bot(w.uid) ? { uid: w.uid, moves: [this.brain(s, w.uid, rand).choose(w.kind)] } : null;
+    if (w?.type === 'quick' && bot(w.uid)) {
+      const card = this.memoOf(w.uid).quick; // la mossa pensata quando l'ha annunciata
+      return { uid: w.uid, moves: [...(card ? [card] : []), { type: 'quickCancel' }] };
+    }
     if (w || s.queue.length) return null;
     // Fuori turno ognuno ci pensa una volta sola per turno altrui.
     const turn = `${s.giro}/${s.turn.uid}`;
-    for (const u of s.seats) {
+    for (const u of s.turn.declared ? [] : s.seats) { // se chi è di turno sta già comprando o vendendo, aspettano
       if (!bot(u) || u === s.turn.uid || this.memoOf(u).seen === turn) continue;
       this.memoOf(u).seen = turn;
       const move = this.brain(s, u, rand).offTurn();
-      if (move) return { uid: u, moves: [move], optional: true };
+      if (move) {
+        this.memoOf(u).quick = move;
+        return { uid: u, moves: [{ type: 'quick', params: { card: move.params.card } }], optional: true };
+      }
     }
     return bot(s.turn.uid) ? { uid: s.turn.uid, moves: this.brain(s, s.turn.uid, rand).turn() } : null;
   }

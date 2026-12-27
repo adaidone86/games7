@@ -1,5 +1,6 @@
 // La musica: fuori dalla partita, dall'accesso all'Amministrazione, suona sempre MENU; in partita il brano scelto dal giocatore nelle Opzioni.
-// Per aggiungere un brano basta metterlo nella cartella music e scrivere qui una riga.
+// Per aggiungere un brano basta metterlo nella cartella music: il gioco legge da solo cosa c'è dentro (readFolder).
+// L'elenco qui sotto dà un nome curato a quelli noti e serve quando la cartella non si riesce a leggere.
 import { isMuted, setMuted } from './suoni.js';
 import { makeVolume, paintVolume } from './volume.js';
 
@@ -8,6 +9,8 @@ export const SONGS = {
   swingity: { name: 'Electro Swingity', file: 'Electro Swingity [No Copyright Music].mp3' },
   peyruis: { name: 'Swing (Peyruis)', file: '[Electro Swing] Peyruis - Swing [No Copyright Music].mp3' },
   piccolo: { name: 'Piccolo and a Cane (TeknoAxe)', file: '[Electro Swing] TeknoAxe - Piccolo and a Cane [No Copyright Music].mp3' },
+  settehswing: { name: 'Setteh Swing (Giuseppe Daidone, IA)', file: 'Setteh Swing - Giuseppe Daidone AI.mpeg' },
+  cuore: { name: 'Il cuore batte (Giuseppe Daidone, IA)', file: 'Il cuore batte - Setteh - Giuseppe Daidone IA.mpeg' },
   swing: { name: 'Swing, come nel menu', file: 'Swing [No Copyright Music].mp3' },
 };
 const MENU = 'swing';
@@ -20,7 +23,56 @@ const SWAP = .35; // per passare da un brano all'altro
 
 const recall = (key, valid, start) => { try { const old = localStorage.getItem(key); return valid(old) ? old : start; } catch { return start; } };
 const remember = (key, value) => { try { localStorage.setItem(key, value); } catch { /* vale per questa visita */ } };
-let song = recall('setteh.song', v => v === NONE || Object.hasOwn(SONGS, v), 'bigband');
+let song = recall('setteh.song', v => !!v, 'bigband');
+
+// ---------------------------------------------------------------- la cartella music
+
+const AUDIO = /\.(mp3|mpeg|mpga|m4a|ogg|wav)$/i;
+const KEPT = 'setteh.songs'; // l'ultimo elenco letto: vale se GitHub non risponde
+const FRESH = 10 * 60_000;
+const START = { ...SONGS };
+let readAt = 0;
+
+// "[Electro Swing] Autore - Titolo [No Copyright Music].mp3" → "Autore - Titolo"
+export const titleOf = file => file.replace(AUDIO, '').replace(/\[[^\]]*\]/g, '').replace(/_/g, ' ').replace(/\s+/g, ' ').trim() || file;
+
+// Mette in SONGS i file trovati: quelli noti tengono il loro nome, gli altri prendono quello del file.
+export function useFiles(files) {
+  const found = files.filter(f => AUDIO.test(f));
+  if (!found.length) return;
+  for (const id of Object.keys(SONGS)) delete SONGS[id];
+  const base = f => f.replace(AUDIO, ''); // lo stesso brano anche se cambia formato, da .mpeg a .mp3
+  for (const [id, s] of Object.entries(START)) {
+    const file = found.find(f => base(f) === base(s.file));
+    if (file || id === MENU) SONGS[id] = { ...s, file: file ?? s.file };
+  }
+  const known = new Set(Object.values(START).map(s => base(s.file)));
+  for (const file of found.filter(f => !known.has(base(f))).sort((a, b) => a.localeCompare(b))) SONGS[file] = { name: titleOf(file), file };
+}
+
+// Un sito non può guardare nelle proprie cartelle: online lo si chiede a GitHub, sul PC al server di prova, se lo permette.
+async function readFolder() {
+  if (Date.now() - readAt < FRESH) return;
+  readAt = Date.now();
+  const owner = location.hostname.match(/^(.+)\.github\.io$/)?.[1];
+  const folder = new URL('../../music/', import.meta.url);
+  try {
+    let files;
+    if (owner) {
+      const res = await fetch(`https://api.github.com/repos/${owner}/${folder.pathname.split('/')[1]}/contents/music`);
+      if (!res.ok) throw new Error(`GitHub ${res.status}`);
+      files = (await res.json()).filter(f => f.type === 'file').map(f => f.name);
+    } else {
+      const res = await fetch(folder);
+      if (!res.ok) return;
+      const page = new DOMParser().parseFromString(await res.text(), 'text/html');
+      files = [...page.querySelectorAll('a[href]')].map(a => decodeURIComponent(a.getAttribute('href').split('?')[0].split('/').pop()));
+    }
+    useFiles(files);
+    remember(KEPT, JSON.stringify(files.filter(f => AUDIO.test(f))));
+    paintSongs();
+  } catch (e) { readAt = 0; console.warn('Elenco delle canzoni non aggiornato', e); }
+}
 
 let place = null; // 'menu' o 'game'; null finché non si apre la prima schermata
 let trying = null; // il brano in ascolto di prova, finché le Opzioni sono aperte
@@ -29,8 +81,10 @@ let loaded = null; // il brano nel lettore
 let menuAt = 0; // il menu riprende da dove era rimasto
 let ctx, audio, gain, timer;
 
+// Se il brano scelto non c'è più nella cartella si sente il primo dell'elenco.
+const current = () => (song === NONE || Object.hasOwn(SONGS, song) ? song : Object.keys(SONGS)[0]);
 const wanted = () => {
-  const id = trying ?? (place === 'menu' ? MENU : place === 'game' ? song : NONE);
+  const id = trying ?? (place === 'menu' ? MENU : place === 'game' ? current() : NONE);
   return id !== NONE && touched && !volume.off && !isMuted() && !document.hidden ? id : null;
 };
 
@@ -92,7 +146,7 @@ function update() {
 // Dove si trova il giocatore.
 export function musicFor(where) {
   if (where === place) return;
-  if (where === 'game' && loaded === song && song !== MENU) loaded = null; // ogni partita comincia dall'inizio del brano
+  if (where === 'game' && loaded === current() && loaded !== MENU) loaded = null; // ogni partita comincia dall'inizio del brano
   place = where;
   update();
 }
@@ -127,7 +181,7 @@ function listen(id) {
   update();
 }
 // Il pulsante accanto al brano: ascolta e ferma.
-export const toggleListen = () => listen(trying && trying !== NONE ? NONE : song);
+export const toggleListen = () => listen(trying && trying !== NONE ? NONE : current());
 // Chiuse le Opzioni torna la musica del menu.
 export function endListen() {
   if (trying === null) return;
@@ -147,21 +201,32 @@ function paintListen() {
   });
 }
 
+const safe = s => s.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+function paintSongs() {
+  const html = `${Object.entries(SONGS).map(([id, s]) => `<option value="${safe(id)}">${safe(s.name)}</option>`).join('')}<option value="${NONE}">Nessuna canzone</option>`;
+  document.querySelectorAll('.song-pick select').forEach(el => {
+    if (el.list !== html) { el.innerHTML = html; el.list = html; }
+    el.value = current();
+  });
+}
+
 export function paintMusic() {
   paintVolume('.music-pick', volume, { title: 'Musica', offName: 'Spenta', onChange: changed });
   document.querySelectorAll('.song-pick').forEach(el => {
     if (!el.firstChild) {
-      el.innerHTML = `<label for="songSelect">Musica in partita</label><select id="songSelect">
-        ${Object.entries(SONGS).map(([id, s]) => `<option value="${id}">${s.name}</option>`).join('')}<option value="${NONE}">Nessuna canzone</option></select>
+      el.innerHTML = `<label for="songSelect">Musica in partita</label><select id="songSelect"></select>
         <button type="button" class="holds song-listen" data-act="listen"></button>`;
       el.querySelector('select').addEventListener('change', e => setSong(e.target.value));
     }
-    el.querySelector('select').value = song;
   });
+  paintSongs();
+  if (document.querySelector('.song-pick')) readFolder(); // si aggiorna aprendo le Opzioni
   paintListen();
 }
 
 export function startMusic() {
+  try { useFiles(JSON.parse(localStorage.getItem(KEPT)) || []); } catch { /* resta l'elenco scritto qui */ }
+  if (song !== NONE && !Object.hasOwn(SONGS, song)) readFolder();
   // pointerup e keydown sbloccano l'audio su tutti i browser; se il primo tentativo è rifiutato si riprova al tocco dopo
   for (const type of ['pointerup', 'click', 'keydown']) addEventListener(type, () => { if (!touched || (wanted() && audio?.paused)) { touched = true; update(); } }, { capture: true, passive: true });
   document.addEventListener('visibilitychange', update);

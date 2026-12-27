@@ -227,6 +227,9 @@ export class Brain {
   superTurn() {
     const target = [...this.rivals].sort((a, b) => this.danger(b) + this.pub.players[b].handCount * this.rand() - this.danger(a) - this.pub.players[a].handCount * this.rand())[0];
     return this.sort([{ type: 'manipulate', score: this.pub.turn.actionsLeft > 1 ? 3 : .8 },
+      // Un prezzo basso regala Setteh™ a poco: vale la pena ritirarlo.
+      ...(this.pub.powers ? [{ type: 'newPrice', score: this.price <= 2 ? 2.2 : .4 },
+        { type: 'torOrso', params: { side: this.rand() < .5 ? 'basso' : 'alto' }, score: .6 + this.rand() * 1.8 }] : []),
       ...(target ? [{ type: 'inspect', params: { target }, score: 1.5 }] : []), { type: 'pass', score: 0 }]);
   }
 
@@ -287,6 +290,7 @@ export class Brain {
     if (purpose.startsWith('Prezzo Bene')) return mine ? -v : v * .5;
     // Contro gli altri si muove solo se sono pericolosi o se ce l'ha con loro.
     const side = mine ? 1 : -Math.min(1, this.spite(by) / 5);
+    if (purpose.startsWith('TorOrso')) return v === 7 ? (plain(me) ? -5 : 0) : (v <= 3) === purpose.endsWith('basso') ? (me.coins ? -1 : -4) : 2;
     if (purpose === 'Borsa') {
       const bet = Number(this.pub.log.findLast(l => l.text.includes('gioca in Borsa'))?.text.match(/(\d+) monet[ae]\.$/)?.[1] ?? 3);
       return side * (v === 7 ? 7 : even ? bet : -bet);

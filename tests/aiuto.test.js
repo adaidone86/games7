@@ -84,3 +84,14 @@ test('tutti i brani sono nella cartella music', async () => {
   assert.ok(SONGS.swing, 'il brano del menu');
   for (const { file } of Object.values(SONGS)) assert.ok(existsSync(new URL(`../music/${encodeURIComponent(file)}`, import.meta.url)), file);
 });
+
+test('le canzoni nella cartella music si aggiungono da sole', async () => {
+  const { SONGS, titleOf, useFiles } = await import('../gioco/suoni/musica.js');
+  assert.equal(titleOf('[Electro Swing] Autore - Titolo [No Copyright Music].mp3'), 'Autore - Titolo');
+  const before = { ...SONGS };
+  useFiles([]); // elenco non letto: non cambia nulla
+  assert.deepEqual(SONGS, before);
+  useFiles(['Swing [No Copyright Music].mp3', 'Big Band Swing, Jazz.mp3', 'Nuova & bella.mp3', 'leggimi.txt', 'Setteh Swing - Giuseppe Daidone AI.mp3']);
+  assert.deepEqual(Object.keys(SONGS), ['bigband', 'settehswing', 'swing', 'Nuova & bella.mp3']);
+  assert.equal(SONGS['Nuova & bella.mp3'].name, 'Nuova & bella');
+});

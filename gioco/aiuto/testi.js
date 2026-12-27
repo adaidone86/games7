@@ -18,7 +18,8 @@ export function whyNot(c, key) {
   const d = CARD[key], p = me(c), { pub } = c;
   if (d.reaction === 'dice') return 'Si usa subito dopo un tiro di dado: quando si può, compare il riquadro con +1 e −1.';
   if (d.reaction) return 'Si usa quando un altro Capitalista gira una Carta Mercato: compare il riquadro da solo.';
-  if (pub.pending) return 'Aspetta che si chiuda l\'azione in corso.';
+  const mine = pub.pending?.type === 'quick' && pub.pending.uid === c.uid; // l'ha annunciata: ora la gioca
+  if (pub.pending && !mine) return 'Aspetta che si chiuda l\'azione in corso.';
   if (pub.turn.uid !== c.uid) {
     if (!d.outOfTurn) return 'Si gioca solo nel tuo turno.';
     if (p.oot) return 'Hai già usato una carta ⚡ fuori turno in questo giro.';
@@ -48,6 +49,7 @@ export function suggest(c) {
     if (!priv?.react?.length) return 'Qualcuno può rispondere con una carta ⚡: aspetta qualche secondo.';
     return pd.kind === 'dice' ? 'Puoi cambiare questo dado di 1 con la <b>Bustarella</b>, oppure <b>non reagire</b> e tenerla.' : 'Puoi usare <b>Merce che scotta</b> e farti dare un Setteh™, oppure <b>non reagire</b>.';
   }
+  if (pd?.type === 'quick') return pd.uid === uid ? 'Scegli contro chi va la carta, se serve, poi premi <b>⚡ Gioca la carta</b>. Con <b>Annulla</b> la tieni e il gioco riprende.' : `${name(c, pd.uid)} sta per giocare una carta rapida: il gioco riprende appena decide.`;
   if (pd?.type === 'trade') {
     if (pd.to !== uid) return `Aspetta la risposta di ${name(c, pd.to)}.`;
     return `Ti propongono uno scambio a ${mon(pd.unit)}: il Mercato oggi ne chiede ${pub.market.price}. <b>Accetta</b> o <b>rifiuta</b>.`;
@@ -61,7 +63,7 @@ export function suggest(c) {
     return p.oot ? `${who} Hai già usato una carta ⚡ in questo giro.` : `${who} Intanto puoi usare <b>una</b> carta ⚡: ${[...new Set(quick.map(h => CARD[h.key].name))].join(', ')}.`;
   }
   const left = t.actionsLeft === 1 ? 'Ti resta <b>1 azione</b>.' : `Hai <b>${t.actionsLeft} azioni</b>.`;
-  if (p.role === 'super') return `${left} Ispeziona un Capitalista con <b>Anti-Corruzione</b> o cambia la legge con <b>Manipolazione</b>.`;
+  if (p.role === 'super') return `${left} Ispeziona un Capitalista con <b>Anti-Corruzione</b> o cambia la legge con <b>Manipolazione</b>${pub.powers ? ', oppure prova <b>Nuovo Prezzo</b> e <b>TorOrso</b>' : ''}.`;
   if (priv?.futureLeft) return `La legge ti obbliga: tocca le <b>monete</b> e offri 2 monete a ${name(c, priv.futureLeft)}.`;
   const price = pub.market.price, due = taxesDue(c);
   const law = pub.market.active;
@@ -129,6 +131,9 @@ export const TOPICS = [
   ['[data-form=inspect]', 'Anti-Corruzione', () => 'Guardi la mano di un Capitalista: per ogni Bustarella paga 3 monete, se è pulito ne riceve 1. Costa 1 azione.'],
   ['[data-act=inspect]', 'Ispeziona la mano', (c, el) => `Vedi le sue carte.${off(el, 'prima tocca un Capitalista.')}`],
   ['[data-act=manipulate]', 'Manipolazione del Mercato', () => 'Peschi 3 leggi e ne attivi una. Costa 1 azione. Membro della MasSETTEria non si può attivare.'],
+  ['[data-act=newPrice]', 'Nuovo Prezzo di mercato', () => 'Ritiri il dado: il risultato è il prezzo di mercato per il resto del giro. Costa 1 azione.'],
+  ['[data-form=torOrso]', 'TorOrso', () => 'Scommetti su basso (1, 2, 3) o alto (4, 5, 6) e tiri il dado. Se indovini ogni Capitalista versa 1 moneta nel Tesoro, se sbagli ne riceve 2. Con 7 ognuno perde un Setteh™. Costa 1 azione.'],
+  ['[data-act=torOrso]', 'Tira il dado', () => 'Confermi la scommessa e tiri subito. Chi ha una Bustarella può cambiare il risultato di 1.'],
   ['[data-act=skipAfk]', 'Salta il giocatore', () => 'È fermo da troppo: il suo turno passa al prossimo.'],
   ['#turnInfo', 'Le azioni', c => (c.pub.turn.uid === c.uid ? `Ogni assegno intero è un'azione: te ne restano ${c.pub.turn.actionsLeft}.` : 'Gli assegni mostrano le azioni che restano a chi sta giocando.')],
   // ciò che hai

@@ -7,6 +7,7 @@ import { KEEPERS, nameOf, ROSTER } from '../personaggi/roster.js';
 
 const { tools } = E;
 const PLAYERS = ['T1', 'T2', 'T3'];
+const BOSS = 'T4'; // il S.U.P.e.R. Mercato, quando si provano i suoi poteri
 const UNDO_MAX = 50;
 const NO_TIMEOUT = 24 * 3600_000; // in prova nessuno ha fretta
 
@@ -14,9 +15,9 @@ const NO_TIMEOUT = 24 * 3600_000; // in prova nessuno ha fretta
 const HINTS = {
   bustarella: 'Tira un dado (per esempio con Gioca in Borsa): appena esce compaiono i pulsanti +1 e −1.',
   merce: 'Il Rivale 1 ha appena girato una Carta Mercato: gioca Merce che scotta dal riquadro delle reazioni.',
-  difesa: 'Il Rivale 1 ti ha fatto Querela e Denuncia: gioca la Difesa Legale contro una delle due.',
-  querela: 'Dopo averla giocata passa il turno e gioca come il Rivale scelto: non può comprare.',
-  denuncia: 'Dopo averla giocata passa il turno e gioca come il Rivale scelto: non può vendere.',
+  difesa: 'Il Rivale 1 ti ha fatto Querela e Denuncia: gioca la Difesa Legale contro una delle due. Funziona anche nel turno di un altro.',
+  querela: 'Si gioca anche nel turno di un altro. Dopo averla giocata passa il turno e gioca come il Rivale scelto: non può comprare.',
+  denuncia: 'Si gioca anche nel turno di un altro. Dopo averla giocata passa il turno e gioca come il Rivale scelto: non può vendere.',
   paradiso: 'Dopo averla giocata premi Prossimo giro: non paghi le tasse e la carta si scarta. Senza Setteh™ non c\'è nulla da pagare e resta.',
   crack: 'Dopo averla giocata premi Prossimo giro: il prezzo crolla a 1.',
   capro: 'Dopo averla giocata porta le tue monete a 0 e premi Prossimo giro: non puoi pagare le tasse e decidi se usarla.',
@@ -58,6 +59,7 @@ export class TestBench {
     this.reset();
   }
 
+  get players() { return this.boss ? [...PLAYERS, BOSS] : PLAYERS; }
   get pub() { return E.withCtx(this.ctx, () => E.projectPublic(this.s)); }
   get priv() { return E.withCtx(this.ctx, () => E.projectPrivate(this.s, this.uid)); }
 
@@ -77,7 +79,14 @@ export class TestBench {
       const s = E.createGame(PLAYERS[0], this.playerName, 'PROVA', this.figure);
       E.apply(s, 'T2', 'join', { name: 'Rivale 1', figure: 'cambiale-f' });
       E.apply(s, 'T3', 'join', { name: 'Rivale 2', figure: 'bonus-m' });
+      if (this.boss) E.apply(s, BOSS, 'join', { name: 'S.U.P.e.R. Mercato', figure: 'rendita-f' });
       E.apply(s, PLAYERS[0], 'start');
+      if (this.boss) { // in partita serve essere in 7: qui bastano tre Capitalisti
+        const p = s.players[BOSS];
+        s.actionDeck.unshift(...p.hand);
+        Object.assign(p, { role: 'super', coins: 0, setteh: 0, hand: [] });
+        Object.assign(s, { superUid: BOSS, powers: true, order: [BOSS, ...PLAYERS] });
+      }
       [3, 4, 2].forEach((setteh, i) => {
         const p = s.players[PLAYERS[i]];
         s.actionDeck.unshift(...p.hand, ...s.actionDiscard.splice(0));
@@ -96,7 +105,8 @@ export class TestBench {
   turnTo(s, uid) {
     if (s.ground) s.ground.over = true;
     s.turnIndex = s.order.indexOf(uid);
-    tools.newTurn(s, uid);
+    if (uid === s.superUid) s.turn = { uid, actionsLeft: 2, startedAt: this.now() };
+    else tools.newTurn(s, uid);
   }
 
   reset() {
@@ -105,6 +115,15 @@ export class TestBench {
     this.history = [];
     this.uid = PLAYERS[0];
     this.hint = '';
+  }
+
+  // Tavolo nuovo in cui si fa il S.U.P.e.R. Mercato, con tutti i suoi poteri.
+  asBoss() {
+    this.boss = true;
+    this.reset();
+    this.uid = BOSS;
+    this.change(s => this.turnTo(s, BOSS), { undo: false });
+    this.hint = 'Sei il S.U.P.e.R. Mercato: prova un potere. Il risultato del dado si sceglie in “Modifica il tavolo”, le azioni tornano con Dammi il turno.';
   }
 
   undo() {
@@ -149,6 +168,7 @@ export class TestBench {
   prepare(k) {
     const [me, rival] = PLAYERS;
     let card = null;
+    this.boss = false;
     this.reset();
     this.change(s => {
       const p = s.players[me];
@@ -202,6 +222,7 @@ export class TestBench {
     if (field === 'die') { this.die = between(0, 7); return; }
     this.change(s => {
       const p = s.players[this.uid];
+      if (p.role === 'super' && ['coins', 'setteh', 'plus'].includes(field)) return;
       if (field === 'coins') p.coins = between(0, 999);
       if (field === 'setteh') { p.setteh = between(0, 99); p.plus = Math.min(p.plus, p.setteh); }
       if (field === 'plus') p.plus = Math.min(between(0, 99), p.setteh);
@@ -222,7 +243,7 @@ export class TestBench {
 
   // Come Session.
   async send(type, params = {}) {
-    this.change(s => E.apply(s, this.uid, type, params, this.ctx));
+    this.change(s => E.apply(s, this.uid, type, params, this.ctx), { undo: type !== 'declare' });
     this.onChange();
   }
 
@@ -259,6 +280,7 @@ export function benchHTML() {
       ${button('prepare', 'Prova questa carta', 'primary')}${button('add', 'Aggiungi al tavolo')}
     </div>
     <div class="bench-row"><span>Giochi come</span><div class="row" data-slot="players"></div></div>
+    <div class="bench-row">${button('boss', 'Prova i poteri del S.U.P.e.R. Mercato')}</div>
     <div class="bench-row"><label class="field grow"><span>Chi fa il Mercato</span><select data-bench="keeper">${KEEPERS.map(k => `<option value="${k}">${k === KEEPERS[0] ? 'La moneta' : nameOf(k)}</option>`).join('')}</select></label></div>
     <p class="muted">Tocca il Mercato, o il Tesoriere, per sentire le sue frasi.</p>
     </details>
@@ -289,7 +311,7 @@ export function paintBench(el, bench, esc) {
   const { s, uid } = bench;
   const waiting = bench.waitingFor();
   el.querySelector('[data-slot="hint"]').textContent = bench.hint;
-  const players = PLAYERS.map(u => `<button class="btn small" data-act="bench" data-cmd="as" data-uid="${u}" aria-pressed="${u === uid}">${esc(s.players[u].name)}${waiting.includes(u) ? ' <span class="todo">tocca qui</span>' : ''}</button>`).join('');
+  const players = bench.players.map(u => `<button class="btn small" data-act="bench" data-cmd="as" data-uid="${u}" aria-pressed="${u === uid}">${esc(s.players[u].name)}${waiting.includes(u) ? ' <span class="todo">tocca qui</span>' : ''}</button>`).join('');
   const slot = el.querySelector('[data-slot="players"]');
   if (slot.dataset.html !== players) { slot.dataset.html = players; slot.innerHTML = players; }
   const p = s.players[uid];

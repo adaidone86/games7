@@ -45,7 +45,6 @@
 .newspaper h2 { letter-spacing: 0; line-height: 1.05; }
 .masthead-line { border: 0; }
 .stamp { transform: rotate(-4deg); }
-.confetto { display: grid; place-items: center; font-weight: 400; }
 
 @media (max-width: 899px) {
   .pending:has(.urgent), .card-detail { box-shadow: 0 -10px 28px rgb(0 0 0 / .55); }
@@ -475,7 +474,7 @@ html[data-holds="sinistra"] .loot { left: auto; right: 2.8%; }
 .stats .listino:has(.prow:nth-child(4)) .prow > .pname { font-size: clamp(.75rem, var(--r) * .19, 1rem); line-height: 1.15; }
 .stats .listino:has(.prow:nth-child(4)) .prow .face { width: clamp(15px, var(--r) * .3, 30px); height: clamp(15px, var(--r) * .3, 30px); margin-right: 5px; }
 .stats .listino:has(.prow:nth-child(4)) .prow > .coins.coins { grid-row: 2; width: var(--c); height: var(--c); font-size: clamp(.6875rem, var(--c) * .42, 1.125rem); }
-.stats .listino:has(.prow:nth-child(4)) .prow .sevens { font-size: clamp(.8125rem, var(--r) * .22, 1.25rem); }
+.stats .listino:has(.prow:nth-child(4)) .prow .sevens { font-size: min(clamp(.8125rem, var(--r) * .22, 1.25rem), (100cqw - var(--c) - 58px) / 3.6); }
 .stats .listino:has(.prow:nth-child(4)) .prow > :nth-child(4) { display: flex; align-items: center; gap: 4px; font-size: clamp(.75rem, var(--r) * .19, .9375rem); font-weight: 700; }
 .stats .listino.listino .prow > :nth-child(4):not(:empty)::before { content: ''; width: .62em; height: .88em; border: 1.5px solid currentColor; border-radius: 2px; } /* una cartina al posto di "Carte:" */
 .stats .listino:has(.prow:nth-child(4)) .tags { font-size: clamp(.6875rem, var(--r) * .17, .8125rem); line-height: 1.15; gap: 0 8px; padding: 0; }

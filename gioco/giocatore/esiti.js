@@ -6,7 +6,13 @@ const mon = n => `${n} monet${n === 1 ? 'a' : 'e'}`;
 // Ogni voce riceve l'esito `o` e i nomi, e dice: `me` a chi ha tirato, `them` all'altro coinvolto, `all` a tutti gli altri.
 // `good` è positivo per chi ha tirato; per l'altro vale il contrario. Senza `good` il messaggio è neutro.
 const SAYS = {
-  prezzo: o => ({ title: 'Prezzo di mercato', all: `Un Setteh™ costa ${mon(o.n)}!` }),
+  prezzo: o => ({ title: o.fresh ? 'Nuovo prezzo di mercato' : 'Prezzo di mercato', all: `Un Setteh™ costa ${mon(o.n)}!` }),
+  // Tocca tutti i Capitalisti: `rest` è il tono per loro.
+  tororso: o => ({
+    sette: { title: 'TorOrso: è uscito 7', good: true, rest: false, me: 'Ogni Capitalista perde un Setteh™!', all: 'Ogni Capitalista perde un Setteh™!' },
+    ok: { title: 'TorOrso: indovinato', good: true, rest: false, me: 'Hai indovinato: ogni Capitalista versa 1 moneta nel Tesoro!', all: 'Il Mercato indovina: ogni Capitalista versa 1 moneta nel Tesoro!' },
+    no: { title: 'TorOrso: sbagliato', good: false, rest: true, me: 'Hai sbagliato: ogni Capitalista riceve 2 monete!', all: 'Il Mercato sbaglia: ogni Capitalista riceve 2 monete!' },
+  }[o.how]),
   borsa: (o, a) => ({ title: 'Borsa', good: o.ok, me: `Hai ${o.ok ? 'vinto' : 'perso'} ${mon(o.n)}!`, all: `${a} ha ${o.ok ? 'vinto' : 'perso'} in Borsa ${mon(o.n)}!` }),
   difesa: (o, a, b) => (o.ok
     ? { title: 'Difesa Legale', good: true, me: `${b} ti paga ${mon(o.n)}!`, them: `Paghi ${mon(o.n)} a ${a}!`, all: `${b} paga ${mon(o.n)} a ${a}!` }
@@ -37,5 +43,5 @@ export function sayOutcome(o, uid, nameOf) {
   const tone = good => (good === undefined ? 'calm' : good ? 'good' : 'bad');
   if (uid === o.uid && s.me) return { title: s.title, text: s.me, tone: tone(s.good) };
   if (uid === o.other && s.them) return { title: s.title, text: s.them, tone: tone(s.good === undefined ? undefined : !s.good) };
-  return { title: s.title, text: s.all, tone: 'calm' };
+  return { title: s.title, text: s.all, tone: tone(s.rest) };
 }

@@ -61,7 +61,7 @@ Il gioco sta in `gioco/`, una cartella per argomento.
 | `gioco/aspetto/` | Grafica e sfondo | `style.css` base comune · `tavolo.css` disposizione del tavolo, misure per PC e telefono · `vignetta.css` colori e tratto a inchiostro · `schermate.css` accesso, home, sala e amministrazione su PC |
 | `gioco/aiuto/` | L'Aiuto durante la partita | `testi.js` spiegazioni e suggerimenti, si ritoccano solo qui · `aiuto.js` cosa si sta indicando · `aiuto.css` |
 | `gioco/suoni/` | I suoni, creati dal codice, e la musica del menu | `suoni.js`, `musica.js`, `audio.js`, `volume.js` |
-| `music/` | I brani mp3 | l'elenco è in `musica.js` |
+| `music/` | I brani: basta aggiungere un file, il gioco lo trova da solo | `mp3` o altri formati audio |
 | `gioco/webapp/` | L'app da installare: icone e istruzioni | `webapp.js` · le impostazioni sono in `manifest.json` (telefono) e `manifest-pc.json` (PC) |
 | `gioco/tutorial/` | Il tutorial | `steps.js` i passi con i loro testi, si ritoccano solo qui · `tutorial.js` il tavolo guidato e il riquadro che spiega · `tutorial.css` |
 | `gioco/admin/` | Solo per l'amministratore | `testbench.js` test delle carte · `tables.js` partite aperte · `stats.js` e `statsview.js` statistiche · `usage.js` uso del gioco ed errori |

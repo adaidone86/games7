@@ -4,12 +4,16 @@
 //   allow  le mosse che il giocatore può fare in questo passo; senza, si guarda soltanto
 //   now    testo che prende il posto di `text` mentre la mossa è in corso
 //   done   il passo è riuscito: compare `after`
+//   powers solo se l'amministratore ha acceso i nuovi poteri del S.U.P.e.R. Mercato
 //   round  all'arrivo comincia un giro nuovo
 // Il percorso da 2 a 6 giocatori è BASE + END, quello in 7 è SEVEN + END.
 const HAND = ['#cardDetail', '#hand'];
 const LOOT = ['#cardDetail', '#loot'];
 const mine = t => t.s.players[t.uid];
 const idle = t => !t.s.pending && !t.s.queue.length;
+
+// Nessuno risponde al dado con una Bustarella.
+const noBribes = s => { for (const p of Object.values(s.players)) for (const id of p.hand.filter(c => s.cards[c] === 'bustarella')) { p.hand.splice(p.hand.indexOf(id), 1); s.actionDeck.unshift(id); } };
 
 const BASE = [
   { title: 'Come si vince', text: 'Siete Capitalisti e il vostro unico prodotto è il numero 7. Vinci se all\'inizio del tuo turno hai <b>esattamente 7 Setteh™</b> oppure <b>esattamente 77 monete</b>.<br>Vinci anche se resti l\'unico a non essere in bancarotta.' },
@@ -77,6 +81,16 @@ const SEVEN = [
     prep: (s, t) => { s.turn.actionsLeft = 2; for (const k of ['etico', 'scandalo', 'sopravvalutato']) s.market.deck.push(t.take(s, k)); },
     done: t => idle(t) && t.s.turn.actionsLeft < 2,
     after: 'La nuova legge vale subito per tutti. È così che il Mercato mette in difficoltà i Capitalisti.' },
+  { title: 'Fai tu il Mercato: Nuovo Prezzo', powers: true, asSuper: true, at: ['.turn-row'], allow: ['newPrice', 'windowPass'],
+    text: 'Il prezzo di questo giro non ti piace? Premi <b>Nuovo Prezzo di mercato</b> e ritira il dado.',
+    prep: (s, t) => { noBribes(s); s.turn.actionsLeft = 2; t.die = 2; },
+    done: t => idle(t) && t.s.turn.actionsLeft < 2,
+    after: 'È uscito 2: è il <b>prezzo di mercato per tutto il giro</b>, per chi compra e per chi vende.' },
+  { title: 'Fai tu il Mercato: TorOrso', powers: true, asSuper: true, at: ['.turn-row'], allow: ['torOrso', 'windowPass'],
+    text: 'Premi <b>TorOrso</b>, scommetti su <b>basso</b> (1, 2, 3) o <b>alto</b> (4, 5, 6) e tira il dado.',
+    prep: (s, t) => { noBribes(s); s.turn.actionsLeft = 2; t.die = 0; },
+    done: t => idle(t) && t.s.turn.actionsLeft < 2,
+    after: 'Il messaggio a schermo dice com\'è andata. Se <b>indovini</b>, ogni Capitalista versa 1 moneta nel Tesoro della MasSETTEria. Se <b>sbagli</b>, ognuno ne riceve 2 da te. Se esce <b>7</b>, ognuno perde un Setteh™.' },
   { title: 'Contro il Mercato', at: ['#players'],
     text: 'Sei di nuovo un Capitalista. Come detto prima, una delle due condizioni di vittoria del S.U.P.e.R. Mercato è rimuovere tutti i Setteh™ dal tavolo: <b>presta particolare attenzione a questo punto!</b><br>Nonostante tutto, puoi comprare un Setteh™ dal S.U.P.e.R. Mercato normalmente! Come tutti ama i soldi e <b>non può rifiutarsi</b> di comprare o vendere a un Capitalista al prezzo di mercato!' },
 ];
@@ -90,4 +104,4 @@ const END = [
     text: 'È possibile attivare e disattivare l\'opzione <b>Aiuto</b> con il bottone in alto a destra, vicino a Cronaca ed Esci, per ricevere questi aiuti durante una partita. Sul telefono è il bottone <b>?</b>.' },
 ];
 
-export const stepsFor = seven => [...(seven ? SEVEN : BASE), ...END];
+export const stepsFor = (seven, powers) => [...(seven ? SEVEN.filter(p => powers || !p.powers) : BASE), ...END];
