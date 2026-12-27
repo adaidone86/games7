@@ -158,7 +158,7 @@ export const TOPICS = [
   ['.log-toggle', 'Cronaca', () => 'Apre e chiude il racconto della partita.'],
   ['#quitBtn', 'Esci', () => 'Lascia la partita. Prima ti chiede conferma.'],
   ['[data-act=swapHands]', 'Cambia mano', () => 'Sposta le carte nell\'altra mano.'],
-  ['[data-act=swapDeck]', 'Cambia carte', () => 'Passa dalle carte del gioco a quelle originali, e viceversa.'],
+  ['[data-act=swapDeck]', 'Cambia carte', () => 'Passa da un aspetto delle carte al successivo: del gioco, originali, a inchiostro.'],
   ['.radio-toggle', 'Radio', () => 'Cambia la canzone, regola musica ed effetti, oppure silenzia tutto. La senti solo tu.'],
   ['#game [data-act=rules]', 'Regolamento', () => 'Tutte le regole, su carte da girare.'],
   ['.chronicle', 'Cronaca', () => 'Racconta cosa succede. Tocca il nome di una carta per rivederla.'],

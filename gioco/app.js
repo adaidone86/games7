@@ -726,7 +726,7 @@ function renderPlayers() {
     if (f.querela) tags.push(`<span data-icon="⚖️" data-short="Non compra" class="bad">Querela di ${esc(pname(f.querela.by))}: non compra</span>`);
     if (f.denuncia) tags.push(`<span data-icon="⚖️" data-short="Non vende" class="bad">Denuncia di ${esc(pname(f.denuncia.by))}: non vende</span>`);
     if (f.paradiso) tags.push('<span data-icon="🏝️" data-short="Paradiso" class="good">Paradiso Fiscale</span>');
-    if (f.capro) tags.push('<span data-icon="🐐" data-short="Capro" class="good">Capro Espiatorio</span>');
+    if (f.capro) tags.push('<span data-icon="Capro" data-short="Capro" class="good word">Capro Espiatorio</span>');
     if (f.massetteria) tags.push(`<span data-icon="🔺" data-short="MasSETTEria ${f.massetteria.coins}" class="seal">MasSETTEria: ${coins(f.massetteria.coins)}, ancora ${f.massetteria.left} turni</span>`);
     const isCap = p.role === 'cap';
     return `<div class="prow ${pub.turn.uid === u ? 'turn' : ''} ${u === uid ? 'me' : ''} ${p.bankrupt ? 'bankrupt' : ''} ${isCap ? '' : 'super'}" data-uid="${esc(u)}">
@@ -968,7 +968,7 @@ function renderTurn() {
   const pass = pub.log.findLast(l => /^(⏭️|⏰)/u.test(l.text))?.t; // ha passato, o è stato saltato
   updateCheques({
     key: `${pub.code}:${who}:${playing}`, left: playing ? actionsLeft : 0, base: who === pub.superUid ? 2 : extra ? 4 : 3,
-    label: !playing ? 'Partita finita' : who === uid ? 'Tocca a te' : who === 'market' ? 'Turno del Mercato' : `Turno di ${esc(pname(who))}`,
+    label: !playing ? 'Partita finita' : who === uid ? 'Tocca a te' : who === 'market' ? 'Turno del Mercato' : `<small>Turno di <b>${esc(pname(who))}</b></small>`,
     passed: !!pass && pass !== passSeen,
   });
   passSeen = pass;

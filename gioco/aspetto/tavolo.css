@@ -82,6 +82,9 @@
 .hands.away .gioca { opacity: 0; }
 .play { --m: 290px; position: relative; }
 .play .card { position: relative; z-index: 1; }
+/* la carta giocata ha le proporzioni delle altre: il testo non la allunga, è il disegno a stringersi */
+.scene .play .card { --sh: min(60dvh, 380px); width: calc(var(--sh) * .7); min-height: 0; aspect-ratio: .7; }
+.scene .play .card::before { min-height: 0; }
 .play .mano { left: calc(5% - var(--gx, .5) * var(--m)); top: calc(13% - var(--gy, .2) * var(--m)); transform: rotate(50deg); }
 .play .davanti { z-index: 2; }
 .play + .caption { position: relative; z-index: 3; }
@@ -207,6 +210,10 @@ body:has(#game:not([hidden])) .footer { padding: 3px 16px; font-size: .75rem; }
 .turn-who { max-width: 190px; line-height: 1.2; }
 .turn-info:not(:has(.cheques)) .turn-who { max-width: none; }
 .turn-who h3 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* il turno degli altri: più piccolo, al massimo su due righe */
+.turn-who h3:has(small) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; line-height: 1.15; }
+.turn-who h3 small { font-size: .9375rem; }
+.turn-who h3 small b { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
 .turn-who span { font-size: .875rem; font-weight: 600; white-space: nowrap; }
 .turn-who .last { color: #b23a26; font-weight: 800; }
 .cheques { display: flex; gap: 5px; position: relative; }
@@ -251,6 +258,12 @@ body:has(#game:not([hidden])) .footer { padding: 3px 16px; font-size: .75rem; }
 #seats :is(.seat, .table-edge b).empty { flex-basis: calc(var(--fit) * .5); }
 #seats .seat { translate: 0 calc(var(--far) * var(--far) * .8cqh); }
 #seats .table-edge { height: var(--edge); justify-content: center; inset-inline: 0; padding: 0; }
+/* chi siede ai bordi resta dentro il tavolo, e nessuno spunta sotto il bordo nero */
+#seats .figure { clip-path: inset(-60% -40% 0); }
+#seats .seat:first-child { margin-left: 4.2%; }
+#seats .seat:nth-last-child(2) { margin-right: 4.2%; }
+#seats .table-edge b:first-child { margin-left: 4.2%; }
+#seats .table-edge b:last-child { margin-right: 4.2%; }
 
 /* il tavolo visto da chi gioca: un pezzo solo. Il bordo nero passa davanti agli avversari
    (.table-edge, con i nomi) e continua sui fianchi fin sotto la mano (.tabletop) */
@@ -401,6 +414,9 @@ html[data-holds="sinistra"] .loot { left: auto; right: 2.8%; }
   .cheques { gap: 3px; }
   .turn-who { max-width: 104px; }
   .turn-who h3 { font-size: .9375rem; }
+  .turn-who h3 small { font-size: .6875rem; }
+  .turn-who:has(small) { max-width: 116px; }
+  .turn-who h3 small b { letter-spacing: -.02em; }
   .turn-who span { font-size: .75rem; }
   .minus { font-size: .875rem; }
   .actions .muted { font-size: .75rem; }
@@ -470,16 +486,24 @@ html[data-holds="sinistra"] .loot { left: auto; right: 2.8%; }
 /* da quattro giocatori in su la colonna si adatta all'altezza: si vedono tutti senza scorrere */
 .stats { container-type: size; }
 .stats .listino:has(.prow:nth-child(4)) { --r: calc(100cqh / var(--n) - 6px); --c: clamp(20px, var(--r) * .4, 46px); gap: clamp(3px, var(--r) * .08, 8px); }
-.stats .listino:has(.prow:nth-child(4)) .prow.prow { grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; padding: clamp(0px, var(--r) * .1 - 3.5px, 8px) clamp(6px, var(--r) * .13, 12px); gap: clamp(0px, var(--r) * .03, 6px) 7px; }
+.stats .listino:has(.prow:nth-child(4)) .prow.prow { grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; padding: clamp(0px, var(--r) * .1 - 3.5px, 8px) var(--pad); gap: clamp(0px, var(--r) * .03, 6px) var(--space); }
 .stats .listino:has(.prow:nth-child(4)) .prow > .pname { font-size: clamp(.75rem, var(--r) * .19, 1rem); line-height: 1.15; }
 .stats .listino:has(.prow:nth-child(4)) .prow .face { width: clamp(15px, var(--r) * .3, 30px); height: clamp(15px, var(--r) * .3, 30px); margin-right: 5px; }
 .stats .listino:has(.prow:nth-child(4)) .prow > .coins.coins { grid-row: 2; width: var(--c); height: var(--c); font-size: clamp(.6875rem, var(--c) * .42, 1.125rem); }
-.stats .listino:has(.prow:nth-child(4)) .prow .sevens { font-size: min(clamp(.8125rem, var(--r) * .22, 1.25rem), (100cqw - var(--c) - 58px) / 3.6); }
-.stats .listino:has(.prow:nth-child(4)) .prow > :nth-child(4) { display: flex; align-items: center; gap: 4px; font-size: clamp(.75rem, var(--r) * .19, .9375rem); font-weight: 700; }
+.stats .listino:has(.prow:nth-child(4)) .prow .sevens { --long: 3.5; font-size: min(clamp(.8125rem, var(--r) * .22, 1.25rem), (100cqw - var(--c) - 2 * var(--pad) - 2 * var(--space) - var(--count) * 2.35 - 10px) / var(--long)); } /* sette cifre sono larghe 3,5 volte il carattere, il numero di carte in mano al massimo 2,35 */
+/* oltre i sette Setteh™ si aggiunge "+2": tutto un po' più piccolo, così non tocca le carte in mano */
+.stats .listino:has(.prow:nth-child(4)) .prow .sevens:has(i) { --long: 4.75; }
+.stats .listino:has(.prow:nth-child(4)) .prow .sevens i { font-size: .8em; }
+.stats .listino:has(.prow:nth-child(4)) .prow > :nth-child(4) { display: flex; align-items: center; gap: 4px; font-size: var(--count); font-weight: 700; }
 .stats .listino.listino .prow > :nth-child(4):not(:empty)::before { content: ''; width: .62em; height: .88em; border: 1.5px solid currentColor; border-radius: 2px; } /* una cartina al posto di "Carte:" */
 .stats .listino:has(.prow:nth-child(4)) .tags { font-size: clamp(.6875rem, var(--r) * .17, .8125rem); line-height: 1.15; gap: 0 8px; padding: 0; }
-.stats .listino:has(.prow:nth-child(4)) .prow > .nums { top: clamp(2px, var(--r) * .07, 8px); right: 6px; font-size: clamp(.6875rem, var(--r) * .17, .75rem); padding: 0 4px; border-width: 1.5px; }
+.stats .listino:has(.prow:nth-child(4)) .prow > .nums { top: clamp(2px, var(--r) * .07, 8px); right: 6px; font-size: clamp(.6875rem, var(--r) * .17, .75rem); padding: 0 4px; line-height: 1.2; border-width: 1.5px; }
 .stats .listino:has(.prow:nth-child(4)) .prow > :nth-child(4) { line-height: 1; }
+.stats .listino:has(.prow:nth-child(4)) .prow { --count: clamp(.75rem, var(--r) * .19, .9375rem); --pad: clamp(6px, var(--r) * .13, 12px); --space: 7px; }
+@media (max-width: 899px), (max-height: 559px) {
+  .board:has(.prow:nth-child(4)) { --stats: 138px; }
+  .stats .listino.listino:has(.prow:nth-child(4)) .prow.prow { --c: clamp(20px, var(--r) * .4, 30px); --count: .75rem; --pad: 7px; --space: 5px; }
+}
 /* in sei o sette le scritte si accorciano, e se ce ne sono le righe si stringono per far posto */
 .stats .listino:has(.prow:nth-child(6)):has(.prow:not(.super) > .tags) { --r: calc((100cqh / var(--n) - 6px) * .8); }
 .stats .listino:has(.prow:nth-child(6)) .prow:not(.super) .tags span { font-size: 0; }
@@ -496,6 +520,15 @@ html[data-holds="sinistra"] .loot { left: auto; right: 2.8%; }
   .stats .listino:has(.prow:nth-child(6)) .prow:has(> .tags):not(.super) > .pname { padding-right: 38px; }
 }
 .stats .listino:has(.prow:nth-child(4)) .prow.super .tags { grid-area: 2 / 2 / auto / -1; }
+/* sul telefono, in sei o sette: il Capro si legge accanto al nome, che lascia il posto alle scritte */
+@container (max-height: 330px) {
+  .stats .listino:has(.prow:nth-child(6)) .prow.prow .tags { top: 2px; align-items: center; gap: 2px; }
+  .stats .listino:has(.prow:nth-child(6)) .prow.prow:not(.super) .tags .word::before { font: 700 .6875rem/1.3 var(--sans); }
+  .stats .listino:has(.prow:nth-child(6)) .prow.prow:not(.super):has(.word) > .pname { padding-right: 58px; }
+  .stats .listino:has(.prow:nth-child(6)) .prow.prow:not(.super):has(.word):has(.tags span:nth-child(2)) > .pname { padding-right: 74px; }
+  .stats .listino:has(.prow:nth-child(6)) .prow.prow.turn:not(.super):has(.word) > .pname { padding-right: 70px; }
+  .stats .listino:has(.prow:nth-child(6)) .prow.prow.turn:not(.super):has(.word):has(.tags span:nth-child(2)) > .pname { padding-right: 86px; }
+}
 /* sul telefono i quattro comandi della carta scelta stanno su una riga */
 @media (max-height: 559px) { .card-detail .row { flex-wrap: nowrap; gap: 8px; } .card-detail .row .btn { padding-inline: 10px; font-size: .875rem; } }
 /* in mano si vedono solo nome e disegno: l'effetto si legge con "Leggi la carta" */

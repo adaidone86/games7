@@ -1,7 +1,7 @@
-// Quali carte vedere: quelle disegnate dal gioco o le originali per intero. Lo sceglie ognuno sul proprio dispositivo.
+// Quali carte vedere: quelle del gioco, le originali per intero o i disegni a inchiostro. Lo sceglie ognuno sul proprio dispositivo.
 // Cambia solo lo stile (html[data-cards]); all'apertura lo imposta già lo script in index.html.
-const DECKS = { gioco: 'Del gioco', originali: 'Originali' };
-export const deck = () => (document.documentElement.dataset.cards === 'originali' ? 'originali' : 'gioco');
+const DECKS = { gioco: 'Del gioco', originali: 'Originali', inchiostro: 'Inchiostro' };
+export const deck = () => (Object.hasOwn(DECKS, document.documentElement.dataset.cards) ? document.documentElement.dataset.cards : 'gioco');
 
 export function setDeck(id) {
   if (!Object.hasOwn(DECKS, id)) return;
@@ -9,7 +9,7 @@ export function setDeck(id) {
   try { localStorage.setItem('setteh.cards', id); } catch { /* senza memoria vale solo per questa visita */ }
   paintDeck();
 }
-export const swapDeck = () => setDeck(deck() === 'gioco' ? 'originali' : 'gioco');
+export const swapDeck = () => { const all = Object.keys(DECKS); setDeck(all[(all.indexOf(deck()) + 1) % all.length]); };
 
 export function paintDeck() {
   document.querySelectorAll('.deck-pick').forEach(el => {
@@ -18,6 +18,6 @@ export function paintDeck() {
   });
 }
 
-// I disegni di una carta: il ritaglio usato dal gioco e l'originale. Il browser scarica solo quello che mostra.
+// I disegni di una carta: il ritaglio usato dal gioco, l'originale e quello a inchiostro. Il browser scarica solo quello che mostra.
 const file = path => `url('${new URL(`./${path}.webp${new URL(import.meta.url).search}`, import.meta.url)}')`;
-export const art = k => `--art:${file(k)};--orig:${file(`originali/${k}`)}`;
+export const art = k => `--art:${file(k)};--orig:${file(`originali/${k}`)};--ink-art:${file(`inchiostro/${k}`)}`;

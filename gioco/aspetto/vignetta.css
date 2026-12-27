@@ -257,6 +257,12 @@ html .card-view.rules.rules { --ch: min(76dvh, 620px, 126vw); grid-template: 1fr
 .gallery .newspaper { column-gap: 12px; }
 @media (max-height: 559px) { .law .masthead-line { display: none; } .law .newspaper > .law-art { grid-row-end: span 2; } }
 
+/* carte a inchiostro: un altro disegno e solo bianco e nero, titolo compreso */
+html[data-cards="inchiostro"] :is(.card[data-key], .newspaper) { --art: var(--ink-art) !important; }
+html[data-cards="inchiostro"] :is(.card, .pile):is(.guadagno, .attacco, .mercato, .furbata, .legge) { --fam: #fffdf6; --on: var(--ink); }
+html[data-cards="inchiostro"] .newspaper .masthead-line { color: var(--ink); }
+html[data-cards="inchiostro"] .card .cfoot { filter: grayscale(1); }
+
 /* carte originali: l'immagine intera copre nome e testo, che restano per chi usa un lettore di schermo */
 .card-rule { display: none; }
 html[data-cards="originali"] :is(.card[data-key]:not(.legge), .newspaper) { background: #fff var(--orig) 50% 50% / 100% 100% no-repeat; }
