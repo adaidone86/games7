@@ -1,5 +1,5 @@
 // La carta in grande, in 3D: parte da dove si è toccato e ci ritorna quando si chiude, si inclina seguendo il puntatore e con un tocco mostra il retro.
-// Anche il Regolamento e le novità delle versioni sono carte così: ogni mezzo giro verso destra porta avanti, verso sinistra riporta indietro.
+// Anche il Regolamento è fatto di carte così: ogni mezzo giro verso destra porta avanti, verso sinistra riporta indietro.
 
 import { play } from '../suoni/suoni.js';
 const still = matchMedia('(prefers-reduced-motion: reduce)');
@@ -133,7 +133,7 @@ export function toBlocks(html) {
 }
 
 // I capitoli si leggono di seguito, girando la carta. Ognuno ha: name (il titolo in alto),
-// note (accanto al numero di pagina, facoltativa) e blocks. Se sono più di uno, un menù salta da uno all'altro.
+// note (accanto al numero di pagina, facoltativa) e blocks.
 export function showPages(chapters, from) {
   closeCard();
   source = { el: from, at: { x: innerWidth / 2, y: innerHeight, h: 60 } };
@@ -142,15 +142,13 @@ export function showPages(chapters, from) {
   view.className = 'overlay card-view rules';
   view.innerHTML = `<div class="card3d" role="dialog" aria-modal="true"><div class="turning">${side('')}${side('behind')}</div></div>
     <p class="card-view-hint">Gira la carta verso destra per andare avanti, verso sinistra per rileggere</p>
-    <div class="rule-nav"><button type="button" class="btn" data-turn="-1" aria-label="Carta precedente">◀</button><button type="button" class="btn primary">Chiudi</button><button type="button" class="btn" data-turn="1" aria-label="Carta successiva">▶</button>
-      ${chapters.length > 1 ? `<select class="btn" aria-label="Vai a">${chapters.map((c, i) => `<option value="${i}">${c.name}</option>`).join('')}</select>` : ''}</div>`;
+    <div class="rule-nav"><button type="button" class="btn" data-turn="-1" aria-label="Carta precedente">◀</button><button type="button" class="btn primary">Chiudi</button><button type="button" class="btn" data-turn="1" aria-label="Carta successiva">▶</button></div>`;
   const box = enter(chapters[0].name);
   const own = view;
   const turning = box.firstElementChild;
   const sides = [...turning.children];
   let [at, pages, drag] = [0, [], null];
 
-  const pick = own.querySelector('select');
   const write = (el, n) => {
     const { chapter, html, count } = pages[n];
     el.querySelector('h2').textContent = chapters[chapter].name;
@@ -163,7 +161,6 @@ export function showPages(chapters, from) {
     write(facing(), at);
     sides.forEach(s => s.toggleAttribute('inert', s !== facing()));
     turning.style.transform = `rotateY(${angle}deg)`;
-    if (pick) pick.value = pages[at].chapter;
     own.querySelector('[data-turn="-1"]').disabled = at === 0;
     own.querySelector('[data-turn="1"]').disabled = at === pages.length - 1;
   };
@@ -188,7 +185,6 @@ export function showPages(chapters, from) {
   };
   const turn = step => go(at + step);
   view.turn = turn;
-  if (pick) pick.onchange = () => go(pages.findIndex(p => p.chapter === Number(pick.value)));
   layout();
   document.fonts?.ready.then(() => own === view && layout());
   addEventListener('resize', layout);
@@ -232,7 +228,7 @@ addEventListener('keydown', e => {
   if (!view) return;
   if (e.key === 'Escape') { e.stopImmediatePropagation(); closeCard(); }
   const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
-  if (step && e.target.tagName !== 'SELECT') view?.turn?.(step);
+  if (step) view?.turn?.(step);
   if (e.key === 'Tab') { // si resta tra i pulsanti della carta
     e.preventDefault();
     const all = [...view.querySelectorAll('.btn:not(:disabled)')];

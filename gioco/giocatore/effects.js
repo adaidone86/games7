@@ -2,6 +2,8 @@
 // ciò che è cambiato. Solo grafica: non blocca i tocchi e non modifica la partita.
 import { sayOutcome } from './esiti.js';
 import { holds } from './holds.js';
+import { pose, handHTML } from './mani.js';
+import { coinHTML } from '../tavolo/loot.js';
 import * as moods from '../personaggi/moods.js';
 import { play } from '../suoni/suoni.js';
 
@@ -63,9 +65,9 @@ async function tumble(el, times, ms, start) {
 // Il dado lo tira una mano: lo prende dal tavolo, lo agita e lo lancia.
 // La mia arriva dal basso, quella dei rivali e del Mercato dall'alto.
 function dice(value, purpose, mine) {
-  const mano = parte => `<i class="mano gioca ${parte}" aria-hidden="true"></i>`;
+  const [under, over] = handHTML();
   enqueue({
-    html: `<div class="play throw ${mine ? '' : 'rival'}">${mano('dietro')}${dieHTML(1 + value % 7)}${mano('davanti')}</div><p class="caption"></p>`,
+    html: `<div class="play throw ${mine ? '' : 'rival'}">${under}${dieHTML(1 + value % 7)}${over}</div><p class="caption"></p>`,
     async run(el) {
       const hands = document.querySelector('.hands');
       const from = mine ? 1 : -1;
@@ -78,15 +80,21 @@ function dice(value, purpose, mine) {
       const out = `${from * side * 22}vw ${from * 85}vh`;
       caption.textContent = purpose || '';
       caption.style.visibility = 'hidden'; // finché il dado è sul tavolo lo coprirebbe
+      const grab = (name, ms) => pose(arms, name, { back: true, right: mine ? side > 0 : false, spot: 'palmo', ms });
+      grab('riposo');
       hands.classList.toggle('away', mine);
       try {
         // il dado è sul tavolo e la mano va a prenderlo
         group.style.transform = table;
-        die.style.scale = '.7';
+        die.style.scale = '.55';
         const reach = arms.map(m => m.animate({ translate: [out, '0 0'] }, { duration: 480, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'both' }));
         await Promise.race([reach[0].ready, wait(800)]); // il primo disegno della mano può farsi attendere
+        grab('aperta', 260);
         await done(reach[0], 600);
-        await wait(90);
+        // la mano lo copre tutto, poi si chiude: da qui il dado è nel pugno
+        grab('pugno', 200);
+        await wait(210);
+        die.style.visibility = 'hidden';
         // lo solleva
         await done(group.animate({ transform: [table, 'translateY(0) rotate(0)'] }, { duration: 240, easing: 'ease-out', fill: 'forwards' }), 350);
         // agita la mano
@@ -94,15 +102,18 @@ function dice(value, purpose, mine) {
         const shake = group.animate(
           { transform: ['none', `translate(-26px, ${from * 12}px) rotate(-13deg)`, 'translate(0, -10px)', `translate(26px, ${from * 12}px) rotate(13deg)`, 'none'] },
           { duration: 250, iterations: 3, easing: 'linear' });
-        await Promise.all([done(shake, 900), tumble(die, 9, 80, value)]);
+        await done(shake, 900);
         play('roll');
+        grab('aperta', 130);
+        await wait(70);
+        die.style.visibility = '';
         // lo lancia: la mano si ritira mentre il dado rotola e si ferma
         caption.style.visibility = '';
         arms.forEach(m => m.animate({ translate: ['0 0', out] }, { duration: 460, delay: 60, easing: 'ease-in', fill: 'forwards' }));
         die.style.scale = '1';
         const roll = die.animate({
           transform: ['none', `translate(${-side * 5}vw, ${-from * 15}vh) rotate(${-side * 260}deg)`, `translate(${-side * 9}vw, ${from * 5}vh) rotate(${-side * 520}deg)`, `translate(${-side * 4}vw, ${-from * 3}vh) rotate(${-side * 640}deg)`, `rotate(${-side * 720}deg)`],
-          scale: ['.7', '.95', '1', '1.04', '1'],
+          scale: ['.55', '.95', '1', '1.04', '1'],
         }, { duration: 760, easing: 'ease-out' });
         await Promise.all([done(roll, 900), tumble(die, 8, 85, value + 2)]);
       } finally { hands.classList.remove('away'); }
@@ -119,9 +130,9 @@ function dice(value, purpose, mine) {
 const RIFFLE = 16; // carte disegnate
 function shuffle(kind) {
   const name = kind === 'action' ? 'Azione' : 'Mercato';
-  const mano = (lato, parte) => `<i class="mano gioca ${parte} ${lato}" aria-hidden="true"></i>`;
+  const [leftUnder, leftOver] = handHTML('sin'), [rightUnder, rightOver] = handHTML('des');
   enqueue({
-    html: `<div class="riffle ${kind}">${mano('sin', 'dietro')}${mano('des', 'dietro')}${`<b class="dorso"><span>${name}</span></b>`.repeat(RIFFLE)}${mano('sin', 'davanti')}${mano('des', 'davanti')}</div><p class="caption">Si mescola il mazzo ${name}</p>`,
+    html: `<div class="riffle ${kind}">${leftUnder}${rightUnder}${`<b class="dorso"><span>${name}</span></b>`.repeat(RIFFLE)}${leftOver}${rightOver}</div><p class="caption">Si mescola il mazzo ${name}</p>`,
     async run(el) {
       const hands = document.querySelector('.hands');
       const root = el.firstElementChild;
@@ -131,8 +142,9 @@ function shuffle(kind) {
       const move = (node, transform, duration, options = {}) => node.animate({ transform }, { duration, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'forwards', ...options });
       const at = (x, y, r = 0) => `translate(${x}px, ${y}px) rotate(${r}deg)`;
       const arm = (side, x, y, r, ms, options) => arms[side].map(m => move(m, `${at(side * x, y, side * r)} ${m.dataset.base}`, ms, options))[0];
-      for (const side of [-1, 1]) for (const m of arms[side]) m.dataset.base = side < 0 ? 'rotate(38deg) scaleX(-1)' : 'rotate(-38deg)';
-      const HELD = w * .5; // la mano tiene il bordo esterno
+      for (const side of [-1, 1]) for (const m of arms[side]) m.dataset.base = side < 0 ? 'rotate(26deg)' : 'rotate(-26deg)';
+      for (const side of [-1, 1]) pose(arms[side], 'riposo', { back: true, right: side > 0, spot: 'palmo' });
+      const HELD = w * .86; // la mano tiene il bordo esterno
       const deckAt = k => at(0, -k * 1.5);
       cards.forEach((c, k) => { c.style.transform = deckAt(k); });
       for (const side of [-1, 1]) for (const m of arms[side]) m.style.transform = `${at(side * w * 4, w * 4, 0)} ${m.dataset.base}`;
@@ -197,15 +209,18 @@ function hideLanding() {
 
 function card(html, who, mine, ground) {
   if (ground) { landing.add(ground); hideLanding(); }
-  const mano = parte => `<i class="mano gioca ${parte}" aria-hidden="true"></i>`;
+  const [under, over] = handHTML();
   enqueue({
-    html: `<div class="play ${mine ? '' : 'rival'}">${mano('dietro')}${html}${mano('davanti')}</div><p class="caption"></p>`,
+    html: `<div class="play ${mine ? '' : 'rival'}">${under}${html}${over}</div><p class="caption"></p>`,
     async run(el) {
       const hands = document.querySelector('.hands');
       const from = mine ? 1 : -1;
       const side = mine && holds() === 'sinistra' ? 1 : -1; // da che lato arriva il braccio
       const caption = el.querySelector('.caption');
       caption.textContent = who;
+      const arms = el.querySelectorAll('.mano');
+      const right = mine && side > 0;
+      pose(arms, 'pizzico', { right }); // la tiene dal bordo alto
       play('whoosh');
       caption.style.visibility = 'hidden';
       hands.classList.toggle('away', mine);
@@ -215,8 +230,10 @@ function card(html, who, mine, ground) {
           { duration: 520, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'forwards' }), 1500);
         caption.style.visibility = '';
         await wait(300);
-        el.querySelectorAll('.mano').forEach(m => m.animate(
-          { translate: ['0 0', `${from * side * 20}vw ${from * 75}vh`] }, { duration: 480, easing: 'ease-in', fill: 'forwards' }));
+        pose(arms, 'lascia', { right, ms: 140 });
+        await wait(110);
+        arms.forEach(m => m.animate(
+          { translate: ['0 0', mine ? `${side * 60}vw 70vh` : '0 -110vh'] }, { duration: 480, easing: 'ease-in', fill: 'forwards' }));
         await wait(480);
       } finally { hands.classList.remove('away'); }
       await wait(500);
@@ -235,18 +252,85 @@ function card(html, who, mine, ground) {
   });
 }
 
+// Quando pago, la mano posa le monete sul tavolo: l'ultima la mette in cima, poi vanno al Mercato.
+function pay(n) {
+  const [under, over] = handHTML();
+  const stack = Math.min(n, 5);
+  enqueue({
+    html: `<div class="pay">${coinHTML().repeat(stack - 1)}<div class="carry">${under}${coinHTML()}${over}</div></div>`,
+    async run(el) {
+      const hands = document.querySelector('.hands');
+      const right = holds() === 'sinistra';
+      const side = right ? 1 : -1;
+      const root = el.firstElementChild;
+      const carry = root.querySelector('.carry');
+      const spot = centre($('piles'));
+      if (!spot) return;
+      const box = el.getBoundingClientRect();
+      root.style.cssText = `left:${spot.x - box.left}px;top:${spot.y - box.top}px`;
+      [...root.children].forEach((c, i) => { c.style.top = `${-i * 11}px`; });
+      const arms = carry.querySelectorAll('.mano');
+      pose(arms, 'moneta', { right });
+      const far = `${side * 50}vw -46vh`;
+      hands.classList.add('away');
+      try {
+        await done(carry.animate({ translate: [far, '0 -14px', '0 0'] }, { duration: 460, easing: 'cubic-bezier(.2,.8,.3,1)' }), 700);
+        play('coin');
+        pose(arms, 'lascia', { right, ms: 110 });
+        await wait(110);
+        arms.forEach(m => m.animate({ translate: ['0 0', far] }, { duration: 320, easing: 'ease-in', fill: 'forwards' }));
+        await wait(320);
+      } finally { hands.classList.remove('away'); }
+      const bank = centre($('stand'));
+      await done(root.animate({ translate: ['0 0', bank ? `${bank.x - spot.x}px ${bank.y - spot.y}px` : '0 -40px'], opacity: [1, 1, 0] }, { duration: 320, easing: 'ease-in', fill: 'forwards' }), 450);
+    },
+  });
+}
+
+// Il dito indica il Capitalista scelto e lo tocca due volte.
+let pointing = null;
+export async function pointAt(el) {
+  const spot = el && centre(el);
+  if (!spot || calm.matches) return;
+  pointing?.remove();
+  const right = holds() === 'sinistra';
+  const node = pointing = document.createElement('div');
+  node.className = 'point';
+  node.innerHTML = handHTML().join('');
+  node.style.cssText = `left:${spot.x}px;top:${spot.y}px`;
+  $('stage').append(node);
+  pose(node.children, 'indice', { back: true, right, spot: 'dito' });
+  const hands = document.querySelector('.hands');
+  hands.classList.add('away');
+  const low = `${right ? 12 : -12}vw 80vh`;
+  await done(node.animate([
+    { translate: low, easing: 'cubic-bezier(.2,.8,.3,1)' }, { translate: '0 14px', offset: .3 }, { translate: '0 0', offset: .4 }, { translate: '0 14px', offset: .5 },
+    { translate: '0 0', offset: .6 }, { translate: '0 10px', offset: .72, easing: 'ease-in' }, { translate: low },
+  ], { duration: 1050 }), 1300);
+  node.remove();
+  if (pointing !== node) return; // ne è partita un'altra
+  pointing = null;
+  hands.classList.remove('away');
+}
+
 // La mano libera va a prendere la carta scelta; senza carta scelta torna a riposo.
 export function placeHands() {
   const hands = document.querySelector('.hands');
   const chosen = hands.querySelector('.card.selected, .loot-item[aria-pressed="true"]');
+  const isCard = !!chosen?.matches('.card');
   hands.classList.toggle('holding', !!chosen);
+  hands.classList.toggle('picking', isCard);
+  const left = holds() === 'sinistra'; // la mano che tiene le carte; l'altra gioca
+  pose(hands.querySelectorAll('.regge'), 'ventaglio', { right: !left });
+  free(!chosen ? 'riposo' : isCard ? 'pizzico' : 'pugno');
   if (!chosen?.offsetParent) return; // niente da afferrare, o mani nascoste
-  const isCard = chosen.matches('.card');
   const base = chosen.offsetParent === hands ? { offsetLeft: 0, offsetTop: 0 } : chosen.offsetParent;
-  hands.style.setProperty('--cx', `${base.offsetLeft + chosen.offsetLeft + chosen.offsetWidth * (!isCard ? .5 : holds() === 'sinistra' ? .78 : .22)}px`);
-  hands.style.setProperty('--cy', `${base.offsetTop + chosen.offsetTop + chosen.offsetHeight * (isCard ? .86 : 1)}px`);
+  hands.style.setProperty('--cx', `${base.offsetLeft + chosen.offsetLeft + chosen.offsetWidth * (!isCard ? .5 : left ? .95 : .05)}px`);
+  hands.style.setProperty('--cy', `${base.offsetTop + chosen.offsetTop + chosen.offsetHeight * (isCard ? .2 : 1)}px`);
 }
 addEventListener('resize', placeHands);
+// La mano libera, dal dorso; quando pizzica una carta se ne vede il palmo.
+const free = (name, ms) => pose(document.querySelectorAll('.hands .gioca'), name, { right: holds() === 'sinistra', back: name !== 'pizzico', ms });
 
 // Con il mouse la mano libera segue il puntatore, senza uscire dalla zona delle carte
 // e senza salire sul testo. Una carta scelta ha la precedenza (classe "holding").
@@ -451,7 +535,9 @@ async function deal(ids) {
       if (!from || !slot(ids[i])) continue;
       hands.classList.add('drawing');
       reach(hands, from.x, from.y);
+      free('aperta', 200);
       await wait(quick ? 220 : 330);
+      free('riposo', 120);
       const el = slot(ids[i]);
       const to = el && centre(el);
       hide(ids.slice(i + 1));
@@ -464,6 +550,7 @@ async function deal(ids) {
   } finally {
     hidden.remove();
     hands.classList.remove('drawing');
+    placeHands();
   }
 }
 const reach = (hands, x, y) => {
@@ -512,6 +599,8 @@ export async function demo(name, { pub, uid, rival, card: cardHtml, news: newsHt
     diceRival: () => dice(die, `Dado di ${pub.players[rival].name}`, false),
     mine: () => card(cardHtml, `${pub.players[uid].name} gioca`, true),
     rival: () => card(cardHtml, `${pub.players[rival].name} gioca`, false),
+    pay: () => pay(3),
+    point: () => pointAt(document.querySelector(`#seats .seat[data-uid="${CSS.escape(rival)}"]`)),
     news: () => news(newsHtml),
     turn: yourTurn,
     giro7: () => alarm(7, pub),
@@ -567,6 +656,8 @@ export function update(pub, uid, hand, draw) {
     const played = text.match(/^\S+ (.+) gioca (?:«(.+?)»|una (Bustarella))/u);
     const html = played && draw.card(played[2] || played[3]);
     if (html) card(html, `${played[1]} gioca`, played[1] === pub.players[uid]?.name, laid.shift());
+    const paid = text.match(/^\S+ (.+?) (?:compra un Setteh™.*? per|gioca in Borsa) (\d+) monet/u) || text.match(/^🤝 .+ a (.+) per (\d+) monet/u);
+    if (paid && Number(paid[2]) && paid[1] === pub.players[uid]?.name) pay(Number(paid[2]));
   }
   const big = Object.keys(ALARMS).find(g => before.giro < g && now.giro >= g);
   if (big && now.status === 'playing') alarm(big, pub);

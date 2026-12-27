@@ -60,7 +60,7 @@ function randomCommand(s, uid, r) {
     if (pd.kind === 'austerity') return ['choose', { option: pick(['pay', 'skip']) }];
     if (pd.kind === 'capro') return ['choose', { option: pick(['capro', 'sell']) }];
     if (pd.kind === 'insider') return ['choose', { option: pick(['play', 'bottom']) }];
-    if (pd.kind === 'manipulate') return ['choose', { pick: pick(pd.cards), target: pick(s.seats) }];
+    if (pd.kind === 'manipulate') return ['choose', { pick: pick(pd.cards) }];
   }
   if (s.turn.uid !== uid) {
     const card = me.hand.length && pick(me.hand);

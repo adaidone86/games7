@@ -278,6 +278,8 @@ function newTurn(s, uid) {
   s.turn = { uid, actionsLeft: ACTIONS + (extra ? 1 : 0), extra, traded: false, futureDone: false, startedAt: CTX.now() };
 }
 
+const playableLaw = (s, id) => key(s, id) !== 'massetteria';
+
 // Attiva una Carta Mercato. `flipper` è chi l'ha fatta girare (uid o 'super').
 function activateMarket(s, id, flipper, owner) {
   const k = key(s, id);
@@ -700,11 +702,19 @@ const TASKS = {
     s.pending = { type: 'choice', kind: 'insider', uid, card: id };
   },
 
+  // I Membri della MasSETTEria qui non si possono attivare: se escono solo quelli si scartano e si ripesca gratis.
   manipulate(s, { uid }) {
-    const cards = [];
-    for (let i = 0; i < 3; i++) { const id = drawMarket(s); if (id) cards.push(id); }
-    if (!cards.length) return log(s, 'Il mazzo Mercato è vuoto.');
-    s.priv[uid].reveal = { kind: 'manipulate', cards };
+    let cards, redrawn = false;
+    for (let tries = 0; ; tries++) {
+      cards = [];
+      for (let i = 0; i < 3; i++) { const id = drawMarket(s); if (id) cards.push(id); }
+      if (cards.some(id => playableLaw(s, id))) break;
+      s.market.discard.push(...cards);
+      if (!cards.length || tries === 20) return log(s, 'Nel mazzo Mercato non ci sono leggi da attivare.');
+      redrawn = true;
+      log(s, `🔺 Il S.U.P.e.R. Mercato pesca solo Membri della MasSETTEria: li scarta e ripesca senza spendere un'azione.`);
+    }
+    s.priv[uid].reveal = { kind: 'manipulate', cards, redrawn };
     s.pending = { type: 'choice', kind: 'manipulate', uid, cards };
   },
 };
@@ -1198,13 +1208,12 @@ const COMMANDS = {
       }
     } else if (c.kind === 'manipulate') {
       check(c.cards.includes(params.pick), 'Scegli una delle carte pescate.');
-      const k = key(s, params.pick);
-      if (k === 'massetteria') check(alive(s, params.target), 'Scegli il Capitalista che diventa Membro della MasSETTEria.');
+      check(playableLaw(s, params.pick), 'Con la Manipolazione non si può attivare un Membro della MasSETTEria.');
       s.pending = null;
       s.priv[uid].reveal = null;
       for (const id of c.cards) if (id !== params.pick) s.market.deck.unshift(id);
       log(s, `🎛️ Il S.U.P.e.R. Mercato manipola il mercato.`);
-      activateMarket(s, params.pick, 'super', params.target);
+      activateMarket(s, params.pick, 'super');
     }
   },
 
@@ -1248,8 +1257,7 @@ const COMMANDS = {
       else if (c.kind === 'capro') COMMANDS.choose(s, c.uid, { option: 'capro' });
       else if (c.kind === 'insider') COMMANDS.choose(s, c.uid, { option: 'bottom' });
       else if (c.kind === 'manipulate') {
-        const pick = c.cards.find(id => key(s, id) !== 'massetteria') || c.cards[0];
-        COMMANDS.choose(s, c.uid, { pick, target: aliveCaps(s)[0] });
+        COMMANDS.choose(s, c.uid, { pick: c.cards.find(id => playableLaw(s, id)) });
       }
     }
     if (!s.pending && !s.queue.length && s.turn.actionsLeft > 0) {

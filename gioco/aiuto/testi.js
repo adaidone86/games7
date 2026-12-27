@@ -128,7 +128,7 @@ export const TOPICS = [
   ['[data-act=draw]', 'Pesca', () => 'Prendi una carta dal mazzo Azione, fino ad averne 3. Se aspetti troppo arrivano da sole.'],
   ['[data-form=inspect]', 'Anti-Corruzione', () => 'Guardi la mano di un Capitalista: per ogni Bustarella paga 3 monete, se è pulito ne riceve 1. Costa 1 azione.'],
   ['[data-act=inspect]', 'Ispeziona la mano', (c, el) => `Vedi le sue carte.${off(el, 'prima tocca un Capitalista.')}`],
-  ['[data-act=manipulate]', 'Manipolazione del Mercato', () => 'Peschi 3 leggi e ne attivi una. Costa 1 azione.'],
+  ['[data-act=manipulate]', 'Manipolazione del Mercato', () => 'Peschi 3 leggi e ne attivi una. Costa 1 azione. Membro della MasSETTEria non si può attivare.'],
   ['[data-act=skipAfk]', 'Salta il giocatore', () => 'È fermo da troppo: il suo turno passa al prossimo.'],
   ['#turnInfo', 'Le azioni', c => (c.pub.turn.uid === c.uid ? `Ogni assegno intero è un'azione: te ne restano ${c.pub.turn.actionsLeft}.` : 'Gli assegni mostrano le azioni che restano a chi sta giocando.')],
   // ciò che hai
@@ -154,7 +154,7 @@ export const TOPICS = [
   ['#quitBtn', 'Esci', () => 'Lascia la partita. Prima ti chiede conferma.'],
   ['[data-act=swapHands]', 'Cambia mano', () => 'Sposta le carte nell\'altra mano.'],
   ['[data-act=swapDeck]', 'Cambia carte', () => 'Passa dalle carte del gioco a quelle originali, e viceversa.'],
-  ['[data-act=swapSounds]', 'Suoni', () => 'Li spegne o li riaccende. Il volume si sceglie nelle Opzioni, dalla home.'],
+  ['.audio-toggle', 'Audio', () => 'Regola gli effetti sonori e la musica, oppure spegne tutto.'],
   ['#game [data-act=rules]', 'Regolamento', () => 'Tutte le regole, su carte da girare.'],
   ['.chronicle', 'Cronaca', () => 'Racconta cosa succede. Tocca il nome di una carta per rivederla.'],
 ];

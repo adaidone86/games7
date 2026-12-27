@@ -122,11 +122,6 @@ input, select { background: #fff; border: 2px solid var(--ink); border-radius: 4
 .loot-item[aria-pressed="true"] { color: var(--ink); }
 .loot-item[aria-pressed="true"] :is(svg, .tiles) { filter: drop-shadow(0 0 5px #6fa04e); }
 
-/* mani */
-.mano.dietro { background-image: url(../giocatore/mano-dietro.svg); }
-.mano.davanti { background-image: url(../giocatore/mano-davanti.svg); }
-.play .mano.dietro::after { background: var(--ink); border-color: var(--ink); }
-
 /* Mercato */
 .bank svg { filter: none; }
 .quote-now { font: 900 58px/1 var(--display); fill: var(--ink); }
@@ -224,7 +219,6 @@ html .card-view.rules.rules { --ch: min(76dvh, 620px, 126vw); grid-template: 1fr
 .rule-text .dot::before { content: '7'; position: absolute; left: 2px; font: 400 1.1em/1.3 var(--display); color: #5f8646; }
 .rule-page { padding: 4px 0 8px; text-align: center; font-size: .8125rem; }
 .rule-nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
-.rule-nav select { appearance: auto; font-size: .9375rem; }
 .rule-nav [data-turn] { width: 56px; padding-inline: 0; }
 @media (max-height: 559px) {
   .card-view { --ch: min(88dvh, 118vw); grid-template: none; }
@@ -238,7 +232,6 @@ html .card-view.rules.rules { --ch: min(76dvh, 620px, 126vw); grid-template: 1fr
   .rule-text > * { padding-bottom: 7px; }
   .rule-page { padding: 2px 0 4px; }
   .rule-nav { display: contents; }
-  .card-view .rule-nav select { right: auto; left: max(10px, env(safe-area-inset-left)); width: calc(50vw - min(67.5dvh, 40.5vw) - 20px); padding-inline: 4px; font-size: .75rem; }
   .card-view .rule-nav [data-turn] { top: 50%; translate: 0 -50%; }
   .card-view .rule-nav [data-turn="-1"] { right: auto; left: max(16px, env(safe-area-inset-left)); }
   .card-view .btn { position: absolute; right: max(16px, env(safe-area-inset-right)); top: 16px; }

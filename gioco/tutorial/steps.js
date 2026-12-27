@@ -72,7 +72,7 @@ const SEVEN = [
     done: t => t.s.turn.actionsLeft < 2 && !t.s.priv[t.uid].reveal,
     after: 'Per ogni <b>Bustarella</b> trovata il Capitalista paga 3 monete di multa. Se invece è pulito, riceve 1 moneta di premio.' },
   { title: 'Fai tu il Mercato: Manipolazione', asSuper: true, at: ['#pendingPanel', '.turn-row'], allow: ['manipulate', 'choose'],
-    text: 'Premi <b>Manipolazione del Mercato</b>: peschi 3 leggi, ne scegli una e la attivi. Le altre tornano in fondo al mazzo.',
+    text: 'Premi <b>Manipolazione del Mercato</b>: peschi 3 leggi, ne scegli una e la attivi. Le altre tornano in fondo al mazzo. Membro della MasSETTEria non si può attivare: se escono solo quelle, si scartano e ripeschi gratis.',
     now: t => t.s.pending && 'Tocca la legge che preferisci, poi <b>Attiva la carta scelta</b> in fondo al riquadro.',
     prep: (s, t) => { s.turn.actionsLeft = 2; for (const k of ['etico', 'scandalo', 'sopravvalutato']) s.market.deck.push(t.take(s, k)); },
     done: t => idle(t) && t.s.turn.actionsLeft < 2,

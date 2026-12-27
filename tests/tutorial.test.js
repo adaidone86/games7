@@ -23,7 +23,7 @@ const MOVES = {
   'Scarta una carta': t => t.send('discard', { card: card(t, 'rebranding') }),
   'Chiudi il turno e pesca': async t => { await t.send('pass'); while (t.s.pending) await t.send('draw'); },
   'Fai tu il Mercato: Anti-Corruzione': async t => { await t.send('inspect', { target: 'T2' }); assert.ok(t.priv.reveal.cards.some(c => c.key === 'bustarella')); await t.send('dismissReveal'); },
-  'Fai tu il Mercato: Manipolazione': async t => { await t.send('manipulate'); await t.send('choose', { pick: t.s.pending.cards[0] }); },
+  'Fai tu il Mercato: Manipolazione': async t => { await t.send('manipulate'); await t.send('choose', { pick: t.s.pending.cards.find(id => t.s.cards[id] !== 'massetteria') }); },
 };
 
 for (const seven of [false, true]) {

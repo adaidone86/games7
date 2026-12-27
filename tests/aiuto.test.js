@@ -77,3 +77,10 @@ test('ha scoperto tutto solo chi ha visto ogni frase di tutti i personaggi', asy
   assert.equal(allFound(found), true);
   for (const key of Object.keys(found)) assert.equal(allFound({ ...found, [key]: found[key] - 1 }), false, key);
 });
+
+test('tutti i brani sono nella cartella music', async () => {
+  const { existsSync } = await import('node:fs');
+  const { SONGS } = await import('../gioco/suoni/musica.js');
+  assert.ok(SONGS.swing, 'il brano del menu');
+  for (const { file } of Object.values(SONGS)) assert.ok(existsSync(new URL(`../music/${encodeURIComponent(file)}`, import.meta.url)), file);
+});

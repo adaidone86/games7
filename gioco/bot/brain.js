@@ -309,9 +309,8 @@ export class Brain {
       return { type: 'choose', params: { option: sale.enough && sell > this.after(4, me.plus) ? 'sell' : 'capro' } };
     }
     if (kind === 'insider') return { type: 'choose', params: { option: this.mood(cards[0]?.key) > this.mood(this.law) + .8 ? 'play' : 'bottom' } };
-    const nasty = { scandalo: 5, esproprio: 6, scoppia: 5, alternativo: 4, usucapione: 4, liquidazione: 3, austerity: 3, crisi: 2, statale: 1, massetteria: 0, affidabile: -3, liberalizzazione: -2 };
-    const pick = [...cards].sort((a, b) => (nasty[b.key] ?? 1) - (nasty[a.key] ?? 1))[0];
-    const target = [...this.rivals].sort((a, b) => this.pub.players[a].setteh - this.pub.players[b].setteh)[0];
-    return { type: 'choose', params: { pick: pick.id, target } };
+    const nasty = { scandalo: 5, esproprio: 6, scoppia: 5, alternativo: 4, usucapione: 4, liquidazione: 3, austerity: 3, crisi: 2, statale: 1, affidabile: -3, liberalizzazione: -2 };
+    const pick = cards.filter(c => c.key !== 'massetteria').sort((a, b) => (nasty[b.key] ?? 1) - (nasty[a.key] ?? 1))[0];
+    return { type: 'choose', params: { pick: pick.id } };
   }
 }

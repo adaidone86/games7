@@ -1,10 +1,26 @@
 // I suoni del gioco, creati al momento dal browser: nessun file audio da scaricare.
 // Ognuno sceglie il volume sul proprio dispositivo. Per cambiare un suono basta ritoccare la sua riga in SOUNDS.
 
-const LEVELS = { spenti: 0, bassi: .35, alti: .9 };
-const KEY = 'setteh.sounds';
-let level = 'bassi';
-try { const old = localStorage.getItem(KEY); if (Object.hasOwn(LEVELS, old)) level = old; } catch { /* senza memoria vale il volume di partenza */ }
+import { makeVolume, paintVolume } from './volume.js';
+
+const volume = makeVolume({ key: 'setteh.sounds', start: 60, max: 1, old: { spenti: 0, bassi: 60, alti: 95 } });
+
+// Il pulsante audio zittisce tutto senza cambiare i volumi scelti; chi mostra o usa il volume si registra qui.
+const MUTE = 'setteh.mute';
+let muted = false;
+try { muted = localStorage.getItem(MUTE) === '1'; } catch { /* senza memoria l'audio parte acceso */ }
+const listeners = [];
+export const isMuted = () => muted;
+export const soundsOff = () => volume.off;
+export const onVolume = fn => listeners.push(fn);
+export const volumeChanged = () => listeners.forEach(fn => fn());
+export function setMuted(value) {
+  muted = value;
+  try { localStorage.setItem(MUTE, value ? '1' : '0'); } catch { /* vale per questa visita */ }
+  wake();
+  if (out) out.gain.value = muted ? 0 : volume.gain;
+  volumeChanged();
+}
 
 let ctx = null;
 let out = null;
@@ -110,48 +126,41 @@ export const SOUNDS = {
 
 // I browser permettono i suoni solo dopo il primo tocco sulla pagina.
 function wake() {
-  if (level === 'spenti') return;
+  if (muted || volume.off) return;
   if (!ctx) {
     const Context = window.AudioContext || window.webkitAudioContext;
     if (!Context) return;
     ctx = new Context();
     hiss = noiseOf(ctx);
     out = ctx.createGain();
-    out.gain.value = LEVELS[level];
+    out.gain.value = volume.gain;
     out.connect(ctx.createDynamicsCompressor()).connect(ctx.destination); // tanti suoni insieme non gracchiano
   }
   if (ctx.state !== 'running') ctx.resume().catch(() => {});
 }
 
 export function play(name, options) {
-  if (level === 'spenti' || ctx?.state !== 'running') return;
+  if (muted || volume.off || ctx?.state !== 'running') return;
   try { SOUNDS[name](brush(ctx, out, hiss, ctx.currentTime + .01), options); } catch { /* un suono mancato non ferma il gioco */ }
 }
 
-export function setSounds(id) {
-  if (!Object.hasOwn(LEVELS, id)) return;
-  level = id;
-  try { localStorage.setItem(KEY, id); } catch { /* vale per questa visita */ }
-  wake();
-  if (out) out.gain.value = LEVELS[id];
-  play('coinsUp'); // si sente subito il volume scelto
+export function turnSounds(on) {
+  volume.turn(on);
+  changed();
+}
+
+function changed() {
+  setMuted(false); // regolare il volume riaccende l'audio
   paintSounds();
 }
-// Il comando rapido in partita: spegne, e riaccende al volume basso.
-export const swapSounds = () => setSounds(level === 'spenti' ? 'bassi' : 'spenti');
 
 export function paintSounds() {
-  const names = { spenti: 'Spenti', bassi: 'Bassi', alti: 'Alti' };
-  document.querySelectorAll('.sound-pick').forEach(el => {
-    el.innerHTML = `<span>Suoni</span>${Object.entries(names).map(([id, name]) =>
-      `<button type="button" class="holds" data-act="sounds" data-sounds="${id}" aria-pressed="${id === level}">${name}</button>`).join('')}`;
-  });
-  document.querySelectorAll('[data-act=swapSounds]').forEach(el => { el.textContent = level === 'spenti' ? 'Accendi i suoni' : 'Spegni i suoni'; });
+  paintVolume('.sound-pick', volume, { title: 'Effetti sonori', offName: 'Spenti', onChange: changed, onRelease: () => play('coinsUp') }); // si sente il volume scelto
 }
 
 export function startSounds() {
   for (const type of ['pointerdown', 'pointerup', 'keydown']) addEventListener(type, wake, { capture: true, passive: true });
-  document.addEventListener('click', e => { if (e.target.closest('button:not(:disabled):not([data-act=sounds]):not([data-act=swapSounds])')) play('tap'); }, true);
+  document.addEventListener('click', e => { if (e.target.closest('button:not(:disabled):not(.volume-off):not([data-act=audio])')) play('tap'); }, true);
   paintSounds();
 }
 

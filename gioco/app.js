@@ -10,6 +10,7 @@ import { demoCheques, resetCheques, updateCheques } from './tavolo/cheques.js';
 import { save, VERSION } from './admin/stats.js';
 import { note, report, startUsage } from './admin/usage.js';
 import { errorsHTML, feedbackHTML, statsHTML } from './admin/statsview.js';
+import { openPaper, startPaper } from './giocatore/giornale.js';
 import { holds, setHolds, paintHolds } from './giocatore/holds.js';
 import { art, deck, setDeck, swapDeck, paintDeck } from './carte/deck.js';
 import { followPrice, marketHTML } from './tavolo/tycoon.js';
@@ -22,7 +23,9 @@ import * as moods from './personaggi/moods.js';
 import { FIGURES, figureOf, nameOf } from './personaggi/roster.js';
 import { characterOf } from './bot/characters.js';
 import { myFigure, setFigure, pickerHTML, unlockReserved } from './personaggi/picker.js';
-import { paintSounds, play, setSounds, startSounds, swapSounds } from './suoni/suoni.js';
+import { endListen, musicFor, paintMusic, startMusic, toggleListen } from './suoni/musica.js';
+import { startAudio, openAudio, toggleSilence } from './suoni/audio.js';
+import { paintSounds, play, startSounds } from './suoni/suoni.js';
 import { helping, refreshHelp, startHelp, toggleHelp } from './aiuto/aiuto.js';
 import { Tutorial, coachHTML, placeCoach } from './tutorial/tutorial.js';
 import { ANIMATIONS, TestBench, benchHTML, paintBench } from './admin/testbench.js';
@@ -196,6 +199,7 @@ function patch(el, sig, build) {
 function show(screen) {
   for (const s of ['login', 'waiting', 'home', 'gallery', 'admin', 'lobby', 'game']) $(s).hidden = s !== screen;
   atTable(screen === 'game');
+  musicFor(screen === 'game' ? 'game' : 'menu');
 }
 
 function render(force) {
@@ -766,10 +770,11 @@ function renderPending() {
       <button class="btn" data-act="choose" data-option="bottom">In fondo al mazzo (+1 moneta)</button></div></div>`;
     if (pd.kind === 'manipulate') {
       const pick = cards.find(c => c.id === ui.manipPick);
-      if (pick?.key === 'massetteria') return `<div class="box urgent"><div class="title">Membro della MasSETTEria</div>${aimSlot('Chi lo diventa')}
-        <div class="row"><button class="btn primary" data-act="manipConfirm" data-needs="target" disabled>Attiva la carta scelta</button><button class="btn" data-act="manipBack">Cambia carta</button></div></div>`;
-      return `<div class="box urgent"><div class="title">Manipolazione del Mercato — scegli la carta da attivare</div>
-        <div class="card-row">${cards.map(c => cardHTML('market', c.key, { cls: `clickable ${c.id === ui.manipPick ? 'selected' : ''}`, id: c.id })).join('')}</div>
+      const lodge = c => c.key === 'massetteria'; // si vede ma non si può attivare
+      const note = priv.reveal.redrawn ? 'Erano usciti solo Membri della MasSETTEria: li hai scartati e hai ripescato, senza spendere un\'altra azione.'
+        : cards.some(lodge) ? 'Membro della MasSETTEria non si può attivare: torna in fondo al mazzo.' : '';
+      return `<div class="box urgent"><div class="title">Manipolazione del Mercato — scegli la carta da attivare</div>${note ? `<div>${note}</div>` : ''}
+        <div class="card-row">${cards.map(c => cardHTML('market', c.key, { cls: lodge(c) ? 'banned' : `clickable ${c.id === ui.manipPick ? 'selected' : ''}`, id: c.id })).join('')}</div>
         <div class="row"><button class="btn primary" data-act="manipConfirm" ${pick ? '' : 'disabled'}>Attiva la carta scelta</button></div></div>`;
     }
   }
@@ -805,10 +810,7 @@ function aims() {
   if (!pub || pub.status !== 'playing' || !me()) return null;
   const others = aliveCaps().filter(u => u !== uid);
   const pd = pub.pending;
-  if (pd) {
-    const pick = pd.type === 'choice' && pd.kind === 'manipulate' && pd.uid === uid && priv?.reveal?.cards?.find(c => c.id === ui.manipPick);
-    return pick?.key === 'massetteria' ? { key: `manip${pick.id}`, uids: aliveCaps() } : null;
-  }
+  if (pd) return null;
   const card = priv?.hand?.find(c => c.id === ui.selected);
   if (card) {
     if (ACTION[card.key].target !== 'player' || !canPlayCard(ACTION[card.key])) return null;
@@ -1097,7 +1099,7 @@ function notesHTML(text) {
   return { date, html };
 }
 
-// Le novità su carte da girare: prima la versione in uso, poi le precedenti elencate in version/elenco.json.
+// Le novità sul giornale: prima la versione in uso, poi le precedenti elencate in version/elenco.json.
 const readRelease = async file => {
   const res = await fetch(`version/${file}`, { cache: 'no-cache' }).catch(() => null);
   return res?.ok ? res.text() : null;
@@ -1115,7 +1117,7 @@ async function openNotes(from) {
     return { name: `Versione ${v}`, note: date.replace('📅', '').trim(), blocks: toBlocks(html) };
   }));
   openingNotes = false;
-  showPages(chapters, from);
+  openPaper(chapters, from);
 }
 
 let modalOnClose = null;
@@ -1155,8 +1157,7 @@ const HANDLERS = {
   windowPass: () => act('windowPass'),
   react: el => act('play', { card: el.dataset.card, delta: Number(el.dataset.delta || 1) }),
   choose: el => act('choose', { option: el.dataset.option }),
-  manipConfirm: () => { const pick = ui.manipPick; ui.manipPick = null; return act('choose', { pick, target: ui.target ?? undefined }); },
-  manipBack: () => { ui.manipPick = null; },
+  manipConfirm: () => { const pick = ui.manipPick; ui.manipPick = null; return act('choose', { pick }); },
   playCard: () => {
     const card = ui.selected;
     ui.selected = null;
@@ -1204,10 +1205,13 @@ const HANDLERS = {
     openModal(`<h2>Opzioni</h2><div class="options">
       <div class="holds-pick" role="group" aria-label="Mano che tiene le carte"></div>
       <div class="holds-pick deck-pick" role="group" aria-label="Aspetto delle carte"></div>
-      <div class="holds-pick sound-pick" role="group" aria-label="Suoni"></div></div>`);
+      <div class="holds-pick sound-pick" role="group" aria-label="Suoni"></div>
+      <div class="holds-pick music-pick" role="group" aria-label="Musica"></div>
+      <div class="holds-pick song-pick" role="group" aria-label="Musica in partita"></div></div>`, endListen);
     paintHolds();
     paintDeck();
     paintSounds();
+    paintMusic();
   },
   tutorial: () => openTutorial(),
   tutorBegin: el => tutorStep(t => t.begin(!!el.dataset.seven)),
@@ -1226,8 +1230,9 @@ const HANDLERS = {
   holds: el => setHolds(el.dataset.holds),
   deck: el => setDeck(el.dataset.deck),
   swapDeck,
-  sounds: el => setSounds(el.dataset.sounds),
-  swapSounds,
+  audio: openAudio,
+  silence: toggleSilence,
+  listen: toggleListen,
   swapHands: () => { setHolds(holds() === 'destra' ? 'sinistra' : 'destra'); effects.placeHands(); },
   deckInfo: el => el.dataset.kind === 'action' && myDraw() ? act('draw') : toast(el.dataset.kind === 'action' ? 'Peschi da qui alla fine del tuo turno, fino ad avere 3 carte.' : 'Le leggi escono a inizio giro o con le carte che ne girano una.'),
   // La carta scelta si apre in 3D partendo dal ventaglio, e lì ritorna.
@@ -1273,6 +1278,7 @@ function aimAt(el) {
   if (!spot) return false;
   ui.target = spot.dataset.uid || spot.dataset.who;
   markAims();
+  effects.pointAt(spot);
   return true;
 }
 document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('.prow.aim') && aimAt(e.target)) e.preventDefault(); });
@@ -1376,6 +1382,9 @@ document.querySelectorAll('.boss').forEach(el => {
 paintHolds();
 paintDeck();
 startSounds();
+startAudio();
+startPaper($('version').textContent, el => HANDLERS.notes(el));
+startMusic();
 startHelp(() => (session && pub && priv ? { pub, priv, uid } : null));
 const linked = (new URLSearchParams(location.search).get('g') || '').toUpperCase();
 if (CODE.test(linked)) {

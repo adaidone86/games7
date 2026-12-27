@@ -64,41 +64,50 @@
 }
 
 /* le mani: una regge il ventaglio, l'altra prende la carta scelta e la gioca (di base destra e sinistra) */
-.hands { --gaps: calc(max(var(--n, 1), 1) - 1); --step: min(var(--w) * var(--max), (100cqi - var(--w) - var(--side) - var(--mid, 0px) - var(--edge) * 2) / max(var(--gaps), 1)); --fan: calc(var(--w) + var(--gaps) * var(--step)); container-type: inline-size; position: relative; padding: 0 0 84px; clip-path: inset(-200px -300px 0); scroll-margin: 76px 0 240px; }
+.hands { --gaps: calc(max(var(--n, 1), 1) - 1); --step: min(var(--w) * var(--max), (100cqi - var(--w) - var(--side) - var(--mid, 0px) - var(--edge) * 2) / max(var(--gaps), 1)); --fan: calc(var(--w) + var(--gaps) * var(--step)); container-type: inline-size; position: relative; padding: 0 0 84px; clip-path: inset(-100vmax -100vmax 0); scroll-margin: 76px 0 240px; }
 .hand { --turn: min(9deg, var(--arc) / max(var(--gaps), 1)); display: flex; justify-content: flex-end; min-height: var(--h); padding: 0 var(--edge); }
 .hand > p { align-self: center; }
 .hand .card { --off: calc(var(--i) - (var(--n) - 1) / 2); --lift: 0px; flex: none; width: var(--w); min-height: var(--h); z-index: 2; transform: translateY(calc(var(--off) * var(--off) * 5px - var(--lift))) rotate(calc(var(--off) * var(--turn))); transform-origin: 50% 100%; }
 .hand .card + .card { margin-left: calc(var(--step) - var(--w)); }
 .hand .card.selected { --lift: 30px; z-index: 6; }
-.mano { display: block; position: absolute; width: var(--m); height: calc(var(--m) * 1.1); background: top / 100% auto no-repeat; pointer-events: none; }
-.hands .regge { left: calc(100% - var(--edge) - var(--fan) / 2 - var(--m) / 2); top: calc(var(--top) + var(--h) - var(--m) * .2); z-index: 1; }
+.mano { display: block; position: absolute; width: var(--m); height: calc(var(--m) * 2.5); pointer-events: none; transform-origin: calc(var(--gx, .5) * var(--m)) calc(var(--gy, .2) * var(--m)); }
+.mano canvas { display: block; width: 100%; height: 100%; }
+/* la manica prosegue oltre il disegno: non se ne vede mai la fine */
+.mano.braccio::after { content: ''; position: absolute; top: calc(100% - 3px); left: 28.6%; width: 42.8%; height: 130vmax; background: var(--ink); }
+.hands .regge { --s: 1; left: calc(100% - var(--edge) - var(--fan) / 2 - var(--gx, .5) * var(--m)); top: calc(var(--h) * .84 - var(--gy, .2) * var(--m)); transform: rotate(calc(-38deg * var(--s))); z-index: 1; }
 .hands .regge.davanti { z-index: 4; }
-.hands .gioca { left: 0; top: 0; z-index: 5; transform-origin: 50% calc(var(--m) * .13); transform: translate(calc(var(--m) * -.3), calc(var(--top) + var(--h) - var(--m) * .02)) rotate(12deg) scaleX(-1); transition: transform .28s cubic-bezier(.2, .8, .3, 1), opacity .15s; }
+.hands .gioca { --s: 1; --x: calc(var(--m) * .2); --y: calc(var(--top) + var(--h) - var(--m) * .02); --r: 12deg; left: 0; top: 0; z-index: 5; transform: translate(calc(var(--x) - var(--gx, .5) * var(--m)), calc(var(--y) - var(--gy, .2) * var(--m))) rotate(calc(var(--r) * var(--s))); transition: transform .28s cubic-bezier(.2, .8, .3, 1), opacity .15s; }
 .hands .gioca.davanti { z-index: 7; }
-.hands .gioca { height: calc(var(--m) * 2.5); }
-.hands.holding .gioca { transform: translate(calc(var(--cx) - var(--m) / 2), calc(var(--cy) - 30px - var(--m) * .12)) rotate(24deg) scaleX(-1); }
+.hands.holding .gioca { --x: var(--cx); --y: calc(var(--cy) - 30px); --r: 24deg; }
+.hands.picking .gioca { --r: 50deg; } /* dall'angolo alto, di lato: lontana dalla mano che tiene il ventaglio */
 .hands.away .gioca { opacity: 0; }
 .play { --m: 290px; position: relative; }
 .play .card { position: relative; z-index: 1; }
-.play .mano { height: calc(var(--m) * 2.5); left: calc(22% - var(--m) / 2); top: calc(88% - var(--m) * .12); transform-origin: 50% calc(var(--m) * .13); transform: rotate(24deg) scaleX(-1); }
+.play .mano { left: calc(5% - var(--gx, .5) * var(--m)); top: calc(13% - var(--gy, .2) * var(--m)); transform: rotate(50deg); }
 .play .davanti { z-index: 2; }
 .play + .caption { position: relative; z-index: 3; }
-.play.rival .mano { left: calc(78% - var(--m) / 2); top: calc(12% - var(--m) * .12); transform: rotate(204deg) scaleX(-1); }
+.play.rival .mano { left: calc(56% - var(--gx, .5) * var(--m)); top: calc(3% - var(--gy, .2) * var(--m)); transform: rotate(172deg); }
 
 @media (min-width: 900px) {
   .hand .card:hover:not(.selected) { --lift: 14px; }
 }
 
 /* carte nella sinistra: tutto allo specchio */
-html[data-holds="sinistra"] .hands .regge { transform: scaleX(-1); left: calc(var(--edge) + var(--fan) / 2 - var(--m) / 2); }
+html[data-holds="sinistra"] .hands .regge { --s: -1; left: calc(var(--edge) + var(--fan) / 2 - var(--gx, .5) * var(--m)); }
 html[data-holds="sinistra"] .hand { justify-content: flex-start; }
-html[data-holds="sinistra"] .hands .gioca { transform: translate(calc(100cqi - var(--m) * .7), calc(var(--top) + var(--h) - var(--m) * .02)) rotate(-12deg); }
-html[data-holds="sinistra"] .hands.holding .gioca { transform: translate(calc(var(--cx) - var(--m) / 2), calc(var(--cy) - 30px - var(--m) * .12)) rotate(-24deg); }
-html[data-holds="sinistra"] .play:not(.rival) .mano { left: calc(78% - var(--m) / 2); transform: rotate(-24deg); }
+html[data-holds="sinistra"] .hands .gioca { --s: -1; --x: calc(100cqi - var(--m) * .2); }
+html[data-holds="sinistra"] .hands.holding .gioca { --x: var(--cx); }
+html[data-holds="sinistra"] .play:not(.rival) .mano { left: calc(95% - var(--gx, .5) * var(--m)); transform: rotate(-50deg); }
+
+/* a riposo aspetta tra le monete e il ventaglio */
+@media (min-width: 900px) and (min-height: 560px) {
+  .hands .gioca { --x: calc(3cqi + var(--h) * 1.62); --y: calc(var(--h) * .62); }
+  html[data-holds="sinistra"] .hands .gioca { --x: calc(97cqi - var(--h) * 1.62); }
+}
 
 /* la mano libera segue il mouse */
-.hands.following:not(.holding) .gioca { transform: translate(calc(var(--px) - var(--m) / 2), calc(var(--py) - var(--m) * .1)) rotate(18deg) scaleX(-1); transition-duration: .14s; }
-html[data-holds="sinistra"] .hands.following:not(.holding) .gioca { transform: translate(calc(var(--px) - var(--m) / 2), calc(var(--py) - var(--m) * .1)) rotate(-18deg); transition-duration: .14s; }
+.hands.following:not(.holding) .gioca { --x: var(--px); --y: var(--py); --r: 18deg; transition-duration: .14s; }
+html[data-holds="sinistra"] .hands.following:not(.holding) .gioca { --x: var(--px); }
 
 /* avversari dietro il tavolo: chi sta ai lati è più vicino, quindi più in basso e più grande */
 .seats { position: relative; display: flex; container-type: inline-size; padding: 6px 0 clamp(26px, 5vw, 44px); isolation: isolate; }
@@ -146,11 +155,26 @@ html[data-holds="sinistra"] .hands.following:not(.holding) .gioca { transform: t
 
 /* il dado tirato dalla mano: la presa è al centro del dado */
 .play.throw .big-die { position: relative; z-index: 1; }
-.play.throw .mano { left: calc(50% - var(--m) * .4); top: calc(50% - var(--m) * .22); transform-origin: 40% calc(var(--m) * .22); }
-html[data-holds="sinistra"] .play.throw:not(.rival) .mano { left: calc(50% - var(--m) * .4); }
-.play.throw.rival .mano { left: calc(50% - var(--m) * .4); top: calc(50% - var(--m) * .22); }
-/* la manica prosegue oltre il disegno: sugli schermi alti non se ne vede la fine */
-.play .mano.dietro::after { content: ""; position: absolute; top: calc(100% - 2px); left: 20.6%; width: 65.4%; height: 60vh; border: solid #1c1712; border-width: 0 3px; }
+.play.throw .mano, html[data-holds="sinistra"] .play.throw:not(.rival) .mano { left: calc(50% - var(--gx, .5) * var(--m)); top: calc(50% - var(--gy, .45) * var(--m)); transform: rotate(18deg); }
+html[data-holds="sinistra"] .play.throw:not(.rival) .mano.mano { transform: rotate(-18deg); }
+.play.throw.rival .mano { transform: rotate(198deg); }
+/* le monete posate per pagare e il dito che indica */
+.scene .pay { position: absolute; --m: 230px; }
+.pay svg { position: absolute; left: -29px; top: 0; width: 58px; }
+.carry { position: absolute; left: 0; }
+.carry svg { z-index: 1; }
+.pay .mano { left: calc(-24px - var(--gx, .5) * var(--m)); top: calc(-19px - var(--gy, .2) * var(--m)); transform: rotate(132deg); }
+html[data-holds="sinistra"] .pay .mano { left: calc(24px - var(--gx, .5) * var(--m)); transform: rotate(-132deg); }
+.pay .davanti { z-index: 2; }
+.point { --m: 230px; position: absolute; }
+.point .mano { left: calc(var(--gx, .5) * var(--m) * -1); top: calc(var(--gy, .2) * var(--m) * -1); transform: rotate(8deg); }
+html[data-holds="sinistra"] .point .mano { transform: rotate(-8deg); }
+@media (max-width: 899px), (max-height: 559px) {
+  .scene .pay, .point { --m: 150px; }
+  .pay svg { left: -20px; width: 40px; }
+  .pay .mano { left: calc(-16px - var(--gx, .5) * var(--m)); top: calc(-13px - var(--gy, .2) * var(--m)); }
+  html[data-holds="sinistra"] .pay .mano { left: calc(16px - var(--gx, .5) * var(--m)); }
+}
 
 /* ---------------------------------------------------------------- tavolo fisso
    La partita occupa lo schermo e non scorre. Una griglia sola: statistiche, campo, Mercato
@@ -275,8 +299,8 @@ body:has(#game:not([hidden])) .footer { padding: 3px 16px; font-size: .75rem; }
 #handWrap { position: relative; pointer-events: none; }
 #handWrap :is(button, .card) { pointer-events: auto; }
 /* la mano libera va al mazzo e porta la carta nel ventaglio */
-.hands.drawing.drawing .gioca { opacity: 1; transform: translate(calc(var(--px) - var(--m) / 2), calc(var(--py) - var(--m) * .1)) rotate(18deg) scaleX(-1); transition-duration: .3s; }
-html[data-holds="sinistra"] .hands.drawing.drawing .gioca { transform: translate(calc(var(--px) - var(--m) / 2), calc(var(--py) - var(--m) * .1)) rotate(-18deg); }
+.hands.drawing.drawing .gioca { opacity: 1; --x: var(--px); --y: var(--py); --r: 18deg; transition-duration: .3s; }
+html[data-holds="sinistra"] .hands.drawing.drawing .gioca { --x: var(--px); }
 .drawn { position: fixed; z-index: 3; pointer-events: none; }
 .drawn svg { display: block; width: 100%; overflow: visible; }
 
@@ -561,8 +585,7 @@ html[data-cards="originali"] .hand .card.card[data-key] { background-size: 100% 
 .riffle.market .dorso::before { background: repeating-linear-gradient(45deg, #8fb573 0 10px, #86ab6b 10px 12px); }
 .riffle .dorso span { position: relative; font: 400 calc(var(--cw) * .24)/1 var(--display); color: #8fb573; }
 .riffle.market .dorso span { color: var(--ink); }
-.riffle .mano { height: calc(var(--m) * 2.5); left: calc(50% - var(--m) / 2); top: calc(62% - var(--m) * .13); transform-origin: 50% calc(var(--m) * .13); }
-.riffle .mano.dietro::after { content: ''; position: absolute; top: calc(100% - 2px); left: 20.6%; width: 65.4%; height: 60vh; background: var(--ink); }
+.riffle .mano { left: calc(50% - var(--gx, .5) * var(--m)); top: calc(62% - var(--gy, .45) * var(--m)); }
 .riffle .davanti { z-index: 60; }
 .riffle + .caption { position: relative; z-index: 61; margin-top: calc(var(--gap, 10px) * 2); }
 .mixing-action [data-pile="action-deck"] svg, .mixing-market [data-pile="market-deck"] svg { visibility: hidden; }

@@ -602,3 +602,37 @@ test('Liberalizzazione: un\'azione in più anche a chi la gira nel suo turno, un
   while (c.pub.pending) { c.uid = c.pub.pending.eligible.find(u => !c.pub.pending.passed.includes(u)); await c.send('windowPass'); }
   assert.deepEqual([c.pub.turn.uid, c.pub.turn.actionsLeft], ['T1', 1]);
 });
+
+// Il S.U.P.e.R. Mercato manipola con `lodges` Membri della MasSETTEria in cima al mazzo.
+async function manipulate(lodges) {
+  const b = table();
+  b.change(s => {
+    s.superUid = 'T3'; s.players.T3.role = 'super'; s.turn = { uid: 'T3', actionsLeft: 2 };
+    const is = id => s.cards[id] === 'massetteria';
+    const top = s.market.deck.filter(is).slice(0, lodges);
+    s.market.deck = [...s.market.deck.filter(is).slice(lodges), ...s.market.deck.filter(id => !is(id)), ...top];
+  });
+  b.uid = 'T3';
+  await b.send('manipulate');
+  return b;
+}
+
+test('Manipolazione: tre Membri della MasSETTEria si scartano e si ripesca con la stessa azione', async () => {
+  const b = await manipulate(3);
+  assert.equal(b.s.turn.actionsLeft, 1);
+  assert.deepEqual(b.s.market.discard.map(id => b.s.cards[id]), Array(3).fill('massetteria'));
+  assert.equal(b.s.pending.cards.length, 3);
+  assert.ok(b.s.pending.cards.every(id => b.s.cards[id] !== 'massetteria'));
+  assert.equal(b.priv.reveal.redrawn, true);
+});
+
+test('Manipolazione: Membro della MasSETTEria non si può attivare, le altre sì', async () => {
+  const b = await manipulate(2);
+  const { cards } = b.s.pending;
+  assert.equal(cards.filter(id => b.s.cards[id] === 'massetteria').length, 2);
+  assert.throws(() => E.apply(structuredClone(b.s), 'T3', 'choose', { pick: cards.find(id => b.s.cards[id] === 'massetteria'), target: 'T1' }), /MasSETTEria/);
+  const law = cards.find(id => b.s.cards[id] !== 'massetteria');
+  await b.send('choose', { pick: law });
+  assert.equal(b.s.market.active, law);
+  assert.deepEqual([b.s.pending, P(b).T1.front.massetteria ?? null], [null, null]);
+});
