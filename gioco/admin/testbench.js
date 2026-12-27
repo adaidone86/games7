@@ -6,8 +6,11 @@ import { ACTION_CARDS, MARKET_CARDS, MARKET_BY_KEY } from '../motore/cards.js';
 import { KEEPERS, nameOf, ROSTER } from '../personaggi/roster.js';
 
 const { tools } = E;
-const PLAYERS = ['T1', 'T2', 'T3'];
-const BOSS = 'T4'; // il S.U.P.e.R. Mercato, quando si provano i suoi poteri
+const PLAYERS = ['T1', 'T2', 'T3', 'T5', 'T6', 'T7']; // i Capitalisti che si possono sedere
+const BOSS = 'T4'; // il S.U.P.e.R. Mercato, quando c'è
+const RIVALS = ['cambiale-f', 'bonus-m', 'startup-m', 'dividendo-f', 'plusvalenza-f'];
+const SETTEH = [3, 4, 2, 3, 3, 3]; // il Rivale 1 ne ha di più, il Rivale 2 di meno: serve alle carte che li scelgono così
+export const MIN_CAPS = 2, MAX_CAPS = PLAYERS.length;
 const UNDO_MAX = 50;
 const NO_TIMEOUT = 24 * 3600_000; // in prova nessuno ha fretta
 
@@ -53,13 +56,15 @@ export class TestBench {
     this.hostUid = PLAYERS[0];
     this.hostOnline = true;
     this.uid = PLAYERS[0];
+    this.count = 3; // Capitalisti al tavolo
     this.die = 0; // 0 = a caso, altrimenti il risultato di ogni dado
     this.hint = '';
     this.ctx = { now, rand: n => (n === tools.DIE && this.die ? this.die - 1 : Math.floor(Math.random() * n)) };
     this.reset();
   }
 
-  get players() { return this.boss ? [...PLAYERS, BOSS] : PLAYERS; }
+  get caps() { return PLAYERS.slice(0, this.count); }
+  get players() { return this.boss ? [...this.caps, BOSS] : this.caps; }
   get pub() { return E.withCtx(this.ctx, () => E.projectPublic(this.s)); }
   get priv() { return E.withCtx(this.ctx, () => E.projectPrivate(this.s, this.uid)); }
 
@@ -73,25 +78,24 @@ export class TestBench {
     this.s = s;
   }
 
-  // Tavolo di partenza: tre Capitalisti senza carte in mano, nessuna legge, tocca al primo.
+  // Tavolo di partenza: i Capitalisti scelti, senza carte in mano, nessuna legge, tocca al primo.
   build() {
     return E.withCtx(this.ctx, () => {
       const s = E.createGame(PLAYERS[0], this.playerName, 'PROVA', this.figure);
-      E.apply(s, 'T2', 'join', { name: 'Rivale 1', figure: 'cambiale-f' });
-      E.apply(s, 'T3', 'join', { name: 'Rivale 2', figure: 'bonus-m' });
+      this.caps.slice(1).forEach((u, i) => E.apply(s, u, 'join', { name: `Rivale ${i + 1}`, figure: RIVALS[i] }));
       if (this.boss) E.apply(s, BOSS, 'join', { name: 'S.U.P.e.R. Mercato', figure: 'rendita-f' });
-      E.apply(s, PLAYERS[0], 'start');
-      if (this.boss) { // in partita serve essere in 7: qui bastano tre Capitalisti
+      E.apply(s, PLAYERS[0], 'start', { superUid: BOSS });
+      if (this.boss) { // in partita serve essere in 7: qui si può provare anche in meno
         const p = s.players[BOSS];
         s.actionDeck.unshift(...p.hand);
         Object.assign(p, { role: 'super', coins: 0, setteh: 0, hand: [] });
-        Object.assign(s, { superUid: BOSS, powers: true, order: [BOSS, ...PLAYERS] });
+        Object.assign(s, { superUid: BOSS, powers: true, order: [BOSS, ...this.caps] });
       }
-      [3, 4, 2].forEach((setteh, i) => {
-        const p = s.players[PLAYERS[i]];
+      this.caps.forEach((u, i) => {
+        const p = s.players[u];
         s.actionDeck.unshift(...p.hand, ...s.actionDiscard.splice(0));
-        Object.assign(p, { coins: 14, setteh, plus: 0, hand: [], front: tools.emptyFront(), frontCards: {}, bankrupt: false, oot: false });
-        s.priv[PLAYERS[i]] = { log: [], reveal: null };
+        Object.assign(p, { coins: 14, setteh: SETTEH[i], plus: 0, hand: [], front: tools.emptyFront(), frontCards: {}, bankrupt: false, oot: false });
+        s.priv[u] = { log: [], reveal: null };
       });
       if (s.market.active) s.market.deck.unshift(s.market.active);
       Object.assign(s.market, { active: null, basePrice: 3, specBonus: 0, tesoro: 0 });
@@ -124,6 +128,18 @@ export class TestBench {
     this.uid = BOSS;
     this.change(s => this.turnTo(s, BOSS), { undo: false });
     this.hint = 'Sei il S.U.P.e.R. Mercato: prova un potere. Il risultato del dado si sceglie in “Modifica il tavolo”, le azioni tornano con Dammi il turno.';
+  }
+
+  // Il S.U.P.e.R. Mercato si alza e torna il Mercato automatico.
+  noBoss() { this.boss = false; this.reset(); }
+
+  // Cambiare quanti si è rifà il tavolo; si resta nel ruolo che si stava provando.
+  setCount(n) {
+    const count = Math.min(MAX_CAPS, Math.max(MIN_CAPS, Math.floor(Number(n)) || 3));
+    if (count === this.count) return;
+    const wasBoss = this.uid === BOSS;
+    this.count = count;
+    if (wasBoss) this.asBoss(); else this.reset();
   }
 
   undo() {
@@ -168,7 +184,6 @@ export class TestBench {
   prepare(k) {
     const [me, rival] = PLAYERS;
     let card = null;
-    this.boss = false;
     this.reset();
     this.change(s => {
       const p = s.players[me];
@@ -212,6 +227,7 @@ export class TestBench {
   }
 
   edit(field, value) {
+    if (field === 'count') return this.setCount(value);
     if (field === 'keeper') {
       this.keeper = value; // resta anche provando un'altra carta o ricominciando
       return this.change(s => { s.market.keeper = value; }, { undo: false });
@@ -259,7 +275,7 @@ const number = (field, label, min, max) =>
 const button = (cmd, text, cls = '') => `<button class="btn small ${cls}" data-act="bench" data-cmd="${cmd}">${text}</button>`;
 
 export const ANIMATIONS = {
-  dice: 'Dado', diceRival: 'Dado di un rivale', mine: 'Carta giocata da te', pay: 'Paghi 3 monete', point: 'Indichi un rivale', rival: 'Carta di un rivale', news: 'Nuova legge', turn: 'Tocca a te', giro7: 'Annuncio turno 7', giro14: 'Annuncio turno 14', outcomeGood: 'Esito: hai vinto', outcomeBad: 'Esito: hai perso', outcomeRival: 'Esito di un rivale', cheque: 'Azione usata', chequesLost: 'Azioni perse',
+  dice: 'Dado', diceRival: 'Dado di un rivale', mine: 'Carta giocata da te', spendGain: 'Paghi e poi incassi', pay: 'Paghi 3 monete', point: 'Indichi un rivale', rival: 'Carta di un rivale', news: 'Nuova legge', turn: 'Tocca a te', giro7: 'Annuncio turno 7', giro14: 'Annuncio turno 14', outcomeGood: 'Esito: hai vinto', outcomeBad: 'Esito: hai perso', outcomeRival: 'Esito di un rivale', cheque: 'Azione usata', chequesLost: 'Azioni perse',
   deal: 'Carte pescate', drawn: 'Un rivale pesca', discard: 'Carta scartata', shuffle: 'Mazzo Azione rimescolato', shuffleMarket: 'Mazzo Mercato rimescolato', coinsUp: 'Monete +3', coinsDown: 'Monete −2', settehUp: 'Un 7 in più', settehDown: 'Un 7 in meno',
   price: 'Prezzo che cambia', bankrupt: 'Bancarotta', win: 'Vittoria',
   marketUp: 'Mercato felice', marketDown: 'Mercato triste', marketWorried: 'Mercato che trema', marketTurn: 'Turno del Mercato', marketBankrupt: 'Bancarotta di un capitalista', marketLaugh: 'Usucapione per abbandono', 
@@ -280,7 +296,9 @@ export function benchHTML() {
       ${button('prepare', 'Prova questa carta', 'primary')}${button('add', 'Aggiungi al tavolo')}
     </div>
     <div class="bench-row"><span>Giochi come</span><div class="row" data-slot="players"></div></div>
-    <div class="bench-row">${button('boss', 'Prova i poteri del S.U.P.e.R. Mercato')}</div>
+    <div class="bench-row"><label class="field"><span>Capitalisti al tavolo</span><select data-bench="count">${Array.from({ length: MAX_CAPS - MIN_CAPS + 1 }, (_, i) => `<option>${i + MIN_CAPS}</option>`).join('')}</select></label>
+      ${button('boss', 'Fai il S.U.P.e.R. Mercato')}</div>
+    <p class="muted">Cambiare quanti siete, o chi fa il Mercato, rimette il tavolo da capo.</p>
     <div class="bench-row"><label class="field grow"><span>Chi fa il Mercato</span><select data-bench="keeper">${KEEPERS.map(k => `<option value="${k}">${k === KEEPERS[0] ? 'La moneta' : nameOf(k)}</option>`).join('')}</select></label></div>
     <p class="muted">Tocca il Mercato, o il Tesoriere, per sentire le sue frasi.</p>
     </details>
@@ -315,7 +333,10 @@ export function paintBench(el, bench, esc) {
   const slot = el.querySelector('[data-slot="players"]');
   if (slot.dataset.html !== players) { slot.dataset.html = players; slot.innerHTML = players; }
   const p = s.players[uid];
-  const values = { coins: p.coins, setteh: p.setteh, plus: p.plus, price: s.market.basePrice, giro: s.giro, tesoro: s.market.tesoro, die: bench.die, keeper: s.market.keeper };
+  const values = { coins: p.coins, setteh: p.setteh, plus: p.plus, price: s.market.basePrice, giro: s.giro, tesoro: s.market.tesoro, die: bench.die, keeper: s.market.keeper, count: bench.count };
+  const boss = el.querySelector('[data-cmd="boss"], [data-cmd="noBoss"]');
+  boss.dataset.cmd = bench.boss ? 'noBoss' : 'boss';
+  boss.textContent = bench.boss ? 'Togli il S.U.P.e.R. Mercato' : 'Fai il S.U.P.e.R. Mercato';
   for (const [field, value] of Object.entries(values)) {
     const input = el.querySelector(`[data-bench="${field}"]`);
     if (input !== document.activeElement) input.value = value;

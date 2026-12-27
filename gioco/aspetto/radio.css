@@ -1,0 +1,61 @@
+/* La radiolina anni '80, unico comando dell'audio (gioco/suoni/radio.js): in partita nella barra, altrove nell'angolo. */
+.radio-toggle.btn { display: inline-grid; place-items: center; width: 48px; padding: 0; flex: none; }
+.radio-toggle:not(.on) svg > :not(.cross) { opacity: .5; }
+.radio-toggle .cross { stroke: #b23a2a; }
+.radio-toggle:not(.off) .cross { display: none; }
+.radio-toggle.corner { position: fixed; z-index: 20; top: max(10px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); width: 62px; min-height: 50px; background: #8fb573; box-shadow: 3px 4px 0 var(--ink); }
+.radio-toggle.corner svg { width: 38px; height: 30px; }
+body:has(#game:not([hidden])) .radio-toggle.corner { display: none; }
+@media (max-width: 480px) { .radio-toggle.corner { width: 50px; min-height: 42px; right: 8px; } .radio-toggle.corner svg { width: 30px; height: 24px; } .front .troupe { box-sizing: border-box; padding-right: 58px; } }
+.radio .silence { justify-self: center; min-height: 0; padding: 2px 8px; font: 700 .8125rem var(--sans); color: var(--ink); }
+.radio { position: fixed; z-index: 60; width: min(430px, 100vw - 16px); padding-top: 34px; color: var(--ink); transform-origin: 80% 0; animation: radio-esce .32s cubic-bezier(.2, 1.4, .5, 1); }
+@keyframes radio-esce { from { transform: translateY(-24px) scale(.6) rotate(4deg); opacity: 0; } }
+.radio .grip { position: absolute; top: 12px; left: 22%; right: 22%; height: 34px; background: none; border: 7px solid var(--ink); border-bottom: 0; border-radius: 13px 11px 0 0; }
+.radio .aerial { position: absolute; top: 34px; left: 40px; width: 150px; height: 4px; background: var(--ink); border-radius: 3px; transform-origin: 0 50%; transform: rotate(-13deg); }
+.radio .aerial::after { content: ''; position: absolute; right: -6px; top: -4px; width: 11px; height: 11px; border: 3px solid var(--ink); border-radius: 50%; background: var(--sun); }
+.radio-body { position: relative; display: grid; grid-template-columns: 92px minmax(0, 1fr) 92px; align-items: center; gap: 12px; padding: 14px; background: #8fb573; border: 4px solid var(--ink); border-radius: 17px 13px 18px 14px; box-shadow: 6px 7px 0 var(--ink); }
+.radio .cone { display: block; width: 100%; stroke: var(--ink); stroke-width: 3; fill: #17130f; }
+.radio .cone .ring { fill: none; stroke: #fffdf6; stroke-width: 2; }
+.radio .cone path { fill: none; stroke: #fffdf6; stroke-width: 1; opacity: .55; }
+.radio .cone .dome { fill: #fffdf6; stroke-width: 2.5; }
+.radio .cone .screws { fill: #fffdf6; stroke-width: 1.5; }
+.radio .beat { transform-origin: 40px 40px; }
+.radio.on .beat { animation: cassa .46s ease-in-out infinite alternate; }
+@keyframes cassa { from { transform: scale(.94); } to { transform: scale(1.09); } }
+.radio-mid { display: grid; gap: 8px; min-width: 0; }
+.radio-show { padding: 3px 8px 5px; background: #17130f; color: #cfe6b4; border-radius: 6px 8px 5px 7px; overflow: hidden; }
+.radio-show small { display: block; font: 700 .6875rem/1.3 var(--sans); letter-spacing: .1em; opacity: .75; }
+.radio-show b { display: block; overflow: hidden; white-space: nowrap; font: 700 .9375rem/1.3 var(--sans); }
+.radio-show span { display: inline-block; }
+.radio-show .long { animation: titolo 7s ease-in-out infinite alternate; }
+@keyframes titolo { 0%, 18% { transform: none; } 82%, 100% { transform: translateX(var(--extra)); } }
+.radio:not(.on) .radio-show { color: #a79f8c; }
+.tuner { position: relative; display: block; height: 44px; background: #fffdf6; border: 2.5px solid var(--ink); border-radius: 6px 5px 7px 5px; overflow: hidden; }
+.tuner svg { position: absolute; inset: auto 9px 0; width: calc(100% - 18px); height: 20px; stroke: var(--ink); stroke-width: 1; }
+.tuner span { position: absolute; inset: 1px 5px auto; display: flex; justify-content: space-between; font: 700 .6875rem/1.3 var(--sans); }
+.tuner i { font-style: normal; }
+.radio input[type=range] { appearance: none; -webkit-appearance: none; margin: 0; padding: 0; background: none; border: 0; box-shadow: none; min-height: 0; cursor: pointer; }
+.tuner input[type=range] { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tuner input::-webkit-slider-runnable-track { height: 40px; }
+.tuner input::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 40px; border: solid transparent; border-width: 0 7px; background: #b3392a content-box; background-clip: padding-box; }
+.tuner input::-moz-range-thumb { width: 4px; height: 40px; border: solid transparent; border-width: 0 7px; border-radius: 0; background: #b3392a; background-clip: padding-box; }
+.radio-keys { display: grid; grid-template-columns: 44px 1fr 44px; gap: 6px; }
+.radio-keys button { display: flex; justify-content: center; align-items: center; min-height: 40px; padding: 0; font: 700 .9375rem var(--sans); color: var(--ink); background: #fffdf6; border: 2.5px solid var(--ink); border-radius: 7px 6px 8px 6px; box-shadow: 0 4px 0 var(--ink); cursor: pointer; }
+.radio-keys button:active, .radio.on .power { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+.radio.on .power { background: #dfeacb; }
+.radio-keys i { width: 0; height: 0; border: solid transparent; border-width: 7px 0 7px 10px; border-left-color: var(--ink); }
+.radio-keys [data-step="-1"] i { rotate: 180deg; }
+.radio-volume + .radio-volume { margin-top: -6px; }
+.radio-volume { display: flex; align-items: center; gap: 8px; font: 700 .8125rem var(--sans); }
+.radio-volume span { width: 48px; }
+.radio-volume input[type=range] { flex: 1; min-width: 0; height: 28px; }
+.radio-volume input::-webkit-slider-runnable-track { height: 9px; border: 2px solid var(--ink); border-radius: 6px; background: linear-gradient(90deg, var(--ink) var(--at, 0%), #fffdf6 var(--at, 0%)); }
+.radio-volume input::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 24px; margin-top: -10px; background: #fffdf6; border: 2.5px solid var(--ink); border-radius: 4px; }
+.radio-volume input::-moz-range-track { height: 6px; border: 2px solid var(--ink); border-radius: 6px; background: linear-gradient(90deg, var(--ink) var(--at, 0%), #fffdf6 var(--at, 0%)); }
+.radio-volume input::-moz-range-thumb { width: 10px; height: 20px; background: #fffdf6; border: 2.5px solid var(--ink); border-radius: 4px; }
+.radio :is(button, input):focus-visible { outline: 3px solid #17130f; outline-offset: 2px; }
+@media (min-width: 1200px) and (min-height: 560px) { #game#game#game .ticker .radio-toggle { margin-left: auto; } #game#game#game .ticker .radio-toggle ~ .btn { margin-left: 0; } }
+@media (max-width: 899px) { #game .ticker .radio-toggle { width: 40px; padding: 0; } }
+@media (max-width: 720px) { #game .ticker { gap: 5px; } #game .ticker .btn { padding-inline: 7px; } #game .ticker dl { gap: 8px; } #game .ticker .radio-toggle { width: 36px; padding: 0; } }
+@media (max-width: 440px) { .radio-body { grid-template-columns: 62px minmax(0, 1fr) 62px; gap: 8px; padding: 12px 9px; } }
+@media (prefers-reduced-motion: reduce) { .radio, .radio .beat, .radio-show .long { animation: none !important; } .radio-show .long { white-space: normal; } }

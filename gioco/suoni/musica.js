@@ -1,8 +1,8 @@
-// La musica: fuori dalla partita, dall'accesso all'Amministrazione, suona sempre MENU; in partita il brano scelto dal giocatore nelle Opzioni.
+// La musica. Il menù (dall'accesso all'Amministrazione) e la partita hanno ognuno il proprio brano, che si cambia con la radiolina (radio.js).
 // Per aggiungere un brano basta metterlo nella cartella music: il gioco legge da solo cosa c'è dentro (readFolder).
 // L'elenco qui sotto dà un nome curato a quelli noti e serve quando la cartella non si riesce a leggere.
-import { isMuted, setMuted } from './suoni.js';
-import { makeVolume, paintVolume } from './volume.js';
+import { isMuted, onVolume, setMuted } from './suoni.js';
+import { makeVolume } from './volume.js';
 
 export const SONGS = {
   bigband: { name: 'Big Band Swing', file: 'Big Band Swing, Jazz.mp3' },
@@ -11,10 +11,9 @@ export const SONGS = {
   piccolo: { name: 'Piccolo and a Cane (TeknoAxe)', file: '[Electro Swing] TeknoAxe - Piccolo and a Cane [No Copyright Music].mp3' },
   settehswing: { name: 'Setteh Swing (Giuseppe Daidone, IA)', file: 'Setteh Swing - Giuseppe Daidone AI.mpeg' },
   cuore: { name: 'Il cuore batte (Giuseppe Daidone, IA)', file: 'Il cuore batte - Setteh - Giuseppe Daidone IA.mpeg' },
-  swing: { name: 'Swing, come nel menu', file: 'Swing [No Copyright Music].mp3' },
+  swing: { name: 'Swing', file: 'Swing [No Copyright Music].mp3' },
 };
-const MENU = 'swing';
-const NONE = 'nessuna';
+const MENU = 'swing'; // il brano del menù finché non se ne sceglie un altro
 const urlOf = id => new URL(`../../music/${encodeURIComponent(SONGS[id].file)}`, import.meta.url).href;
 
 const volume = makeVolume({ key: 'setteh.music', start: 50, max: .6 });
@@ -23,7 +22,9 @@ const SWAP = .35; // per passare da un brano all'altro
 
 const recall = (key, valid, start) => { try { const old = localStorage.getItem(key); return valid(old) ? old : start; } catch { return start; } };
 const remember = (key, value) => { try { localStorage.setItem(key, value); } catch { /* vale per questa visita */ } };
-let song = recall('setteh.song', v => !!v, 'bigband');
+const KEYS = { menu: 'setteh.song.menu', game: 'setteh.song' };
+const tuned = { menu: recall(KEYS.menu, v => !!v, MENU), game: recall(KEYS.game, v => !!v, 'bigband') };
+if (tuned.game === 'nessuna') { tuned.game = 'bigband'; remember(KEYS.game, 'bigband'); volume.turn(false); } // la vecchia voce "Nessuna canzone"
 
 // ---------------------------------------------------------------- la cartella music
 
@@ -70,23 +71,20 @@ async function readFolder() {
     }
     useFiles(files);
     remember(KEPT, JSON.stringify(files.filter(f => AUDIO.test(f))));
-    paintSongs();
+    watchers.forEach(fn => fn());
   } catch (e) { readAt = 0; console.warn('Elenco delle canzoni non aggiornato', e); }
 }
 
 let place = null; // 'menu' o 'game'; null finché non si apre la prima schermata
-let trying = null; // il brano in ascolto di prova, finché le Opzioni sono aperte
 let touched = false; // i browser permettono la musica solo dopo il primo tocco
 let loaded = null; // il brano nel lettore
-let menuAt = 0; // il menu riprende da dove era rimasto
+let menuAt = 0; // il menù riprende da dove era rimasto
 let ctx, audio, gain, timer;
 
 // Se il brano scelto non c'è più nella cartella si sente il primo dell'elenco.
-const current = () => (song === NONE || Object.hasOwn(SONGS, song) ? song : Object.keys(SONGS)[0]);
-const wanted = () => {
-  const id = trying ?? (place === 'menu' ? MENU : place === 'game' ? current() : NONE);
-  return id !== NONE && touched && !volume.off && !isMuted() && !document.hidden ? id : null;
-};
+const current = (where = place ?? 'menu') => (Object.hasOwn(SONGS, tuned[where]) ? tuned[where] : Object.keys(SONGS)[0]);
+const isOn = () => !volume.off && !isMuted();
+const wanted = () => (place && touched && isOn() && !document.hidden ? current() : null);
 
 // Il volume passa da qui e non da audio.volume, che su iPhone non funziona.
 function build() {
@@ -109,130 +107,87 @@ function fade(to, seconds) {
   gain.gain.linearRampToValueAtTime(to, now + seconds);
 }
 
-function rest() {
-  if (loaded === MENU) menuAt = audio.currentTime;
-  audio.pause();
-}
-
 function start(id) {
   const playing = loaded === id && !audio.paused; // allora cambia solo il volume
   if (loaded !== id) {
-    if (!audio.paused) rest();
+    audio.pause();
     loaded = id;
     audio.src = urlOf(id);
-    audio.currentTime = id === MENU && !trying ? menuAt : 0;
+    audio.currentTime = place === 'menu' ? menuAt : 0;
   }
   ctx.resume().catch(() => {});
   if (audio.paused) audio.play().catch(() => {}); // rifiutata o file mancante: si gioca senza musica
   fade(volume.gain, playing ? .1 : FADE);
 }
 
+const watchers = [];
+export const onMusic = fn => watchers.push(fn);
+
 function update() {
+  watchers.forEach(fn => fn());
   const id = wanted();
   if (!audio && !(id && build())) return;
   clearTimeout(timer);
   if (!id) {
     const seconds = document.hidden ? .05 : FADE;
     fade(0, seconds);
-    timer = setTimeout(rest, seconds * 1000);
-  } else if (loaded === id || audio.paused || trying) start(id); // l'ascolto parte subito, dentro il tocco
+    timer = setTimeout(() => audio.pause(), seconds * 1000);
+  } else if (loaded === id || audio.paused) start(id);
   else {
     fade(0, SWAP);
     timer = setTimeout(() => start(id), SWAP * 1000);
   }
-  paintListen();
 }
 
 // Dove si trova il giocatore.
 export function musicFor(where) {
   if (where === place) return;
-  if (where === 'game' && loaded === current() && loaded !== MENU) loaded = null; // ogni partita comincia dall'inizio del brano
+  if (place === 'menu' && loaded === current('menu')) menuAt = audio.currentTime;
+  loaded = null; // ogni partita comincia dall'inizio del brano, il menù da dove era rimasto
   place = where;
   update();
 }
 
-export function turnMusic(on) {
+// ---------------------------------------------------------------- per la radiolina
+
+export function radio() {
+  const songs = Object.entries(SONGS).map(([id, s]) => ({ id, name: s.name }));
+  return { on: isOn(), at: Math.max(0, songs.findIndex(s => s.id === current())), songs, volume: isOn() ? volume.value : 0 };
+}
+export function tune(id) {
+  if (!Object.hasOwn(SONGS, id)) return;
+  const where = place ?? 'menu';
+  if (where === 'menu' && id !== current()) menuAt = 0;
+  tuned[where] = id;
+  remember(KEYS[where], id);
+  turnRadio(true);
+}
+export function turnRadio(on) {
   volume.turn(on);
   changed();
 }
+export function radioVolume(n) {
+  volume.set(n);
+  changed();
+}
+export const refreshSongs = readFolder;
 
 function changed() {
-  if (trying === NONE) trying = null; // per regolarlo serve sentire qualcosa: torna la musica del menu
-  setMuted(false); // riaccende l'audio e avvisa musica e pulsante
-  paintMusic();
-}
-
-// Sceglie il brano della partita e lo fa ascoltare.
-function setSong(id) {
-  if (id !== NONE && !Object.hasOwn(SONGS, id)) return;
-  song = id;
-  remember('setteh.song', id);
-  listen(id);
-}
-
-function listen(id) {
-  trying = id;
   touched = true;
-  if (id !== NONE) {
-    loaded = null; // riparte dall'inizio
-    if (musicOff()) return turnMusic(true);
-    if (isMuted()) return setMuted(false);
-  }
-  update();
-}
-// Il pulsante accanto al brano: ascolta e ferma.
-export const toggleListen = () => listen(trying && trying !== NONE ? NONE : current());
-// Chiuse le Opzioni torna la musica del menu.
-export function endListen() {
-  if (trying === null) return;
-  trying = null;
-  loaded = null;
-  update();
-}
-
-export const musicOff = () => volume.off;
-export const refreshMusic = update;
-
-function paintListen() {
-  const on = trying !== null && wanted() !== null;
-  document.querySelectorAll('.song-listen').forEach(el => {
-    el.textContent = on ? 'Ferma' : 'Ascolta';
-    el.disabled = song === NONE;
-  });
-}
-
-const safe = s => s.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
-function paintSongs() {
-  const html = `${Object.entries(SONGS).map(([id, s]) => `<option value="${safe(id)}">${safe(s.name)}</option>`).join('')}<option value="${NONE}">Nessuna canzone</option>`;
-  document.querySelectorAll('.song-pick select').forEach(el => {
-    if (el.list !== html) { el.innerHTML = html; el.list = html; }
-    el.value = current();
-  });
-}
-
-export function paintMusic() {
-  paintVolume('.music-pick', volume, { title: 'Musica', offName: 'Spenta', onChange: changed });
-  document.querySelectorAll('.song-pick').forEach(el => {
-    if (!el.firstChild) {
-      el.innerHTML = `<label for="songSelect">Musica in partita</label><select id="songSelect"></select>
-        <button type="button" class="holds song-listen" data-act="listen"></button>`;
-      el.querySelector('select').addEventListener('change', e => setSong(e.target.value));
-    }
-  });
-  paintSongs();
-  if (document.querySelector('.song-pick')) readFolder(); // si aggiorna aprendo le Opzioni
-  paintListen();
+  if (volume.off) update();
+  else setMuted(false); // riaccende l'audio e avvisa musica e radiolina
 }
 
 export function startMusic() {
   try { useFiles(JSON.parse(localStorage.getItem(KEPT)) || []); } catch { /* resta l'elenco scritto qui */ }
-  if (song !== NONE && !Object.hasOwn(SONGS, song)) readFolder();
+  if (Object.values(tuned).some(id => !Object.hasOwn(SONGS, id))) readFolder();
+  onVolume(update);
   // pointerup e keydown sbloccano l'audio su tutti i browser; se il primo tentativo è rifiutato si riprova al tocco dopo
   for (const type of ['pointerup', 'click', 'keydown']) addEventListener(type, () => { if (!touched || (wanted() && audio?.paused)) { touched = true; update(); } }, { capture: true, passive: true });
   document.addEventListener('visibilitychange', update);
   // Dove il browser lo consente, per esempio nell'app installata, non serve nemmeno il primo tocco.
-  if (!musicOff() && !isMuted() && build()) ctx.onstatechange = () => { if (ctx.state === 'running' && !touched) { touched = true; update(); } };
+  if (isOn() && build()) ctx.onstatechange = () => { if (ctx.state === 'running' && !touched) { touched = true; update(); } };
 }
 
 // Per le prove.
-export const musicState = () => ({ level: volume.value, off: volume.off, song, place, trying, loaded, playing: !!audio && !audio.paused, time: audio?.currentTime ?? 0, volume: gain?.gain.value ?? 0, audio });
+export const musicState = () => ({ level: volume.value, off: volume.off, tuned: { ...tuned }, place, loaded, playing: !!audio && !audio.paused, time: audio?.currentTime ?? 0, volume: gain?.gain.value ?? 0, audio });

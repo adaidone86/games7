@@ -23,9 +23,9 @@ import * as moods from './personaggi/moods.js';
 import { FIGURES, figureOf, nameOf } from './personaggi/roster.js';
 import { characterOf } from './bot/characters.js';
 import { myFigure, setFigure, pickerHTML, unlockReserved } from './personaggi/picker.js';
-import { endListen, musicFor, paintMusic, startMusic, toggleListen } from './suoni/musica.js';
-import { startAudio, openAudio, toggleSilence } from './suoni/audio.js';
-import { paintSounds, play, startSounds } from './suoni/suoni.js';
+import { musicFor, startMusic } from './suoni/musica.js';
+import { closeRadio, limitRadio, openRadio, startRadio } from './suoni/radio.js';
+import { play, startSounds } from './suoni/suoni.js';
 import { helping, refreshHelp, startHelp, toggleHelp } from './aiuto/aiuto.js';
 import { whyNot } from './aiuto/testi.js';
 import { Tutorial, coachHTML, placeCoach } from './tutorial/tutorial.js';
@@ -197,6 +197,7 @@ function patch(el, sig, build) {
   return true;
 }
 
+let shownScreen = null;
 function show(screen) {
   for (const s of ['login', 'waiting', 'home', 'gallery', 'admin', 'lobby', 'game']) $(s).hidden = s !== screen;
   const label = document.querySelector('.version'); // il giornale si legge solo dal menù
@@ -206,6 +207,9 @@ function show(screen) {
   else warmNotes();
   atTable(screen === 'game');
   musicFor(screen === 'game' ? 'game' : 'menu');
+  if (screen !== shownScreen) closeRadio();
+  shownScreen = screen;
+  limitRadio(screen === 'login');
 }
 
 function render(force) {
@@ -411,15 +415,16 @@ function benchCommand(cmd, el) {
     show.catch(e => toast(e.message));
     return;
   }
-  const fresh = ['prepare', 'reset', 'boss', 'undo', 'as'].includes(cmd); // il tavolo cambia di colpo: niente animazioni
+  const fresh = ['prepare', 'reset', 'boss', 'noBoss', 'undo', 'as'].includes(cmd); // il tavolo cambia di colpo: niente animazioni
   if (fresh) { stage = marketShow = vaultShow = null; effects.reset(); resetCheques(); vault.reset(); }
   if (fresh || cmd === 'turn') Object.assign(ui, { form: null, grab: null, selected: null, manipPick: null, shownReveal: null, endClosed: false });
   if (cmd === 'prepare') ui.selected = session.prepare(card);
   if (cmd === 'add') session.add(card);
   if (cmd === 'as') session.uid = el.dataset.uid;
   if (cmd === 'undo') session.undo();
-  if (cmd === 'reset') { session.boss = false; session.reset(); }
+  if (cmd === 'reset') session.reset();
   if (cmd === 'boss') session.asBoss();
+  if (cmd === 'noBoss') session.noBoss();
   if (cmd === 'turn') session.giveTurn();
   if (cmd === 'round') session.nextRound();
   showBench();
@@ -428,6 +433,10 @@ function benchCommand(cmd, el) {
 $('benchPanel').addEventListener('change', e => {
   const field = e.target.dataset.bench;
   if (!field || field === 'card' || field === 'cast') return;
+  if (field === 'count') { // il tavolo si rifà: niente animazioni e niente di lasciato a metà
+    stage = marketShow = vaultShow = null; effects.reset(); resetCheques(); vault.reset();
+    Object.assign(ui, { form: null, grab: null, selected: null, target: null, manipPick: null, shownReveal: null, endClosed: false });
+  }
   session.edit(field, e.target.value);
   e.target.blur();
   showBench();
@@ -1280,14 +1289,9 @@ const HANDLERS = {
     note('opzioni');
     openModal(`<h2>Opzioni</h2><div class="options">
       <div class="holds-pick" role="group" aria-label="Mano che tiene le carte"></div>
-      <div class="holds-pick deck-pick" role="group" aria-label="Aspetto delle carte"></div>
-      <div class="holds-pick sound-pick" role="group" aria-label="Suoni"></div>
-      <div class="holds-pick music-pick" role="group" aria-label="Musica"></div>
-      <div class="holds-pick song-pick" role="group" aria-label="Musica in partita"></div></div>`, endListen);
+      <div class="holds-pick deck-pick" role="group" aria-label="Aspetto delle carte"></div></div>`);
     paintHolds();
     paintDeck();
-    paintSounds();
-    paintMusic();
   },
   tutorial: () => openTutorial(),
   tutorBegin: el => guarded(async () => { const seven = !!el.dataset.seven, powers = seven && await powersOn(); tutorStep(t => t.begin(seven, powers)); }),
@@ -1307,9 +1311,7 @@ const HANDLERS = {
   holds: el => setHolds(el.dataset.holds),
   deck: el => setDeck(el.dataset.deck),
   swapDeck,
-  audio: openAudio,
-  silence: toggleSilence,
-  listen: toggleListen,
+  radio: openRadio,
   swapHands: () => { setHolds(holds() === 'destra' ? 'sinistra' : 'destra'); effects.placeHands(); },
   deckInfo: el => el.dataset.kind === 'action' && myDraw() ? act('draw') : toast(el.dataset.kind === 'action' ? 'Peschi da qui alla fine del tuo turno, fino ad avere 3 carte.' : 'Le leggi escono a inizio giro o con le carte che ne girano una.'),
   // La carta scelta si apre in 3D partendo dal ventaglio, e lì ritorna.
@@ -1464,7 +1466,7 @@ document.querySelectorAll('.boss').forEach(el => {
 paintHolds();
 paintDeck();
 startSounds();
-startAudio();
+startRadio();
 startPaper($('version').textContent, el => HANDLERS.notes(el));
 startMusic();
 startHelp(() => (session && pub && priv ? { pub, priv, uid } : null));

@@ -115,6 +115,14 @@ function marketSellPrice(s, plus) {
   return activeMarket(s) === 'opi' && !s.turn.opiUsed ? 5 : price(s);
 }
 
+// Quando la stessa mossa fa spendere e guadagnare, il tavolo mostra i due passaggi separati: si segna qui
+// quanto è stato pagato prima (`first`) o dopo (`last`). I conti non cambiano.
+let flow = null; // quello della mossa in corso
+function split(s, phase, uid, coins) {
+  if (!flow || s.flow !== flow) flow = s.flow = { n: (s.flow?.n || 0) + 1, first: {}, last: {} };
+  flow[phase][uid] = (flow[phase][uid] || 0) + coins;
+}
+
 function receive(s, uid, amount, why) {
   if (amount <= 0 || !alive(s, uid)) return;
   const p = s.players[uid];
@@ -122,6 +130,7 @@ function receive(s, uid, amount, why) {
   if (why) log(s, `${p.name} riceve ${mon(amount)} (${why}).`);
   if (amount > 2 && activeMarket(s) === 'nuovetasse') {
     p.coins -= 1;
+    split(s, 'last', uid, 1);
     log(s, `${p.name} paga 1 moneta di Nuove Tasse.`);
   }
 }
@@ -704,7 +713,7 @@ const TASKS = {
     pay(s, buyer, unit, seller);
     moveSetteh(s, seller, buyer, 1, plus);
     log(s, `🤝 ${name(s, seller)} vende un Setteh™${plus ? '+' : ''} a ${name(s, buyer)} per ${mon(unit)}.`);
-    if (unit > 2 && activeMarket(s) === 'nuovetasse') pay(s, seller, 1, 'market', 'Nuove Tasse');
+    if (unit > 2 && activeMarket(s) === 'nuovetasse') { pay(s, seller, 1, 'market', 'Nuove Tasse'); split(s, 'last', seller, 1); }
     if (activeMarket(s) === 'sussidi') receive(s, seller, 3, 'Sussidi al 7');
     if (future) s.turn.futureDone = true;
   },
@@ -1425,6 +1434,7 @@ function applyCard(s, uid, id, k, params) {
     case 'pubblicizzare':
       discard();
       pay(s, uid, 1);
+      split(s, 'first', uid, 1);
       for (const o of aliveCaps(s).filter(u => u !== uid)) pay(s, o, 1, uid, 'Pubblicizzare');
       break;
     case 'startup':
@@ -1480,6 +1490,7 @@ function applyCard(s, uid, id, k, params) {
       discard();
       pay(s, uid, 4);
       if (!alive(s, uid)) break;
+      split(s, 'first', uid, 4);
       const unit = price(s) + 2;
       const sold = plain(p), gain = sold * unit;
       p.setteh = p.plus;
@@ -1542,6 +1553,7 @@ function playReaction(s, uid, id, k, params) {
 function apply(s, uid, type, params = {}, ctx) {
   const prev = CTX;
   if (ctx) CTX = { ...CTX, ...ctx };
+  flow = null;
   try {
     if (type === 'join') join(s, uid, params.name, params.figure);
     else if (type === 'figure') chooseFigure(s, uid, params.figure);
@@ -1602,7 +1614,7 @@ function projectPublic(s) {
     },
     actionDeckCount: s.actionDeck.length, actionDiscard: pileOf(s, freeDiscard(s)),
     ground: (s.ground?.cards || []).map(c => ({ ...c, key: key(s, c.id) })),
-    dice: s.dice, outcomes: s.outcomes || [], pending, log: s.log, winner: s.winner, result: s.result,
+    dice: s.dice, outcomes: s.outcomes || [], flow: s.flow || null, pending, log: s.log, winner: s.winner, result: s.result,
     lastActivity: s.lastActivity, afkMs: AFK_MS,
   };
 }

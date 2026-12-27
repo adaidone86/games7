@@ -104,3 +104,39 @@ test('chi fa il Mercato resta quello scelto, anche cambiando carta, annullando o
     is('ricominciando');
   }
 });
+
+test('da due a sei Capitalisti, con e senza S.U.P.e.R. Mercato: ogni carta si prepara e il giro va avanti', async () => {
+  for (const boss of [false, true]) {
+    for (let n = 2; n <= 6; n++) {
+      const b = bench();
+      b.edit('count', String(n));
+      if (boss) b.asBoss();
+      const { seats, superUid, players } = b.pub;
+      assert.deepEqual([seats.length, !!superUid, b.players.length], [n + boss, boss, n + boss]);
+      assert.equal(seats.filter(u => players[u].role === 'cap').length, n);
+      assert.equal(new Set(seats.map(u => players[u].figure)).size, seats.length, 'personaggi doppi');
+      for (const { key } of [...ACTION_CARDS, ...MARKET_CARDS]) {
+        b.prepare(key);
+        assert.equal(b.pub.seats.length, n + boss, 'il tavolo resta quello scelto');
+        noLostCards(b);
+      }
+      b.reset();
+      b.nextRound();
+      for (let i = 0; i < 40 && b.s.giro < 3 && b.s.status === 'playing'; i++) {
+        if (b.s.pending) await settle(b);
+        else { b.uid = b.s.turn.uid; await b.send('pass'); }
+      }
+      assert.ok(b.s.giro >= 3 || b.s.status !== 'playing', `giro fermo in ${n}${boss ? ' con il S.U.P.e.R. Mercato' : ''}`);
+    }
+  }
+});
+
+test('S.U.P.e.R. Mercato: si resta tale cambiando quanti si è, e si può togliere', () => {
+  const b = bench();
+  b.asBoss();
+  assert.equal(b.uid, b.s.superUid);
+  b.edit('count', 6);
+  assert.deepEqual([b.uid === b.s.superUid, b.s.seats.length], [true, 7]);
+  b.noBoss();
+  assert.deepEqual([b.s.superUid, b.s.seats.length, b.uid], [null, 6, 'T1']);
+});

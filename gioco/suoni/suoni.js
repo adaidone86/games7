@@ -1,17 +1,16 @@
 // I suoni del gioco, creati al momento dal browser: nessun file audio da scaricare.
 // Ognuno sceglie il volume sul proprio dispositivo. Per cambiare un suono basta ritoccare la sua riga in SOUNDS.
 
-import { makeVolume, paintVolume } from './volume.js';
+import { makeVolume } from './volume.js';
 
 const volume = makeVolume({ key: 'setteh.sounds', start: 60, max: 1, old: { spenti: 0, bassi: 60, alti: 95 } });
 
-// Il pulsante audio zittisce tutto senza cambiare i volumi scelti; chi mostra o usa il volume si registra qui.
+// "Silenzia tutto" zittisce ogni cosa senza cambiare i volumi scelti; chi mostra o usa il volume si registra qui.
 const MUTE = 'setteh.mute';
 let muted = false;
 try { muted = localStorage.getItem(MUTE) === '1'; } catch { /* senza memoria l'audio parte acceso */ }
 const listeners = [];
 export const isMuted = () => muted;
-export const soundsOff = () => volume.off;
 export const onVolume = fn => listeners.push(fn);
 export const volumeChanged = () => listeners.forEach(fn => fn());
 export function setMuted(value) {
@@ -88,6 +87,7 @@ const knock = (b, at, vol) => { b.air(1500, at, .035, { vol, q: 1.5 }); b.note(4
 
 export const SOUNDS = {
   tap: b => b.air(2200, 0, .025, { vol: .1, q: 1.5 }),
+  tune: b => { b.air(900, 0, .3, { vol: .16, q: 2.5, to: 3800, attack: .02 }); b.note(1900, .04, .2, { vol: .03, type: 'sine', to: 700 }); }, // la radio cambia stazione
   // dado: agitato nella mano, rotola, si ferma
   shake: b => { for (let i = 0; i < 9; i++) knock(b, i * .08 + (i % 3) * .012, .13 + (i % 2) * .06); },
   roll: b => { [0, .13, .24, .34, .43, .51, .58, .64].forEach((t, i) => knock(b, t, .3 - i * .028)); },
@@ -144,24 +144,17 @@ export function play(name, options) {
   try { SOUNDS[name](brush(ctx, out, hiss, ctx.currentTime + .01), options); } catch { /* un suono mancato non ferma il gioco */ }
 }
 
-export function turnSounds(on) {
-  volume.turn(on);
-  changed();
-}
-
 function changed() {
   setMuted(false); // regolare il volume riaccende l'audio
-  paintSounds();
 }
 
-export function paintSounds() {
-  paintVolume('.sound-pick', volume, { title: 'Effetti sonori', offName: 'Spenti', onChange: changed, onRelease: () => play('coinsUp') }); // si sente il volume scelto
-}
+// La barra degli effetti sulla radiolina.
+export const soundLevel = () => (volume.off || muted ? 0 : volume.value);
+export function setSoundLevel(n) { volume.set(n); changed(); }
 
 export function startSounds() {
   for (const type of ['pointerdown', 'pointerup', 'keydown']) addEventListener(type, wake, { capture: true, passive: true });
-  document.addEventListener('click', e => { if (e.target.closest('button:not(:disabled):not(.volume-off):not([data-act=audio])')) play('tap'); }, true);
-  paintSounds();
+  document.addEventListener('click', e => { if (e.target.closest('button:not(:disabled):not(.radio-keys button)')) play('tap'); }, true);
 }
 
 // Per le prove: disegna un suono senza farlo sentire e restituisce i campioni.

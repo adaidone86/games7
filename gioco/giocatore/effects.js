@@ -454,6 +454,19 @@ function changeSound(before, now, uid) {
   else if (all.some(u => now[u].coins !== before[u].coins)) play('coin');
 }
 
+// Spese e guadagni della stessa mossa, uno dopo l'altro: per esempio Pubblicizzare, −1 a chi la gioca e poi +1 per ogni altro.
+const shift = (players, coins, sign) => Object.fromEntries(Object.entries(players).map(([u, p]) => [u, coins?.[u] ? { ...p, coins: p.coins + sign * coins[u] } : p]));
+async function moneySteps(before, now, uid, flow) {
+  const steps = [before];
+  if (flow?.first) steps.push(shift(before, flow.first, -1));
+  if (flow?.last) steps.push(shift(now, flow.last, 1));
+  steps.push(now);
+  for (let i = 1; i < steps.length; i++) {
+    if (i > 1) await wait(1100);
+    rowChanges(steps[i - 1], steps[i], uid);
+  }
+}
+
 function rowChanges(before, now, uid) {
   changeSound(before, now, uid);
   for (const row of document.querySelectorAll('.prow[data-uid]')) {
@@ -607,6 +620,11 @@ export async function demo(name, { pub, uid, rival, card: cardHtml, news: newsHt
     outcomeGood: () => outcome(sayOutcome({ kind: 'borsa', uid, ok: true, n: 3 }, uid, nameIn(pub))),
     outcomeBad: () => outcome(sayOutcome({ kind: 'borsa', uid, ok: false, n: 3 }, uid, nameIn(pub))),
     outcomeRival: () => outcome(sayOutcome({ kind: 'difesa', uid: rival, ok: false, n: 2 }, uid, nameIn(pub))),
+    spendGain: () => {
+      const others = Object.fromEntries(pub.seats.filter(u => u !== uid && pub.players[u].role === 'cap').map(u => [u, 1]));
+      const n = Object.keys(others).length;
+      return onScreen(document.querySelector('.prow'), () => moneySteps(pub.players, shift(shift(pub.players, others, -1), { [uid]: n - 1 }, 1), uid, { first: { [uid]: 1 } }));
+    },
     coinsUp: () => row({ coins: coins + 3 }),
     coinsDown: () => row({ coins: coins - 2 }),
     settehUp: () => row({ setteh: setteh + 1 }),
@@ -638,7 +656,7 @@ export function update(pub, uid, hand, draw) {
   const now = {
     code: pub.code, status: pub.status, giro: pub.giro, players: pub.players, market: pub.market.active, price: pub.market.price,
     quick: pub.pending?.type === 'quick' ? pub.pending.deadline : null,
-    dice: pub.dice?.at ?? null, outcome: pub.outcomes?.at(-1)?.n ?? 0, turn: pub.turn.uid, line: pub.log.at(-1), ground: (pub.ground || []).map(c => c.id),
+    dice: pub.dice?.at ?? null, outcome: pub.outcomes?.at(-1)?.n ?? 0, flow: pub.flow?.n ?? 0, turn: pub.turn.uid, line: pub.log.at(-1), ground: (pub.ground || []).map(c => c.id),
     hand: hand?.map(c => c.id), // dopo un ricaricamento la mano arriva un attimo più tardi: non è una pescata
     action: { deck: pub.actionDeckCount, discard: pub.actionDiscard?.count ?? 0 },
     marketPile: { deck: pub.market.deckCount, discard: pub.market.discard?.count ?? 0 },
@@ -668,7 +686,7 @@ export function update(pub, uid, hand, draw) {
   if (now.price !== before.price) pop($('statPrice'));
   // Dopo dado e carte, altrimenti il risultato si vedrebbe in anticipo.
   if (now.price !== before.price || JSON.stringify(before.players) !== JSON.stringify(now.players)) {
-    enqueue({ html: '', run: () => { rowChanges(before.players, now.players, uid); moods.release(); } });
+    enqueue({ html: '', run: async () => { await moneySteps(before.players, now.players, uid, now.flow > before.flow ? pub.flow : null); moods.release(); } });
   }
   pileChanges(piles(before), piles(now), uid, draw.back);
   if (before.hand && now.hand) deal(now.hand.filter(id => !before.hand.includes(id)));

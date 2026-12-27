@@ -746,3 +746,14 @@ test('i nuovi poteri: solo del S.U.P.e.R. Mercato e solo se accesi', async () =>
   b.uid = 'T1';
   await assert.rejects(async () => b.send('torOrso', { side: 'alto' }), /Solo il S\.U\.P/);
 });
+
+test('Pubblicizzare e Bolla: la spesa si vede prima del guadagno, le Nuove Tasse dopo', async () => {
+  const b = table();
+  const n = b.pub.flow?.n ?? 0;
+  await play(b, 'pubblicizzare');
+  assert.deepEqual(b.pub.flow, { n: n + 1, first: { T1: 1 }, last: {} });
+  assert.equal(P(b).T1.coins, 15); // −1 e poi +2
+  const c = table({}, { law: 'nuovetasse' });
+  await play(c, 'bolla'); // prezzo 3: 3 Setteh™ a 5 monete
+  assert.deepEqual([c.pub.flow.first, c.pub.flow.last, P(c).T1.coins], [{ T1: 4 }, { T1: 1 }, 24]);
+});

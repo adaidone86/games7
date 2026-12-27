@@ -159,7 +159,7 @@ export const TOPICS = [
   ['#quitBtn', 'Esci', () => 'Lascia la partita. Prima ti chiede conferma.'],
   ['[data-act=swapHands]', 'Cambia mano', () => 'Sposta le carte nell\'altra mano.'],
   ['[data-act=swapDeck]', 'Cambia carte', () => 'Passa dalle carte del gioco a quelle originali, e viceversa.'],
-  ['.audio-toggle', 'Audio', () => 'Regola gli effetti sonori e la musica, oppure spegne tutto.'],
+  ['.radio-toggle', 'Radio', () => 'Cambia la canzone, regola musica ed effetti, oppure silenzia tutto. La senti solo tu.'],
   ['#game [data-act=rules]', 'Regolamento', () => 'Tutte le regole, su carte da girare.'],
   ['.chronicle', 'Cronaca', () => 'Racconta cosa succede. Tocca il nome di una carta per rivederla.'],
 ];
