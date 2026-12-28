@@ -11,7 +11,7 @@
 .gallery > button { position: relative; display: grid; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; transition: transform .14s; }
 .gallery > button:hover { transform: translateY(-4px); }
 .gallery .card { min-height: 250px; width: 100%; }
-.gallery .card .ctext { display: block; order: 1; font-size: .8125rem; line-height: 1.3; text-align: center; padding-top: 6px; }
+.gallery .card .ctext { display: block; font-size: .8125rem; line-height: 1.3; padding: 7px 5px 4px; min-height: 5.6em; }
 .gallery .card::before { min-height: 64px; }
 .gallery .newspaper { width: 100%; min-height: 150px; align-content: center; gap: 6px; padding: 14px 16px; border-width: 3px; box-shadow: 3px 4px 0 rgb(23 19 15 / .32); transform: none; }
 .gallery .newspaper h2 { font-size: 1.25rem; }
@@ -260,3 +260,9 @@ textarea { width: 100%; padding: 8px 10px; font: 400 1rem/1.35 var(--sans); colo
   .bars i { width: calc((100% - 8em) * var(--v)); }
   .bars dd small { display: block; }
 }
+/* home: sugli schermi alti cresce tutto insieme, senza mai far scorrere la pagina */
+@media (min-width: 1300px) and (min-height: 780px) { #home > * { zoom: 1.1; } }
+@media (min-width: 1400px) and (min-height: 860px) { #home > * { zoom: 1.2; } }
+@media (min-width: 1500px) and (min-height: 930px) { #home > * { zoom: 1.26; } }
+@media (min-width: 1500px) and (min-height: 975px) { #home > * { zoom: 1.28; } }
+@media (min-width: 1700px) and (min-height: 1060px) { #home > * { zoom: 1.39; } }

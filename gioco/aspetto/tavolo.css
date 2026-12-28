@@ -36,9 +36,7 @@
 
 /* carte */
 .card::before { position: static; order: 1; text-align: center; font: 400 3.4rem/1 Georgia, 'Segoe UI Symbol', serif; }
-.card .cfoot { order: 2; margin-top: 0; }
 .card .cname { text-align: center; }
-.card .cfoot { text-align: center; padding-block: 4px 2px; color: var(--ink); }
 
 /* scena */
 .newspaper { padding: 24px; text-align: center; }
@@ -56,7 +54,6 @@
   .prow > .coins { width: 48px; height: 48px; font-size: 1.0625rem; }
   .sevens { font-size: 1.1875rem; letter-spacing: 0; }
   .hand .cname { font-size: .8125rem; min-height: 0; padding-inline: 5px; }
-  .hand .cfoot { padding-inline: 4px; }
 }
 @media (min-width: 900px) {
   .scene .card::before { font-size: 4.6rem; }
@@ -424,7 +421,6 @@ html[data-holds="sinistra"] .loot { left: auto; right: 2.8%; }
   .hands { --mid: 112px; --h: clamp(92px, 28dvh, 140px); --top: 16px; --edge: 22px; --arc: 16deg; }
   .card-detail, .pending .box { padding: 8px 12px; gap: 6px; font-size: .9375rem; }
   .hand .cname { font-size: .6875rem; padding-inline: 3px; }
-  .hand .cfoot { font-size: .6875rem; padding-inline: 2px; }
   .card-detail .title { font-size: 1.125rem; }
   .card-detail .action-grid { grid-template-columns: repeat(3, 1fr); }
   .card-detail .action-grid .btn.btn:last-child { grid-column: auto; }
@@ -531,7 +527,7 @@ html[data-holds="sinistra"] .loot { left: auto; right: 2.8%; }
 @media (max-height: 559px) { .card-detail .row { flex-wrap: nowrap; gap: 8px; } .card-detail .row .btn { padding-inline: 10px; font-size: .875rem; } }
 /* in mano si vedono solo nome e disegno: l'effetto si legge con "Leggi la carta" */
 .hand .card.card { height: var(--h); min-height: 0; padding-bottom: 3px; }
-.hand .card :is(.ctext, .cfoot) { display: none; }
+.hand .card .ctext { display: none; }
 .hand .card.card::before { min-height: 0; margin: 3px 3px 0; border-bottom: 0; }
 .hand .card.card .cname { flex: none; display: grid; place-items: center; min-height: 2.5em; padding: 3px 4px; font-size: calc(var(--w) * .118); line-height: 1.05; letter-spacing: 0; hyphens: none; overflow-wrap: normal; }
 /* le originali si tagliano sotto il disegno */

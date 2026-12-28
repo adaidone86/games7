@@ -178,7 +178,7 @@ input, select { background: #fff; border: 2px solid var(--ink); border-radius: 4
   .testing.bench-open .bench { background: var(--sheet); box-shadow: -8px 0 0 rgb(23 19 15 / .3); }
   .hand .card .cname { font-size: .875rem; padding-block: 4px; }
   .pending .card { min-height: 0; }
-  .pending .card::before, .pending .card .cfoot { display: none; }
+  .pending .card::before { display: none; }
   .pending .card .cname { font-size: .9375rem; padding: 4px 6px; }
   .pending .card .ctext { font-size: .75rem; line-height: 1.25; padding: 6px 8px; }
   .hand .card::before { min-height: 20px; margin: 3px 3px 0; }
@@ -198,7 +198,6 @@ input, select { background: #fff; border: 2px solid var(--ink); border-radius: 4
 .card3d .card { width: 100%; height: 100%; min-height: 0; padding: 6px 6px 10px; border-radius: 16px; box-shadow: inset 0 0 0 5px var(--ink); }
 .card3d .card .cname { font-size: calc(var(--ch) * .064); padding-block: calc(var(--ch) * .024); border-radius: 11px 11px 0 0; }
 .card3d .card .ctext { display: block; font-size: max(.8125rem, calc(var(--ch) * .038)); line-height: 1.35; padding: calc(var(--ch) * .024) calc(var(--ch) * .032) 0; }
-.card3d .card .cfoot { font-size: max(.75rem, calc(var(--ch) * .03)); padding-top: calc(var(--ch) * .014); }
 .card-view.law { --ch: min(62dvh, 370px, 62vw); } /* le carte Mercato sono orizzontali */
 .law .card3d { aspect-ratio: 1.42; }
 .law .newspaper { width: 100%; height: 100%; align-content: center; gap: calc(var(--ch) * .04); transform: none; padding: 0 calc(var(--ch) * .1); border-radius: 16px; box-shadow: none; }
@@ -260,7 +259,6 @@ html .card-view.rules.rules { --ch: min(76dvh, 620px, 126vw); grid-template: 1fr
 html[data-cards="inchiostro"] :is(.card[data-key], .newspaper) { --art: var(--ink-art) !important; }
 html[data-cards="inchiostro"] :is(.card, .pile):is(.guadagno, .attacco, .mercato, .furbata, .legge) { --fam: #fffdf6; --on: var(--ink); }
 html[data-cards="inchiostro"] .newspaper .masthead-line { color: var(--ink); }
-html[data-cards="inchiostro"] .card .cfoot { filter: grayscale(1); }
 
 /* carte originali: l'immagine intera copre nome e testo, che restano per chi usa un lettore di schermo */
 .card-rule { display: none; }
@@ -292,3 +290,21 @@ html[data-cards="originali"] .card-rule { display: block; max-width: 640px; padd
 #gallery .section-head .holds-pick { flex-wrap: nowrap; }
 #gallery .section-head .holds-pick > span { width: auto; }
 #gallery .section-head button.holds { min-height: 36px; padding-block: 2px; }
+
+/* carte Azione: nome, disegno, descrizione in fondo; i simboli stanno a cavallo della fascia, staccati dal bordo */
+.card { --mk: 24px; }
+.card .ctext { order: 2; }
+.card:not(.legge) .ctext { margin-inline: 6px; padding-inline: 4px; border-top: 2.5px solid var(--ink); }
+.card::before { border-bottom: 0; }
+.card .marks { z-index: 2; height: 0; display: flex; justify-content: flex-end; gap: calc(var(--mk) * .16); padding-inline: calc(var(--mk) * .42); }
+.card .marks svg { flex: none; width: auto; height: var(--mk); margin-top: calc(var(--mk) * -.22); overflow: visible; }
+.card .marks svg:first-child { filter: drop-shadow(1.5px 0 0 #fffdf6) drop-shadow(-1.5px 0 0 #fffdf6) drop-shadow(0 1.5px 0 #fffdf6) drop-shadow(0 -1.5px 0 #fffdf6); }
+.card:has(.marks)::before { margin-top: calc(var(--mk) * .78); }
+.card3d .card { --mk: calc(var(--ch) * .092); }
+.card3d .card:not(.legge) .ctext { padding-block: calc(var(--ch) * .026) calc(var(--ch) * .01); min-height: 29%; box-sizing: border-box; }
+.scene .play .card { --mk: calc(var(--sh) * .092); }
+/* in mano a sinistra: il lato destro lo copre la carta accanto */
+.hand .card.card { --mk: calc(var(--w) * .185); }
+.hand .card .marks { justify-content: flex-start; padding-inline: calc(var(--mk) * .3); }
+.hand .card .marks svg { margin-top: 3px; }
+.hand .card.card:has(.marks)::before { margin-top: calc(var(--mk) + 2px); }

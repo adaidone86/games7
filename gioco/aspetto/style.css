@@ -157,7 +157,6 @@ button.holds { min-height: 44px; padding: 6px 16px; }
 .card > * { position: relative; padding-inline: 10px; }
 .card .cname { hyphens: auto; overflow-wrap: anywhere; }
 .card .ctext { display: none; font-size: .875rem; line-height: 1.35; padding-top: 10px; }
-.card .cfoot { font-size: .8125rem; font-weight: 700; }
 .card.clickable { cursor: pointer; transition: transform .14s, box-shadow .14s; }
 .card.selected { transform: translateY(-8px); }
 .modal-box .card-row { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
@@ -214,7 +213,6 @@ button.holds { min-height: 44px; padding: 6px 16px; }
   .prow { column-gap: 8px; }
   .hand .card > * { padding-inline: 8px; }
   .hand .cname { letter-spacing: -.02em; line-height: 1.25; }
-  .hand .cfoot { font-size: .75rem; }
 }
 @media (min-width: 900px) {
   .col-log { border-left: 1px solid var(--rule); padding-left: 24px; position: sticky; top: 80px; align-self: start; }

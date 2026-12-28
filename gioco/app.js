@@ -146,22 +146,25 @@ function leaveLocal(msg) {
 
 // Il colore dice a colpo d'occhio a cosa serve la carta.
 const FAMILIES = {
-  guadagno: ['Guadagno', 'rebranding', 'pubblicizzare', 'dividendi', 'bolla', 'inclusivo', 'capo'],
-  attacco: ['Attacco', 'querela', 'denuncia', 'takeover', 'cartello', 'merce', 'fusione'],
-  mercato: ['Mercato', 'lobbying', 'startup', 'insider', 'innovazione', 'crack', 'inflazione', 'deflazione'],
-  furbata: ['Furbata', 'bustarella', 'paradiso', 'difesa', 'capro'],
+  guadagno: ['rebranding', 'pubblicizzare', 'dividendi', 'bolla', 'inclusivo', 'capo'],
+  attacco: ['querela', 'denuncia', 'takeover', 'cartello', 'merce', 'fusione'],
+  mercato: ['lobbying', 'startup', 'insider', 'innovazione', 'crack', 'inflazione', 'deflazione'],
+  furbata: ['bustarella', 'paradiso', 'difesa', 'capro'],
 };
 const familyOf = k => Object.keys(FAMILIES).find(f => FAMILIES[f].includes(k)) || 'mercato';
+
+// I due simboli delle carte: si gioca anche fuori turno, fa pescare una carta.
+const BOLT = '<svg viewBox="0 0 24 30" role="img" aria-label="Carta rapida"><path d="M14.5 2 4 17h7l-2 11L20 12h-7.2z" fill="#17130f" stroke="#17130f" stroke-width="2.4" stroke-linejoin="round"/></svg>';
+const DRAWS = '<svg viewBox="0 0 26 30" role="img" aria-label="Pesca una carta"><path d="M4 4.5 21.5 3 23 26 5 27.5z" fill="#fffdf6" stroke="#17130f" stroke-width="2.4" stroke-linejoin="round"/><path d="M13.4 9.5v11.4M7.8 15.2h11.3" stroke="#17130f" stroke-width="3.4" stroke-linecap="round"/></svg>';
 
 function cardHTML(kind, k, { cls = '', id = '', i = 0 } = {}) {
   const def = kind === 'action' ? ACTION[k] : MARKET[k];
   if (!def) return '';
   const family = kind === 'action' ? familyOf(k) : 'legge';
-  const label = kind === 'action' ? FAMILIES[family][0] : 'Legge';
-  const notes = [label, def.outOfTurn && '⚡', def.draws && '+1 carta', def.auto && 'automatica'].filter(Boolean).join(' · ');
+  const marks = kind === 'action' && (def.outOfTurn || def.draws) ? `<span class="marks">${def.outOfTurn ? BOLT : ''}${def.draws ? DRAWS : ''}</span>` : '';
   const tag = id ? 'button' : 'div';
   return `<${tag} class="card ${family} ${cls}" data-key="${k}" style="${art(k)};--i:${i}" ${id ? `data-card="${esc(id)}" aria-pressed="${cls.includes('selected')}"` : ''}>
-    <span class="cname">${esc(def.name)}</span><span class="ctext">${esc(def.text)}</span><span class="cfoot">${notes}</span></${tag}>`;
+    <span class="cname">${esc(def.name)}</span>${marks}<span class="ctext">${esc(def.text)}</span></${tag}>`;
 }
 
 // La carta Mercato in grande: un foglio orizzontale, come quando viene annunciata.
