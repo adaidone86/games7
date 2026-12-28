@@ -14,7 +14,10 @@
 .mini-paper span { height: 26px; background: repeating-linear-gradient(var(--ink) 0 1.5px, transparent 1.5px 5px); }
 .mini-paper em { grid-column: 1 / -1; height: 12px; background: repeating-linear-gradient(var(--ink) 0 1.5px, transparent 1.5px 5px); }
 .mini-paper:hover, .footer:has(.version:is(:hover, :focus-visible)) .mini-paper { transform: translateY(5px) rotate(-2deg); }
-.fresh .mini-paper { animation: spunta 2.4s ease-in-out infinite; } /* c'è un'edizione da leggere */
+/* si agita sempre un po', di più quando c'è un'edizione da leggere */
+.mini-paper { animation: spunta 4.2s ease-in-out infinite; }
+.fresh .mini-paper { animation-duration: 2.4s; }
+.mini-paper:hover, .footer:has(.version:is(:hover, :focus-visible)) .mini-paper { animation: none; }
 @keyframes spunta { 0%, 55%, 100% { transform: translateY(24px) rotate(-4deg); } 68%, 84% { transform: translateY(8px) rotate(3deg); } 76% { transform: translateY(10px) rotate(-3deg); } }
 @media (max-width: 899px), (max-height: 559px) { .paper-slot { scale: .72; transform-origin: 50% 100%; } }
 

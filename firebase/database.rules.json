@@ -187,6 +187,36 @@
         }
       }
     },
+    "invites": {
+      "$to": {
+        ".read": "auth != null && !root.child('blocked/' + auth.uid).exists() && (root.child('approved/' + auth.uid).val() === true || root.child('roles/' + auth.uid).val() === 'admin') && auth.uid === $to",
+        "$from": {
+          ".read": "auth != null && !root.child('blocked/' + auth.uid).exists() && (root.child('approved/' + auth.uid).val() === true || root.child('roles/' + auth.uid).val() === 'admin') && auth.uid === $from",
+          ".write": "auth != null && !root.child('blocked/' + auth.uid).exists() && (root.child('approved/' + auth.uid).val() === true || root.child('roles/' + auth.uid).val() === 'admin') && ((auth.uid === $from && auth.uid !== $to && (!newData.exists() || ((root.child('approved/' + $to).val() === true || root.child('roles/' + $to).val() === 'admin') && !root.child('blocked/' + $to).exists()))) || (auth.uid === $to && !newData.exists()))",
+          ".validate": "newData.hasChildren(['code', 'name', 'at'])",
+          "code": {
+            ".validate": "newData.isString() && newData.val().matches(/^[A-HJ-NP-Z2-9]{5}$/) && root.child('games/' + newData.val() + '/host').exists()"
+          },
+          "name": {
+            ".validate": "(root.child('users/' + auth.uid).child('nick').exists() && newData.val() === root.child('users/' + auth.uid).child('nick').val()) || (!root.child('users/' + auth.uid).child('nick').exists() && newData.val() === root.child('users/' + auth.uid).child('name').val())"
+          },
+          "at": {
+            ".validate": "newData.val() === now"
+          },
+          "got": {
+            ".write": "auth != null && !root.child('blocked/' + auth.uid).exists() && (root.child('approved/' + auth.uid).val() === true || root.child('roles/' + auth.uid).val() === 'admin') && auth.uid === $to && data.parent().child('code').exists() && newData.exists()",
+            ".validate": "newData.val() === true"
+          },
+          "no": {
+            ".write": "auth != null && !root.child('blocked/' + auth.uid).exists() && (root.child('approved/' + auth.uid).val() === true || root.child('roles/' + auth.uid).val() === 'admin') && auth.uid === $to && data.parent().child('code').exists() && newData.exists()",
+            ".validate": "newData.val() === true || newData.val() === 'busy'"
+          },
+          "$altro": {
+            ".validate": false
+          }
+        }
+      }
+    },
     "settings": {
       "superPowers": {
         ".read": "auth != null && !root.child('blocked/' + auth.uid).exists() && (root.child('approved/' + auth.uid).val() === true || root.child('roles/' + auth.uid).val() === 'admin')",

@@ -24,6 +24,7 @@ import { seatsHTML, dieNumbers, numbersHTML } from './tavolo/seats.js';
 import { pilesHTML, backHTML } from './tavolo/piles.js';
 import { figure, liveFigure } from './personaggi/cast.js';
 import { startGates } from './personaggi/ingresso.js';
+import { startShowcase } from './personaggi/vetrina.js';
 import * as moods from './personaggi/moods.js';
 import { FIGURES, figureOf, nameOf } from './personaggi/roster.js';
 import { characterOf } from './bot/characters.js';
@@ -36,6 +37,8 @@ import { whyNot } from './aiuto/testi.js';
 import { Tutorial, coachHTML, placeCoach } from './tutorial/tutorial.js';
 import { ANIMATIONS, TestBench, benchHTML, paintBench } from './admin/testbench.js';
 import { speak, shout } from './tavolo/segreto.js';
+import { Invites, dropCall, refuseCall, watchCalls } from './rete/inviti.js';
+import { crash, deliver, flyAway } from './giocatore/aeroplanino.js';
 import { atTable, install, isApp, paintInstall } from './webapp/webapp.js';
 
 // ------------------------------------------------------------------ stato
@@ -45,6 +48,9 @@ const MARKET = Object.fromEntries(MARKET_CARDS.map(c => [c.key, c]));
 // Su localhost ogni scheda è un giocatore diverso, quindi ricorda per conto suo.
 const store = IS_LOCALHOST ? sessionStorage : localStorage;
 let net = null;
+let invites = null;     // gli inviti mandati da qui
+let calls = [];         // quelli ricevuti
+let stopCalls = null;
 let session = null;
 let uid = null;
 let pub = null;
@@ -221,6 +227,8 @@ function show(screen) {
 }
 
 function render(force) {
+  invites?.keep(pub?.status === 'lobby' ? pub.code : null);
+  renderCall();
   if (force) document.querySelectorAll('[data-sig]').forEach(el => delete el.dataset.sig);
   if (!access) return show('login');
   if (access !== 'ok') { show('waiting'); return renderWaiting(); }
@@ -232,7 +240,6 @@ function render(force) {
   if (!pub) {
     if (gallery) { renderGallery(); return show('gallery'); }
     $('hello').textContent = `Ciao, ${net.name}`;
-    patch($('homeFigure'), myFigure(), () => pickerHTML(myFigure()));
     return show('home');
   }
   if (pub.status === 'lobby') { show('lobby'); return renderLobby(); }
@@ -270,15 +277,17 @@ moods.onMood(() => {
 const face = u => `<i class="face" style="background-image:url(${figure(figureOf(pub, u))})" aria-hidden="true"></i>`;
 
 function renderLobby() {
+  const landed = invites?.arrived(pub.seats) ?? [];
   renderSeats($('lobbySeats'));
   const taken = Object.fromEntries(pub.seats.filter(u => u !== uid).map(u => [figureOf(pub, u), esc(pub.players[u].name)]));
   patch($('lobbyFigure'), JSON.stringify([figureOf(pub, uid), taken]), () => pickerHTML(figureOf(pub, uid), taken));
   $('lobbyCode').textContent = pub.code;
   $('lobbyCount').textContent = `(${pub.seats.length}/7)`;
   const hosting = pub.hostUid === uid;
-  $('lobbyPlayers').innerHTML = pub.seats.map(u => `<li>
+  $('lobbyPlayers').innerHTML = pub.seats.map(u => `<li data-uid="${esc(u)}">
       <span>${face(u)}${esc(pub.players[u].name)}${u === uid ? ' <span class="muted">(tu)</span>' : ''}${pub.players[u].bot ? `<small class="muted" title="${esc(characterOf(pub.players[u].figure).text)}">bot ${characterOf(pub.players[u].figure).name.toLowerCase()}</small>` : ''}</span>
-      ${u === pub.hostUid ? '<span class="muted">ospita</span>' : hosting ? `<button class="link" data-act="kick" data-uid="${esc(u)}">Togli</button>` : ''}</li>`).join('');
+      ${u === pub.hostUid ? '<span class="muted">ospita</span>' : hosting ? `<button class="link" data-act="kick" data-uid="${esc(u)}">Togli</button>` : ''}</li>`).join('')
+    + [...(invites?.pending.values() ?? [])].map(v => `<li class="invited"><span><i class="paper-plane"></i>${esc(v.name)}<small class="muted">in attesa</small></span><button class="link" data-act="uninvite" data-uid="${esc(v.to)}">Annulla</button></li>`).join('');
   const host = pub.hostUid === uid;
   const seven = pub.seats.length === 7;
   $('botRow').hidden = !host || seven;
@@ -292,13 +301,68 @@ function renderLobby() {
     sel.innerHTML = pub.seats.map(u => `<option value="${u}">${esc(pub.players[u].name)}</option>`).join('');
     sel.value = pub.seats.includes(prev) ? prev : pub.seats[6];
   }
+  $('joinRow').hidden = !host || seven || pub.seats.some(u => u !== uid && !pub.players[u].bot); // con qualcuno in sala non lo si lascia a piedi
   $('startBtn').hidden = !host;
   $('startBtn').disabled = pub.seats.length < 2;
   $('lobbyHint').textContent = host
-    ? (pub.seats.length < 2 ? 'Condividi il codice o aggiungi un bot: servono almeno 2 giocatori.' : 'Quando ci siete tutti, avvia la partita.')
+    ? (pub.seats.length < 2 ? 'Invita qualcuno o aggiungi un bot: servono almeno 2 giocatori.' : 'Quando ci siete tutti, avvia la partita.')
     : `In attesa che ${pname(pub.hostUid)} avvii la partita…`;
-  $('leaveBtn').textContent = host ? 'Chiudi la partita' : 'Esci';
+  $('leaveBtn').textContent = host ? 'Chiudi' : 'Esci';
+  $('inviteBtn').disabled = seven;
+  if (seven) openInvite(false);
+  for (const { to, name } of landed) { deliver(to); toast(`${name} si unisce alla partita!`, true); }
 }
+
+// ------------------------------------------------------------------ inviti
+
+function openInvite(on) {
+  if (on === !$('inviteForm').hidden) return;
+  $('inviteForm').hidden = !on;
+  $('inviteBtn').setAttribute('aria-expanded', on);
+  $('inviteError').textContent = '';
+  if (on) { $('inviteInput').value = ''; $('inviteInput').focus(); }
+}
+
+// Controlla che l'utente esista e gli manda l'invito.
+async function invite(typed) {
+  const name = typed.trim().replace(/\s+/g, ' ');
+  if (!/^[A-Za-z0-9 ._-]{3,16}$/.test(name)) throw new Error('Scrivi il nome che usa nel gioco.');
+  const failed = why => e => { console.warn(e); throw new Error(why); };
+  const to = await net.get(`names/${nameKey(name)}`).catch(failed('Non riesco a cercarlo: riprova.'));
+  if (!to) throw new Error(`Nessun utente si chiama ${name}.`);
+  if (to === uid) throw new Error('Questo sei tu!');
+  if (pub.seats.includes(to)) throw new Error(`${name} è già in sala.`);
+  if (invites.pending.has(to)) throw new Error(`${name} ha già il tuo invito: aspetta la risposta.`);
+  if (pub.seats.length + invites.pending.size >= 7) throw new Error('Non ci sono altri posti liberi.');
+  await invites.send(to, name, pub.code).catch(failed(isAdmin ? 'Invito non partito: l’utente non è approvato, oppure vanno ripubblicate le regole di Firebase.' : `${name} non può ricevere inviti.`));
+}
+
+function inviteEnded(why, { name }) {
+  if (pub?.status === 'lobby') {
+    crash();
+    toast(`${name} ${{ refused: 'ha rifiutato l’invito', busy: 'sta giocando un’altra partita', away: 'non è in linea', silent: 'non ha risposto all’invito' }[why]}.`);
+  }
+  render();
+}
+
+// L'invito ricevuto si vede ovunque, anche nel tutorial e nel test. Chi sta giocando davvero lo rifiuta senza accorgersene.
+function renderCall() {
+  const alone = session instanceof TestBench;
+  if (!alone && pub?.status === 'playing') {
+    const missed = calls;
+    calls = [];
+    for (const call of missed) refuseCall(net, call, 'busy').catch(e => console.warn('Rifiuto non inviato', e));
+  }
+  const call = access === 'ok' ? currentCall() : null;
+  const box = $('call');
+  const cost = !call || (pub?.status !== 'lobby' && !alone) ? '' : alone ? `Se accetti, esci dal ${isBench() ? 'test' : 'tutorial'}.` : pub.hostUid === uid ? 'Se accetti, la tua sala si chiude.' : 'Se accetti, esci da questa sala.';
+  const fresh = patch(box, call ? JSON.stringify([call.from, call.at, cost]) : '', () => (call ? `<i class="paper-plane"></i>
+    <p><b>${esc(call.name)}</b> ti invita a giocare.${cost ? `<small>${cost}</small>` : ''}</p>
+    <div class="row"><button class="btn" data-act="refuseCall">Rifiuta</button><button class="btn primary" data-act="acceptCall">Accetta</button></div>` : ''));
+  if (fresh && call && box.hidden) play('ask');
+  box.hidden = !call;
+}
+const currentCall = () => calls.find(c => c.code !== pub?.code);
 
 // ------------------------------------------------------------------ banco di prova
 
@@ -675,7 +739,12 @@ const sendOpinion = () => guarded(async () => {
 function setAccess(value) {
   if (access === value) return;
   access = value;
+  stopCalls?.();
+  invites?.keep(null);
+  calls = [];
   if (value !== 'ok') return session ? leaveLocal() : render();
+  invites = new Invites(net, inviteEnded);
+  stopCalls = watchCalls(net, list => { calls = list; render(); });
   startUsage(net, () => [matchMedia('(pointer: coarse)').matches ? 'tel' : 'pc', isApp() ? 'app' : 'web', `carte_${deck()}`]);
   if (!betaFollowed) { betaFollowed = true; followRule('beta'); }
   net.get(`feedback/${uid}`).then(v => { opinion = v; paintThumb(); }).catch(() => {});
@@ -1388,6 +1457,23 @@ const HANDLERS = {
   tutorBack: () => tutorStep(t => t.go(t.at - 1)),
   tutorEnd: () => leaveLocal(),
   tutorSolo: () => { leaveLocal(); return create(3); },
+  acceptCall: () => guarded(async () => {
+    const call = currentCall();
+    if (!call) return;
+    calls = calls.filter(c => c !== call);
+    try { await joinOther(call.code); } catch (e) { refuseCall(net, call).catch(() => {}); throw e; }
+    dropCall(net, call).catch(() => {});
+    adminOpen = false;
+    gallery = null;
+    if (!$('modal').hidden) $('modalClose').click();
+  }),
+  refuseCall: () => {
+    const call = currentCall();
+    if (!call) return;
+    calls = calls.filter(c => c !== call);
+    refuseCall(net, call).catch(e => console.warn('Rifiuto non inviato', e));
+  },
+  uninvite: el => { invites.end(el.dataset.uid); },
   gallery: () => { gallery = 'action'; note('galleria'); },
   galleryTab: el => { gallery = el.dataset.tab; },
   closeGallery: () => { gallery = null; },
@@ -1491,14 +1577,24 @@ const create = bots => guarded(async () => {
   await enter(code);
 });
 $('createBtn').onclick = () => create(0);
-$('soloBtn').onclick = () => create(3);
 
-$('joinBtn').onclick = () => guarded(async () => {
-  const code = $('codeInput').value.trim().toUpperCase();
+// Dalla propria sala, finché si è soli, si passa a quella di un altro: la propria si chiude solo se di là si può entrare.
+async function joinOther(code) {
   if (!CODE.test(code)) throw new Error('Il codice non è valido: sono 5 lettere o numeri.');
-  if (!(await net.get(`games/${code}/host`))) throw new Error('Partita inesistente: controlla il codice.');
+  if (code === pub?.code) throw new Error('Questo è il codice della tua partita: mandalo a chi vuoi invitare.');
+  const other = JSON.parse(await net.get(`games/${code}/pub`) || 'null');
+  if (!other) throw new Error('Partita inesistente: controlla il codice.');
+  if (other.status !== 'lobby') throw new Error('Quella partita è già iniziata.');
+  if (other.seats.length >= 7) throw new Error('Quella partita è al completo.');
+  if (session) {
+    leaving = true;
+    // tutorial, test e partite finite si lasciano e basta
+    try { if (!(session instanceof TestBench) && pub?.status === 'lobby') await session.leave(); if (session) leaveLocal(); } finally { leaving = false; }
+  }
   await enter(code, { join: true });
-});
+  $('codeInput').value = '';
+}
+$('joinBtn').onclick = () => guarded(() => joinOther($('codeInput').value.trim().toUpperCase()));
 
 $('codeInput').addEventListener('keydown', e => { if (e.key === 'Enter') $('joinBtn').click(); });
 $('startBtn').onclick = () => guarded(async () => {
@@ -1510,6 +1606,25 @@ $('leaveBtn').onclick = async () => {
   const done = await guarded(() => session.leave());
   if (done && session) leaveLocal();
   leaving = false;
+};
+$('inviteBtn').onclick = () => openInvite($('inviteForm').hidden);
+document.addEventListener('pointerdown', e => { if (!e.target.closest('.code-row')) openInvite(false); });
+$('inviteForm').addEventListener('keydown', e => { if (e.key === 'Escape') { openInvite(false); $('inviteBtn').focus(); } });
+$('inviteForm').onsubmit = async e => {
+  e.preventDefault();
+  if ($('inviteSend').disabled) return;
+  $('inviteError').textContent = '';
+  $('inviteSend').disabled = true;
+  try {
+    await invite($('inviteInput').value);
+    openInvite(false);
+    render();
+    flyAway($('inviteBtn'));
+  } catch (err) {
+    $('inviteError').textContent = err.message;
+  } finally {
+    $('inviteSend').disabled = false;
+  }
 };
 $('copyLinkBtn').onclick = async () => {
   const link = `${location.origin}${location.pathname}?g=${pub.code}`;
@@ -1545,6 +1660,7 @@ for (const id of ['stand', 'vault']) $(id).addEventListener('click', () => pub &
 // ------------------------------------------------------------------ avvio
 
 startGates();
+startShowcase($('showcase'), ACTION_CARDS.filter(c => c.key !== 'capo'), k => cardHTML('action', k)); // il Capo non si gioca: scatta da solo
 paintHolds();
 paintDeck();
 startSounds();
@@ -1554,17 +1670,17 @@ startMusic();
 startHelp(() => (session && pub && priv ? { pub, priv, uid } : null));
 const linked = (new URLSearchParams(location.search).get('g') || '').toUpperCase();
 if (CODE.test(linked)) {
-  $('codeInput').value = linked;
   $('inviteNote').hidden = false;
   $('inviteNote').textContent = `Ti hanno invitato alla partita ${linked}. Accedi o registrati per giocare.`;
 }
 
-// Chi è già in una partita la riprende, gli altri restano nella home con il codice pronto.
+// Chi è già in una partita la riprende, chi arriva da un link d'invito entra subito in quella sala.
 async function resume() {
   const code = [linked, store.getItem('setteh.game')].find(c => CODE.test(c || ''));
   const saved = code && await net.get(`games/${code}/pub`);
   const seat = saved && JSON.parse(saved).players[uid];
   if (seat && !seat.left) await enter(code);
+  else if (!seat && !session && CODE.test(linked)) await guarded(() => joinOther(linked));
 }
 
 let signingUp = false;

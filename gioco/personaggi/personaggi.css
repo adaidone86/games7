@@ -395,3 +395,41 @@ html:has(#login:not([hidden])) { overflow-x: clip; }
 @keyframes brinda-cin { 0%, 43% { transform: scale(.6); opacity: 0; } 46%, 53% { transform: none; opacity: 1; } 58%, 100% { transform: scale(1.15); opacity: 0; } }
 @keyframes brinda-testa { 0%, 100%, 88% { transform: none; } 10%, 18% { transform: translateY(4px) rotate(4deg); } 38%, 58% { transform: rotate(-6deg); } 48% { transform: translateY(5px) rotate(-3deg); } 68% { transform: none; } 76%, 81% { transform: translateY(-3px) rotate(5deg); } }
 @keyframes brinda-ciglia { 0%, 36%, 62%, 100% { transform: none; } 42%, 56% { transform: translateY(-6px); } }
+
+/* menù: il Capitalista che gioca una carta (vetrina.js) */
+.showcase { --ch: clamp(84px, min(22dvh, 31vw), 184px); --pelmet: calc(var(--ch) * .12); position: relative; padding: calc(var(--pelmet) + 4px) 5.5% 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: end; gap: 8px clamp(12px, 2vw, 28px); min-width: 0; }
+.showcase .actor { justify-self: end; width: calc(var(--ch) * .96); height: var(--ch); display: grid; justify-items: center; align-items: end; border-bottom: 4px solid var(--ink); clip-path: inset(-12% -20% 0); }
+.showcase .actor .live { width: calc(var(--ch) * .92); transition: transform .45s cubic-bezier(.3, .8, .3, 1); }
+.showcase .actor.away .live { transform: translateY(115%); }
+.showcase .card3d { justify-self: start; display: block; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; transform: none; transition: opacity .3s; }
+.showcase :is(.turning, .card-side) { display: block; }
+.showcase .card3d .back { display: grid; border-width: 4px; }
+.showcase .card3d .card-side { border-radius: 10px; box-shadow: 3px 4px 0 rgb(23 19 15 / .35); }
+.showcase .card3d .card { padding: 4px 4px 6px; border-radius: 10px; box-shadow: inset 0 0 0 4px var(--ink); }
+.showcase .card3d .card :is(.ctext, .marks) { display: none; }
+.showcase .card3d .card .cname { padding: calc(var(--ch) * .03) 3px; border-radius: 6px 6px 0 0; font-size: calc(var(--ch) * .086); line-height: 1; hyphens: none; }
+.showcase .card3d .card::before { min-height: 0; margin: 2px; }
+.showcase .told { grid-column: 1 / -1; box-sizing: border-box; padding: 0 1%; height: 6.6em; text-align: center; font-size: .8125rem; line-height: 1.25; transition: opacity .3s; }
+.showcase .told b { display: block; margin-bottom: 2px; font: 400 1.25em/1.1 var(--display); }
+.showcase .told p { margin: 0; font-size: inherit; text-wrap: balance; }
+.showcase .actor { transition: opacity .3s; }
+.showcase.hush :is(.card3d, .told), .showcase.shut :is(.actor, .card3d, .told) { opacity: 0; pointer-events: none; }
+@media (max-height: 499px) { .showcase { gap: 5px 26px; } .showcase .told { font-size: .75rem; line-height: 1.15; } }
+@media (max-height: 499px) and (max-width: 760px) { .showcase .told { font-size: .6875rem; height: 7em; } }
+@media (max-width: 539px) { .showcase .told { height: 8em; } }
+/* il sipario copre anche le scritte; mantovana e tende raccolte restano a fare da cornice */
+.drapes { position: absolute; inset: 0; container-type: size; overflow: hidden; pointer-events: none; }
+.drapes .cloth { position: absolute; inset: 0 50% 0 0; background: repeating-linear-gradient(90deg, rgb(23 19 15 / .5) 0 2px, transparent 2px 9px, rgb(23 19 15 / .2) 9px 17px, transparent 17px 22px), #b23a26; border-right: 5px solid var(--ink); transform-origin: 0 0; transform: scaleX(.1); }
+.drapes .cloth + .cloth { inset: 0 0 0 50%; border-right: 0; border-left: 5px solid var(--ink); transform-origin: 100% 0; }
+.drapes .pelmet { position: absolute; inset: 0 0 auto; height: calc(var(--pelmet) + 3px); background: radial-gradient(circle at 50% 0, #b23a26 0 calc(var(--pelmet) - 3px), var(--ink) calc(var(--pelmet) - 2px) var(--pelmet), transparent calc(var(--pelmet) + 1px)) 50% 0 / calc(var(--pelmet) * 1.7) 100% repeat-x; border-top: 3px solid var(--ink); }
+.drapes :is(.pal, .tug, .clap) { --big: min(110cqh, 60cqw); position: absolute; visibility: hidden; }
+.drapes .pal { bottom: 0; right: 50%; width: var(--big); aspect-ratio: 284 / 250; translate: 3.5%; transform-origin: 50% 100%; }
+.drapes .pal + .pal { right: auto; left: 50%; translate: -7.7%; }
+.drapes .pal .live, .drapes .pal svg { display: block; width: 100%; height: 100%; }
+.p-five-arm { transform-origin: 108px 186px; }
+.p-five-fore { transform-origin: 62px 206px; }
+.drapes .clap { left: calc(50% - var(--big) * .2); bottom: calc(var(--big) * .29); width: calc(var(--big) * .4); aspect-ratio: 1; fill: #f1c84b; stroke: var(--ink); stroke-width: 4; stroke-linejoin: round; }
+.drapes .tug { --m: min(76cqh, 38cqw); left: calc(50% - var(--m) * .22); top: 55%; }
+.drapes .tug + .tug { left: calc(50% + var(--m) * .22); }
+.drapes .tug .mano { left: calc(var(--gx, .5) * var(--m) * -1); top: calc(var(--gy, .45) * var(--m) * -1); transform: rotate(90deg); }
+.drapes .tug + .tug .mano { transform: rotate(-90deg); }

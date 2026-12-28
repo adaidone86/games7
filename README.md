@@ -41,6 +41,7 @@ La pagina **Amministrazione** ha tre schede: Utenti (chi è online, ultimo acces
 In **Amministrazione** il pulsante **Test delle carte** apre una partita finta che non scrive nulla nel database: si sceglie una carta, il tavolo si prepara da solo, e si gioca a turno come tutti e tre i Capitalisti. Si possono cambiare monete, Setteh™, prezzo, giro e risultato del dado, e annullare ogni mossa. La sezione **Animazioni** le fa partire una alla volta o tutte in fila.
 
 - Il nome che vedono gli altri si cambia nelle **Opzioni**; lo username per accedere resta quello. `names/` tiene l'elenco dei nomi già presi.
+- Dalla sala d'attesa si invita un utente per nome: l'invito sta in `invites/{invitato}/{chi invita}` e scade dopo due minuti.
 - Firebase vuole un'email: lo username diventa `username@setteh.local`, un indirizzo finto. Quindi non esiste il recupero password.
 - Password dimenticata: in **Authentication → Utenti** elimina l'account, e in **Amministrazione** blocca e rimuovi il vecchio utente. Poi la persona si registra di nuovo e va riapprovata.
 
@@ -66,7 +67,7 @@ Il gioco sta in `gioco/`, una cartella per argomento.
 |---|---|---|
 | `gioco/motore/` | Le regole, senza rete né grafica | `engine.js` turni, tasse, effetti delle carte, vittorie · `cards.js` nomi, testi e copie delle carte |
 | `gioco/rete/` | Partite online | `sede.js` gli indirizzi da cui il gioco può partire: se cambia sito, va aggiunto lì · `posta.js` i messaggi per email · `net.js` Firebase, oppure `localStorage` in modalità `LOCAL` · `host.js` l'arbitro, nel browser di chi crea la partita · `session.js` la partita vista da un giocatore |
-| `gioco/personaggi/` | I Capitalisti | `roster.js` nomi e motti, si cambiano solo qui · `cast.js` i disegni, anche di sedia, banca e chi fa il Mercato · `ink.js` la penna che li traccia · `picker.js` la scelta · `personaggi.css` |
+| `gioco/personaggi/` | I Capitalisti | `roster.js` nomi e motti, si cambiano solo qui · `cast.js` i disegni, anche di sedia, banca e chi fa il Mercato · `ink.js` la penna che li traccia · `picker.js` la scelta in sala d'attesa · `vetrina.js` chi gioca una carta nel menù · `personaggi.css` |
 | `gioco/bot/` | I giocatori automatici | `characters.js` il carattere di ogni personaggio, si ritocca solo qui · `brain.js` come decidono, vedendo solo tavolo e propria mano · `players.js` quando muovono, nel browser di chi ospita |
 | `gioco/carte/` | I disegni delle carte | `<chiave>.webp`, uno per carta: solo l'inchiostro, ritagliato dagli originali in `gioco/img/` · `originali/` le carte intere · `inchiostro/` i disegni in bianco e nero · `deck.js` la scelta tra i tre |
 | `gioco/tavolo/` | Ciò che sta sul tavolo e intorno | `seats.js` avversari seduti · `tycoon.js` il Mercato (moneta, Sponge o Krogyn), con il prezzo · `vault.js` il forziere con il Tesoro della MasSETTEria (il Tesoriere è in `personaggi/tesoriere.js`) · `loot.js` monete e 7 · `cheques.js` gli assegni delle azioni · `piles.js` mazzi e scarti |

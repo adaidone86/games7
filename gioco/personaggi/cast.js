@@ -317,7 +317,7 @@ const DRAW = {
  },
  // I due riservati agli amministratori: hanno una versione sola.
  vip1(p,f,n,lean){
-  if(lean)(lean==='walk'?walkBody:leanBody)(p,'vip1');else p.part('body',()=>{
+  if(lean)({walk:walkBody,five:fiveBody}[lean]??leanBody)(p,'vip1');else p.part('body',()=>{
   const T=p.blob([[62,290],[66,226],[82,178],[114,158],[142,154],[170,158],[200,178],[216,226],[220,290]],{fill:K});p.cloth(T,[66,176,130,290]);p.cloth(T,[158,184,216,290],{skip:.4});
   p.blob([[126,130],[158,130],[162,162],[142,172],[122,162]]);
   const S=p.blob([[118,156],[142,164],[166,156],[162,200],[142,262],[122,200]],{w:2});p.hatch(S,[144,200,170,262],.5,6);
@@ -349,14 +349,14 @@ const DRAW = {
   steam(p,80,204,56);tears(p,112,172,98);
   });
   // lancia in aria la moneta del 7
-  if(lean){p.raw('</g>');if(lean==='lean')toastArm(p,'vip1');return;}
+  if(lean){p.raw('</g>');if(lean==='lean')toastArm(p,'vip1');if(lean==='five')fiveArm(p,'vip1');return;}
   p.part('arm-l',()=>{sleeve(p,[[86,200],[42,226],[50,176]],27);cuff(p,[50,176],[50,167],17);
   p.part('cash',()=>{p.blob(circ(48,112,18),{fill:G,w:3});p.raw(`<circle cx="48" cy="112" r="12.5" fill="none" stroke="${K}" stroke-width="1.6"/><text x="48" y="119" text-anchor="middle" font-size="20" font-weight="900" font-family="Arial,sans-serif" fill="${K}">7</text>`);});
   H(p,[50,151,1.05,-4],'pinch');});
   p.part('arm-r',()=>{sleeve(p,[[198,200],[234,244],[204,250]],28);cuff(p,[202,250],[194,250],18);if(n){p.fan(184,250,8,n);H(p,[184,250,1.05,-8,-1],'fist');}else H(p,[180,252,1.05,-80,-1],'open');});
  },
  vip2(p,f,n,lean){
-  if(lean)(lean==='walk'?walkBody:leanBody)(p,'vip2');else p.part('body',()=>{
+  if(lean)({walk:walkBody,five:fiveBody}[lean]??leanBody)(p,'vip2');else p.part('body',()=>{
   const T=p.blob([[38,290],[42,220],[58,176],[100,152],[142,146],[184,152],[226,176],[242,220],[246,290]],{fill:K});p.cloth(T,[42,170,116,290]);p.cloth(T,[170,176,244,290],{skip:.4});
   // dolcevita e giacca
   const S=p.blob([[112,150],[142,146],[172,150],[166,206],[142,276],[118,206]],{w:2.2});for(let x=118;x<170;x+=8)p.ink([[x,156],[142+(x-142)*.7,206],[142+(x-142)*.2,262]],1.2);
@@ -384,7 +384,7 @@ const DRAW = {
   steam(p,76,208,50);tears(p,110,174,96);
   });
   // si arriccia un baffo; l'altra mano tiene il bastone con il pomo del 7
-  if(lean){p.raw('</g>');if(lean==='lean')toastArm(p,'vip2');return;}
+  if(lean){p.raw('</g>');if(lean==='lean')toastArm(p,'vip2');if(lean==='five')fiveArm(p,'vip2');return;}
   p.part('arm-l',()=>{sleeve(p,[[62,200],[36,250],[76,186]],34);cuff(p,[77,184],[81,173],20);H(p,[88,152,1.15,14],'pinch');});
   p.part('arm-r',()=>{sleeve(p,[[222,200],[258,238],[236,252]],34);cuff(p,[234,250],[225,247],20);if(n)p.fan(206,246,10,n);else p.part('cane',()=>{p.limbs([[[[200,292],[200,196]],7]],{fill:'#6b5a48',w:3});p.blob(circ(200,186,17),{fill:G,w:3.2});p.raw(`<text x="200" y="193" text-anchor="middle" font-size="20" font-weight="900" font-family="Arial,sans-serif" fill="${K}">7</text>`);});H(p,[n?206:201,242,1.15,-8,-1],'fist');});
  },
@@ -447,6 +447,20 @@ function toastArm(p,who){
   },true);
   p.raw('</g>');
 }
+// Il busto visto di fronte.
+function chest(p,right){
+  const T=p.blob([[142,150],[116,158],[98,180],[94,236],[100,304],[142,312],[184,304],[190,236],[186,180],[168,158]],{fill:K,line:W,w:1.3});p.cloth(T,[94,160,128,306]);p.cloth(T,[164,170,190,304],{skip:.35});
+  if(right){
+    p.blob([[128,128],[164,128],[168,158],[150,170],[126,156]]);
+    const c=p.blob([[126,154],[150,164],[174,154],[166,206],[150,292],[134,206]],{w:2});p.hatch(c,[150,190,176,292],.5,6);[262,280].forEach(y=>p.dot(151,y,2.4));
+    p.ink([[124,154],[114,186],[130,202],[146,292]],2.4,W);p.ink([[176,154],[182,186],[168,202],[154,292]],2.4,W);
+    p.blob([[150,166],[130,154],[128,178]],{fill:G,w:2.2});p.blob([[150,166],[170,154],[172,178]],{fill:G,w:2.2});p.blob(circ(150,166,5),{fill:G,w:2});
+  }else{
+    const c=p.blob([[122,150],[150,146],[178,150],[170,206],[150,296],[130,206]],{w:2.2});for(let x=126;x<176;x+=8)p.ink([[x,156],[150+(x-150)*.6,216],[150+(x-150)*.2,284]],1.2);
+    const N=p.blob([[120,128],[176,128],[180,152],[149,164],[116,152]],{w:2.6});for(let x=124;x<176;x+=6)p.ink([[x,134],[x+(x-149)*.05,156]],1.4);
+    p.ink([[120,152],[110,186],[126,200],[146,292]],2.6,W);p.ink([[180,152],[184,186],[172,200],[154,292]],2.6,W);
+  }
+}
 // In cammino verso destra, con gambe e braccia mobili; stesse misure di chi è appoggiato (p-walk-…).
 function walkBody(p,who){
   const right=who==='vip1',k=right?1:1.1;
@@ -460,19 +474,25 @@ function walkBody(p,who){
   });
   const arm=n=>p.part(`walk-arm-${n}`,()=>{sleeve(p,[[142,184],[134,232],[156,266]],32);cuff(p,[155,264],[162,272],20);H(p,[172,282,1.05,130],'fist');});
   arm('b');leg('b');leg('a');
-  const T=p.blob([[142,150],[116,158],[98,180],[94,236],[100,304],[142,312],[184,304],[190,236],[186,180],[168,158]],{fill:K,line:W,w:1.3});p.cloth(T,[94,160,128,306]);p.cloth(T,[164,170,190,304],{skip:.35});
-  if(right){
-    p.blob([[128,128],[164,128],[168,158],[150,170],[126,156]]);
-    const c=p.blob([[126,154],[150,164],[174,154],[166,206],[150,292],[134,206]],{w:2});p.hatch(c,[150,190,176,292],.5,6);[262,280].forEach(y=>p.dot(151,y,2.4));
-    p.ink([[124,154],[114,186],[130,202],[146,292]],2.4,W);p.ink([[176,154],[182,186],[168,202],[154,292]],2.4,W);
-    p.blob([[150,166],[130,154],[128,178]],{fill:G,w:2.2});p.blob([[150,166],[170,154],[172,178]],{fill:G,w:2.2});p.blob(circ(150,166,5),{fill:G,w:2});
-  }else{
-    const c=p.blob([[122,150],[150,146],[178,150],[170,206],[150,296],[130,206]],{w:2.2});for(let x=126;x<176;x+=8)p.ink([[x,156],[150+(x-150)*.6,216],[150+(x-150)*.2,284]],1.2);
-    const N=p.blob([[120,128],[176,128],[180,152],[149,164],[116,152]],{w:2.6});for(let x=124;x<176;x+=6)p.ink([[x,134],[x+(x-149)*.05,156]],1.4);
-    p.ink([[120,152],[110,186],[126,200],[146,292]],2.6,W);p.ink([[180,152],[184,186],[172,200],[154,292]],2.6,W);
-  }
+  chest(p,right);
   arm('a');
   p.raw('</g><g>');
+}
+// A mezzo busto, con il braccio alzato per battere il cinque: spalla 108,186, gomito 62,206 (p-five-… in personaggi.css).
+function fiveBody(p,who){
+  const right=who==='vip1',k=right?1:1.1;
+  p.raw(right?'<g>':`<g transform="translate(${142+142*k} 0) scale(${-k} 1)">`);
+  sleeve(p,[[178,186],[200,232],[194,300]],34);
+  chest(p,right);
+  p.raw('</g><g>');
+}
+function fiveArm(p,who){
+  p.raw(who==='vip1'?'<g>':'<g transform="translate(298.2 0) scale(-1.1 1)">');
+  p.part('five-arm',()=>{
+    p.part('five-fore',()=>{H(p,[33,114,1.35,-4],'open');sleeve(p,[[62,206],[47,170],[37,142]],31);cuff(p,[38,143],[35,133],21);});
+    sleeve(p,[[112,186],[84,204],[62,206]],34);
+  });
+  p.raw('</g>');
 }
 const SEEDS = {barone: 3, rendita: 11, dividendo: 21, startup: 31, cambiale: 41, bonus: 51, plusvalenza: 61, vip1: 77, vip2: 87};
 function circ(x,y,r){return Array.from({length:8},(_,i)=>[x+r*Math.cos(i*Math.PI/4),y+r*Math.sin(i*Math.PI/4)])}
@@ -494,14 +514,15 @@ export function liveFigure(id, cards = 0) {
 }
 // Per la prima pagina (ingresso.js). `tag` rende unici i nomi interni: lo stesso disegno sta in più schermate,
 // e un ritaglio preso da una schermata nascosta non si vedrebbe.
-export const gateFigure = (id, tag) => figureSVG(id, 0, tag).replace('<svg ', `<svg class="c-${id.split('-')[0]}" `);
-const standing = pose => (who, tag) => {
+export const gateFigure = (id, tag, cards = 0) => figureSVG(id, cards, tag).replace('<svg ', `<svg class="c-${id.split('-')[0]}" `);
+const standing = (pose, box = '30 -6 202 430') => (who, tag) => {
   const p = pen(`${tag}${who}${pose}`, SEEDS[who]);
   DRAW[who](p, false, 0, pose);
-  return p.svg('30 -6 202 430').replace('<svg ', `<svg class="c-${who}" `);
+  return p.svg(box).replace('<svg ', `<svg class="c-${who}" `);
 };
 export const leaning = standing('lean'); // Sponge ha il riquadro a destra, Krogyn a sinistra
 export const strolling = standing('walk');
+export const fiving = standing('five', '0 0 284 250'); // Krogyn a sinistra, Sponge a destra
 export function figure(id, cards = 0) {
   const key = `${id}:${Math.min(cards, MAX_FAN)}`;
   return url(key, () => figureSVG(id, cards));

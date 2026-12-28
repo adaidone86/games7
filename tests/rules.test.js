@@ -262,3 +262,31 @@ test('nome scelto: solo il proprio, libero, e nelle mosse vale quello nuovo', ()
   yes(canWrite(renamed, 'bruno', { ...pick('bruno', 'Pino'), 'names/zio bruno': null }), 'cambiarlo ancora e liberare quello di prima');
   yes(canWrite(renamed, 'bruno', { 'users/bruno/nick': null, 'names/bruno': 'bruno', 'names/zio bruno': null }), 'tornare allo username');
 });
+
+test('inviti: li manda chi gioca a chi può giocare, e li legge solo chi li riceve', () => {
+  const code = Object.keys(db.games)[0];
+  const invite = (from, to, extra = {}) => ({ [`invites/${to}/${from}`]: { code, name: db.users[from]?.name, at: NOW, ...extra } });
+  yes(canWrite(db, 'bruno', invite('bruno', 'anna')), 'invitare');
+  yes(canWrite(db, 'capo', invite('capo', 'anna')), 'l\'amministratore invita');
+  no(canWrite(db, 'bruno', invite('anna', 'bruno')), 'invitare a nome di un altro');
+  no(canWrite(db, 'bruno', invite('bruno', 'anna', { name: 'Capo' })), 'firmarsi con un altro nome');
+  no(canWrite(db, 'bruno', invite('bruno', 'anna', { code: 'ZZZZZ' })), 'partita inesistente');
+  no(canWrite(db, 'bruno', invite('bruno', 'anna', { testo: 'ciao' })), 'altri campi');
+  no(canWrite(db, 'bruno', invite('bruno', 'bruno')), 'invitare se stessi');
+  for (const uid of ['nuovo', 'cattivo']) {
+    no(canWrite(db, uid, invite(uid, 'anna')), `${uid} invita`);
+    no(canWrite(db, 'bruno', invite('bruno', uid)), `invitare ${uid}`);
+  }
+  const sent = { ...db, invites: { anna: { bruno: { code, name: 'Bruno', at: NOW } } } };
+  yes(canRead(sent, 'anna', 'invites/anna'), 'leggere i propri');
+  yes(canRead(sent, 'bruno', 'invites/anna/bruno'), 'seguire la risposta');
+  no(canRead(sent, 'bruno', 'invites/anna'), 'leggere quelli di un altro');
+  yes(canWrite(sent, 'anna', { 'invites/anna/bruno/no': true }), 'rifiutare');
+  yes(canWrite(sent, 'anna', { 'invites/anna/bruno/no': 'busy' }), 'rifiutare perché si gioca');
+  yes(canWrite(sent, 'anna', { 'invites/anna/bruno/got': true }), 'segnarlo arrivato');
+  no(canWrite(sent, 'capo', { 'invites/anna/bruno/got': true }), 'segnarlo arrivato da estranei');
+  no(canWrite(sent, 'anna', { 'invites/anna/bruno/no': 'ciao' }), 'risposta inventata');
+  no(canWrite(sent, 'bruno', { 'invites/anna/capo/no': true }), 'rifiutare per un altro');
+  no(canWrite(db, 'anna', { 'invites/anna/bruno/no': true }), 'rifiutare un invito che non c\'è');
+  for (const uid of ['anna', 'bruno']) yes(canWrite(sent, uid, { 'invites/anna/bruno': null }), `${uid} lo toglie`);
+});

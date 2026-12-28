@@ -9,7 +9,7 @@
   <meta name="author" content="Giuseppe Daidone, Antonino Daidone">
   <meta name="copyright" content="© 2026 Giuseppe e Antonino Daidone. Tutti i diritti riservati.">
   <meta name="theme-color" content="#17130f">
-  <link rel="icon" type="image/svg+xml" href="./gioco/aspetto/icona.svg?v=0.0.29">
+  <link rel="icon" type="image/svg+xml" href="./gioco/aspetto/icona.svg?v=0.0.30">
   <!-- app da installare: vedi gioco/webapp/webapp.js -->
   <link rel="apple-touch-icon" href="gioco/webapp/icona-iphone.png">
   <meta name="apple-mobile-web-app-title" content="SETTEH">
@@ -28,65 +28,68 @@
   <!-- Ogni file porta il numero di versione: a ogni versione nuova i browser riscaricano tutto. npm test controlla che siano allineati. -->
   <script type="importmap">
   { "imports": {
-    "./config.js": "./config.js?v=0.0.29",
-    "./gioco/admin/tables.js": "./gioco/admin/tables.js?v=0.0.29",
-    "./gioco/admin/stats.js": "./gioco/admin/stats.js?v=0.0.29",
-    "./gioco/admin/statsview.js": "./gioco/admin/statsview.js?v=0.0.29",
-    "./gioco/admin/usage.js": "./gioco/admin/usage.js?v=0.0.29",
-    "./gioco/admin/testbench.js": "./gioco/admin/testbench.js?v=0.0.29",
-    "./gioco/bot/brain.js": "./gioco/bot/brain.js?v=0.0.29",
-    "./gioco/aiuto/aiuto.js": "./gioco/aiuto/aiuto.js?v=0.0.29",
-    "./gioco/aiuto/testi.js": "./gioco/aiuto/testi.js?v=0.0.29",
-    "./gioco/suoni/volume.js": "./gioco/suoni/volume.js?v=0.0.29",
-    "./gioco/suoni/musica.js": "./gioco/suoni/musica.js?v=0.0.29",
-    "./gioco/suoni/radio.js": "./gioco/suoni/radio.js?v=0.0.29",
-    "./gioco/suoni/suoni.js": "./gioco/suoni/suoni.js?v=0.0.29",
-    "./gioco/bot/characters.js": "./gioco/bot/characters.js?v=0.0.29",
-    "./gioco/bot/players.js": "./gioco/bot/players.js?v=0.0.29",
-    "./gioco/giocatore/cardview.js": "./gioco/giocatore/cardview.js?v=0.0.29",
-    "./gioco/giocatore/titoli.js": "./gioco/giocatore/titoli.js?v=0.0.29",
-    "./gioco/giocatore/effects.js": "./gioco/giocatore/effects.js?v=0.0.29",
-    "./gioco/giocatore/esiti.js": "./gioco/giocatore/esiti.js?v=0.0.29",
-    "./gioco/giocatore/mani.js": "./gioco/giocatore/mani.js?v=0.0.29",
-    "./gioco/giocatore/giornale.js": "./gioco/giocatore/giornale.js?v=0.0.29",
-    "./gioco/giocatore/holds.js": "./gioco/giocatore/holds.js?v=0.0.29",
-    "./gioco/carte/deck.js": "./gioco/carte/deck.js?v=0.0.29",
-    "./gioco/motore/cards.js": "./gioco/motore/cards.js?v=0.0.29",
-    "./gioco/motore/engine.js": "./gioco/motore/engine.js?v=0.0.29",
-    "./gioco/personaggi/cast.js": "./gioco/personaggi/cast.js?v=0.0.29",
-    "./gioco/personaggi/ingresso.js": "./gioco/personaggi/ingresso.js?v=0.0.29",
-    "./gioco/personaggi/ink.js": "./gioco/personaggi/ink.js?v=0.0.29",
-    "./gioco/personaggi/moods.js": "./gioco/personaggi/moods.js?v=0.0.29",
-    "./gioco/personaggi/picker.js": "./gioco/personaggi/picker.js?v=0.0.29",
-    "./gioco/personaggi/roster.js": "./gioco/personaggi/roster.js?v=0.0.29",
-    "./gioco/rete/host.js": "./gioco/rete/host.js?v=0.0.29",
-    "./gioco/rete/sede.js": "./gioco/rete/sede.js?v=0.0.29",
-    "./gioco/rete/net.js": "./gioco/rete/net.js?v=0.0.29",
-    "./gioco/rete/posta.js": "./gioco/rete/posta.js?v=0.0.29",
-    "./gioco/rete/session.js": "./gioco/rete/session.js?v=0.0.29",
-    "./gioco/tavolo/piles.js": "./gioco/tavolo/piles.js?v=0.0.29",
-    "./gioco/tavolo/cheques.js": "./gioco/tavolo/cheques.js?v=0.0.29",
-    "./gioco/tavolo/loot.js": "./gioco/tavolo/loot.js?v=0.0.29",
-    "./gioco/tavolo/seats.js": "./gioco/tavolo/seats.js?v=0.0.29",
-    "./gioco/personaggi/tesoriere.js": "./gioco/personaggi/tesoriere.js?v=0.0.29",
-    "./gioco/tavolo/segreto.js": "./gioco/tavolo/segreto.js?v=0.0.29",
-    "./gioco/tavolo/tycoon.js": "./gioco/tavolo/tycoon.js?v=0.0.29",
-    "./gioco/tavolo/vault.js": "./gioco/tavolo/vault.js?v=0.0.29",
-    "./gioco/tutorial/steps.js": "./gioco/tutorial/steps.js?v=0.0.29",
-    "./gioco/tutorial/tutorial.js": "./gioco/tutorial/tutorial.js?v=0.0.29",
-    "./gioco/webapp/webapp.js": "./gioco/webapp/webapp.js?v=0.0.29"
+    "./config.js": "./config.js?v=0.0.30",
+    "./gioco/rete/inviti.js": "./gioco/rete/inviti.js?v=0.0.30",
+    "./gioco/giocatore/aeroplanino.js": "./gioco/giocatore/aeroplanino.js?v=0.0.30",
+    "./gioco/admin/tables.js": "./gioco/admin/tables.js?v=0.0.30",
+    "./gioco/admin/stats.js": "./gioco/admin/stats.js?v=0.0.30",
+    "./gioco/admin/statsview.js": "./gioco/admin/statsview.js?v=0.0.30",
+    "./gioco/admin/usage.js": "./gioco/admin/usage.js?v=0.0.30",
+    "./gioco/admin/testbench.js": "./gioco/admin/testbench.js?v=0.0.30",
+    "./gioco/bot/brain.js": "./gioco/bot/brain.js?v=0.0.30",
+    "./gioco/aiuto/aiuto.js": "./gioco/aiuto/aiuto.js?v=0.0.30",
+    "./gioco/aiuto/testi.js": "./gioco/aiuto/testi.js?v=0.0.30",
+    "./gioco/suoni/volume.js": "./gioco/suoni/volume.js?v=0.0.30",
+    "./gioco/suoni/musica.js": "./gioco/suoni/musica.js?v=0.0.30",
+    "./gioco/suoni/radio.js": "./gioco/suoni/radio.js?v=0.0.30",
+    "./gioco/suoni/suoni.js": "./gioco/suoni/suoni.js?v=0.0.30",
+    "./gioco/bot/characters.js": "./gioco/bot/characters.js?v=0.0.30",
+    "./gioco/bot/players.js": "./gioco/bot/players.js?v=0.0.30",
+    "./gioco/giocatore/cardview.js": "./gioco/giocatore/cardview.js?v=0.0.30",
+    "./gioco/giocatore/titoli.js": "./gioco/giocatore/titoli.js?v=0.0.30",
+    "./gioco/giocatore/effects.js": "./gioco/giocatore/effects.js?v=0.0.30",
+    "./gioco/giocatore/esiti.js": "./gioco/giocatore/esiti.js?v=0.0.30",
+    "./gioco/giocatore/mani.js": "./gioco/giocatore/mani.js?v=0.0.30",
+    "./gioco/giocatore/giornale.js": "./gioco/giocatore/giornale.js?v=0.0.30",
+    "./gioco/giocatore/holds.js": "./gioco/giocatore/holds.js?v=0.0.30",
+    "./gioco/carte/deck.js": "./gioco/carte/deck.js?v=0.0.30",
+    "./gioco/motore/cards.js": "./gioco/motore/cards.js?v=0.0.30",
+    "./gioco/motore/engine.js": "./gioco/motore/engine.js?v=0.0.30",
+    "./gioco/personaggi/cast.js": "./gioco/personaggi/cast.js?v=0.0.30",
+    "./gioco/personaggi/ingresso.js": "./gioco/personaggi/ingresso.js?v=0.0.30",
+    "./gioco/personaggi/vetrina.js": "./gioco/personaggi/vetrina.js?v=0.0.30",
+    "./gioco/personaggi/ink.js": "./gioco/personaggi/ink.js?v=0.0.30",
+    "./gioco/personaggi/moods.js": "./gioco/personaggi/moods.js?v=0.0.30",
+    "./gioco/personaggi/picker.js": "./gioco/personaggi/picker.js?v=0.0.30",
+    "./gioco/personaggi/roster.js": "./gioco/personaggi/roster.js?v=0.0.30",
+    "./gioco/rete/host.js": "./gioco/rete/host.js?v=0.0.30",
+    "./gioco/rete/sede.js": "./gioco/rete/sede.js?v=0.0.30",
+    "./gioco/rete/net.js": "./gioco/rete/net.js?v=0.0.30",
+    "./gioco/rete/posta.js": "./gioco/rete/posta.js?v=0.0.30",
+    "./gioco/rete/session.js": "./gioco/rete/session.js?v=0.0.30",
+    "./gioco/tavolo/piles.js": "./gioco/tavolo/piles.js?v=0.0.30",
+    "./gioco/tavolo/cheques.js": "./gioco/tavolo/cheques.js?v=0.0.30",
+    "./gioco/tavolo/loot.js": "./gioco/tavolo/loot.js?v=0.0.30",
+    "./gioco/tavolo/seats.js": "./gioco/tavolo/seats.js?v=0.0.30",
+    "./gioco/personaggi/tesoriere.js": "./gioco/personaggi/tesoriere.js?v=0.0.30",
+    "./gioco/tavolo/segreto.js": "./gioco/tavolo/segreto.js?v=0.0.30",
+    "./gioco/tavolo/tycoon.js": "./gioco/tavolo/tycoon.js?v=0.0.30",
+    "./gioco/tavolo/vault.js": "./gioco/tavolo/vault.js?v=0.0.30",
+    "./gioco/tutorial/steps.js": "./gioco/tutorial/steps.js?v=0.0.30",
+    "./gioco/tutorial/tutorial.js": "./gioco/tutorial/tutorial.js?v=0.0.30",
+    "./gioco/webapp/webapp.js": "./gioco/webapp/webapp.js?v=0.0.30"
   } }
   </script>
-  <link rel="stylesheet" href="gioco/aspetto/style.css?v=0.0.29">
-  <link rel="stylesheet" href="gioco/personaggi/personaggi.css?v=0.0.29">
-  <link rel="stylesheet" href="gioco/aspetto/tavolo.css?v=0.0.29">
-  <link rel="stylesheet" href="gioco/aspetto/vignetta.css?v=0.0.29">
-  <link rel="stylesheet" href="gioco/aspetto/giornale.css?v=0.0.29">
-  <link rel="stylesheet" href="gioco/aspetto/radio.css?v=0.0.29">
-  <link rel="stylesheet" href="gioco/aspetto/schermate.css?v=0.0.29">
-  <link rel="stylesheet" href="gioco/tutorial/tutorial.css?v=0.0.29">
-  <link rel="stylesheet" href="gioco/aiuto/aiuto.css?v=0.0.29">
-  <link rel="stylesheet" href="gioco/aspetto/titoli.css?v=0.0.29">
+  <link rel="stylesheet" href="gioco/aspetto/style.css?v=0.0.30">
+  <link rel="stylesheet" href="gioco/personaggi/personaggi.css?v=0.0.30">
+  <link rel="stylesheet" href="gioco/aspetto/tavolo.css?v=0.0.30">
+  <link rel="stylesheet" href="gioco/aspetto/vignetta.css?v=0.0.30">
+  <link rel="stylesheet" href="gioco/aspetto/giornale.css?v=0.0.30">
+  <link rel="stylesheet" href="gioco/aspetto/radio.css?v=0.0.30">
+  <link rel="stylesheet" href="gioco/aspetto/schermate.css?v=0.0.30">
+  <link rel="stylesheet" href="gioco/tutorial/tutorial.css?v=0.0.30">
+  <link rel="stylesheet" href="gioco/aiuto/aiuto.css?v=0.0.30">
+  <link rel="stylesheet" href="gioco/aspetto/titoli.css?v=0.0.30">
   <script>try { document.documentElement.dataset.holds = localStorage.getItem('setteh.holds') || 'destra'; document.documentElement.dataset.cards = localStorage.getItem('setteh.cards') || 'gioco'; } catch {}</script>
 </head>
 <body>
@@ -141,18 +144,15 @@
     <section class="sheet pair">
       <div class="half">
         <div class="hello-row"><h2 id="hello"></h2><button class="btn small admin-btn" data-act="admin" hidden></button><button class="btn small" data-act="signOut">Scollegati</button></div>
-        <button id="createBtn" class="btn primary ico ico-crea">Crea una partita</button>
-        <button id="soloBtn" class="btn ico left ico-bot">Gioca contro i bot</button>
-        <p class="or">oppure entra con un codice</p>
-        <div class="join-row">
-          <input id="codeInput" maxlength="5" placeholder="CODICE" aria-label="Codice partita" autocapitalize="characters" autocomplete="off" spellcheck="false">
-          <button id="joinBtn" class="btn">Entra</button>
+        <div class="menu-list">
+          <button id="createBtn" class="btn primary ico ico-crea">Crea una partita</button>
+          <hr>
+          <button id="tutorialBtn" class="btn ico ico-tutorial" data-act="tutorial">Tutorial</button>
+          <button id="galleryBtn" class="btn ico left ico-carte" data-act="gallery">Tutte le carte</button>
         </div>
-        <button id="tutorialBtn" class="btn ico ico-tutorial" data-act="tutorial">Tutorial</button>
-        <button id="galleryBtn" class="btn ico left ico-carte" data-act="gallery">Tutte le carte</button>
       </div>
       <div class="half">
-        <div id="homeFigure" class="cast-pick"></div>
+        <div id="showcase" class="showcase"></div>
         <div class="tools-row"><button class="btn ico ico-opzioni" data-act="options">Opzioni</button><button class="btn red ico ico-installa" data-act="install" hidden>Installa l’app</button></div>
       </div>
       <div class="foot-row"><button class="link rules-link" data-act="rules">Regolamento</button><button id="thumbBtn" class="thumb-btn" data-act="opinion" aria-pressed="false" title="Ti piace SETTEH? Di' la tua" aria-label="Ti piace SETTEH? Di' la tua"><i class="thumb"></i></button><button class="link rules-link" data-act="credits">Ringraziamenti &amp; Licenza</button></div>
@@ -183,7 +183,13 @@
         <p class="kicker">Codice partita</p>
         <div class="code-row">
           <div id="lobbyCode" class="big-code">-----</div>
-          <button id="copyLinkBtn" class="btn small">Copia link</button>
+          <button id="inviteBtn" class="btn ico ico-invita" aria-expanded="false" aria-controls="inviteForm">Invita</button>
+          <form id="inviteForm" class="invite-box" autocomplete="off" hidden>
+            <label for="inviteInput">Nome dell’utente da invitare</label>
+            <div class="join-row"><input id="inviteInput" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false"><button id="inviteSend" class="btn primary">Invia</button></div>
+            <p id="inviteError" class="error" role="alert"></p>
+            <button id="copyLinkBtn" type="button" class="link">Copia il link per chi non è iscritto</button>
+          </form>
         </div>
         <h2>Capitalisti in sala <span id="lobbyCount" class="muted"></span></h2>
         <div id="lobbySeats" class="seats" aria-hidden="true"></div>
@@ -195,14 +201,20 @@
       </div>
       <div class="half">
         <div id="lobbyFigure" class="cast-pick"></div>
-        <button class="btn ico ico-opzioni" data-act="options">Opzioni</button>
         <label id="superPick" class="field" hidden><span>Con 7 giocatori uno diventa il S.U.P.e.R. Mercato</span>
           <select id="superSelect"></select></label>
         <p id="lobbyHint" class="muted"></p>
         <p class="rotate-note">Per giocare, gira il telefono in orizzontale.</p>
+        <div id="joinRow" hidden>
+          <label for="codeInput">Unisciti a una partita</label>
+          <div class="join-row">
+            <input id="codeInput" maxlength="5" placeholder="CODICE" autocapitalize="characters" autocomplete="off" spellcheck="false">
+            <button id="joinBtn" class="btn">Entra</button>
+          </div>
+        </div>
         <div class="row spread">
-          <button id="leaveBtn" class="btn ghost">Esci</button>
-          <button id="startBtn" class="btn primary">Avvia la partita</button>
+          <button id="leaveBtn" class="btn">Esci</button>
+          <button id="startBtn" class="btn">Avvia</button>
         </div>
       </div>
     </section>
@@ -280,7 +292,7 @@
     <span>Created in December 2026</span> ·
     <span>AI Technologies</span> ·
     <span>© All rights reserved</span> ·
-    <button type="button" class="version" data-act="notes" lang="it" disabled>Version <span id="version">0.0.29</span></button>
+    <button type="button" class="version" data-act="notes" lang="it" disabled>Version <span id="version">0.0.30</span></button>
   </footer>
 
   <div id="modal" class="overlay" hidden>
@@ -317,8 +329,9 @@
   </template>
 
   <div id="stage" aria-hidden="true"></div>
+  <aside id="call" class="call" role="alertdialog" aria-label="Invito a una partita" hidden></aside>
   <div id="toast" class="toast" role="status" hidden></div>
   <div id="loading" class="loading" hidden>Attendi…</div>
-  <script type="module" src="gioco/app.js?v=0.0.29"></script>
+  <script type="module" src="gioco/app.js?v=0.0.30"></script>
 </body>
 </html>

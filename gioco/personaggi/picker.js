@@ -1,5 +1,5 @@
 // SETTEH™ © 2026 Giuseppe e Antonino Daidone. Tutti i diritti riservati: vedi LICENSE.
-// Scelta del personaggio, nella home e in sala d'attesa.
+// Scelta del personaggio, in sala d'attesa. Resta scelto per le partite dopo, il tutorial e il test.
 import { figure } from './cast.js';
 import { FIGURES, VIPS, nameOf, mottoOf } from './roster.js';
 
