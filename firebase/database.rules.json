@@ -14,9 +14,21 @@
         "createdAt": {
           ".validate": "newData.val() === now"
         },
+        "nick": {
+          ".write": "auth != null && !root.child('blocked/' + auth.uid).exists() && (root.child('approved/' + auth.uid).val() === true || root.child('roles/' + auth.uid).val() === 'admin') && auth.uid === $uid",
+          ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9._-][A-Za-z0-9 ._-]{1,14}[A-Za-z0-9._-]$/) && newData.parent().parent().parent().child('names/' + newData.val().toLowerCase().replace('.', ',')).val() === $uid"
+        },
         "$altro": {
           ".validate": false
         }
+      }
+    },
+    "names": {
+      ".read": "auth != null && root.child('roles/' + auth.uid).val() === 'admin' && !root.child('blocked/' + auth.uid).exists()",
+      "$key": {
+        ".read": "auth != null && root.child('users/' + auth.uid).exists()",
+        ".write": "(auth != null && !root.child('blocked/' + auth.uid).exists() && (data.val() === auth.uid || (!data.exists() && newData.val() === auth.uid))) || (auth != null && root.child('roles/' + auth.uid).val() === 'admin' && !root.child('blocked/' + auth.uid).exists() && (!data.exists() || !newData.exists()))",
+        ".validate": "newData.isString() && (newData.parent().parent().child('users/' + newData.val() + '/name').val().toLowerCase().replace('.', ',') === $key || newData.parent().parent().child('users/' + newData.val() + '/nick').val().toLowerCase().replace('.', ',') === $key)"
       }
     },
     "approved": {
@@ -146,7 +158,7 @@
               ".validate": "newData.val() === now"
             },
             "name": {
-              ".validate": "newData.val() === root.child('users/' + auth.uid).child('name').val()"
+              ".validate": "(root.child('users/' + auth.uid).child('nick').exists() && newData.val() === root.child('users/' + auth.uid).child('nick').val()) || (!root.child('users/' + auth.uid).child('nick').exists() && newData.val() === root.child('users/' + auth.uid).child('name').val())"
             },
             "$altro": {
               ".validate": false
@@ -242,6 +254,11 @@
         },
         "n": {
           ".validate": "newData.isNumber() && newData.val() > (data.exists() ? data.val() : 0) && newData.val() <= (data.exists() ? data.val() : 0) + 50"
+        },
+        "who": {
+          "$uid": {
+            ".validate": "$uid === auth.uid && newData.val() === now"
+          }
         },
         "$altro": {
           ".validate": false

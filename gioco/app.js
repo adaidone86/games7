@@ -479,7 +479,10 @@ function renderWaiting() {
 const stateOf = u => (people.blocked[u] ? 'blocked' : people.roles[u] === 'admin' ? 'admin' : people.approved[u] ? 'ok' : 'waiting');
 
 const when = t => (t ? new Date(t).toLocaleString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'mai');
-const userName = id => (id === 'market' ? 'il Mercato' : id?.startsWith('bot-') ? `${nameOf(id.slice(4))} (bot)` : people.users?.[id]?.name ?? 'utente rimosso');
+// Il nome scelto nelle Opzioni; senza, è lo username. Con lo username si accede sempre.
+const shownName = u => u.nick || u.name;
+const nameKey = name => name.toLowerCase().replaceAll('.', ','); // Firebase non vuole punti nei percorsi
+const userName = id => (id === 'market' ? 'il Mercato' : id?.startsWith('bot-') ? `${nameOf(id.slice(4))} (bot)` : people.users?.[id]? shownName(people.users[id]) : 'utente rimosso');
 const STATES = { waiting: 'In attesa', ok: 'Approvato', admin: 'Amministratore', blocked: 'Bloccato' };
 
 // Le azioni senza ritorno chiedono un secondo tocco.
@@ -502,7 +505,7 @@ function userRows(list, tables) {
     const table = u.online && tables.find(t => t.status === 'playing' && t.seats.includes(u.id));
     const where = table ? `In partita ${table.code}` : u.online ? 'Online' : `Ultimo accesso: ${when(people.seen[u.id])}`;
     return `<div class="user-row">
-      <div><b>${esc(u.name)}</b><span class="state ${u.state}">${STATES[u.state]}</span>
+      <div><b>${esc(shownName(u))}</b>${u.nick ? `<span class="muted"> username ${esc(u.name)}</span>` : ''}<span class="state ${u.state}">${STATES[u.state]}</span>
         <div class="${u.online ? 'here' : 'muted'}">${where}</div>
         <div class="muted">Iscritto il ${new Date(u.createdAt).toLocaleDateString('it-IT')}</div></div>
       <div class="row">${u.state === 'waiting' ? button('approve', u.id, 'Approva', 'primary') : ''}
@@ -553,7 +556,7 @@ const mailBeta = () => guarded(async () => {
 });
 const INSIGHTS = {
   stats: () => (insight.games ? statsHTML(insight, panel.stats) : '<p class="muted">Leggo i dati…</p>'),
-  errors: () => errorsHTML(insight.errors, when),
+  errors: () => errorsHTML(insight.errors, when, userName),
   feedback: () => feedbackHTML(insight.feedback, userName, when),
 };
 const denied = () => { insight.denied = true; render(); };
@@ -571,6 +574,13 @@ async function loadStats() {
   } catch (e) { console.warn(e); denied(); }
 }
 
+// Prenota gli username di tutti: chi non è più rientrato non deve trovare il suo nome preso da un altro.
+async function keepNames() {
+  const [users, names] = [await net.get('users') || {}, await net.get('names') || {}];
+  const missing = Object.entries(users).filter(([, u]) => !names[nameKey(u.name)]);
+  if (missing.length) await net.update(Object.fromEntries(missing.map(([id, u]) => [`names/${nameKey(u.name)}`, id])));
+}
+
 // Nel database resta l'essenziale: via le partite finite da un'ora, quelle ferme da un mese e il vecchio registro delle attività.
 async function tidy() {
   const tables = await net.get('tables') || {};
@@ -582,7 +592,7 @@ async function tidy() {
 function renderAdmin() {
   const order = { waiting: 0, ok: 1, admin: 1, blocked: 2 };
   const list = Object.entries(people.users || {}).map(([id, u]) => ({ id, ...u, state: stateOf(id), online: !!people.online[id] }))
-    .sort((a, b) => order[a.state] - order[b.state] || b.online - a.online || a.name.localeCompare(b.name));
+    .sort((a, b) => order[a.state] - order[b.state] || b.online - a.online || shownName(a).localeCompare(shownName(b)));
   const tables = tableList();
   const waiting = list.filter(u => u.state === 'waiting').length;
   document.querySelectorAll('.admin-btn').forEach(b => {
@@ -615,7 +625,28 @@ function watchPeople() {
   }
   for (const key of ['errors', 'feedback']) net.on(key, value => { insight[key] = value || {}; insight.n++; render(); }, denied);
   followRule('superPowers');
+  keepNames().catch(() => {}); // finché le regole non sono ripubblicate viene rifiutato
   tidy().catch(e => console.warn('Pulizia non riuscita', e));
+}
+
+// ------------------------------------------------------------------ nome
+
+async function changeName() {
+  const name = $('nameInput').value.trim().replace(/\s+/g, ' ');
+  if (name === net.name) { $('modal').hidden = true; return; }
+  if (!/^[A-Za-z0-9 ._-]{3,16}$/.test(name)) throw new Error('Il nome va da 3 a 16 caratteri: lettere senza accento, numeri, spazi, punti, trattini o _.');
+  const failed = e => { console.warn(e); throw new Error(isAdmin ? 'Non salvato: prima ripubblica le regole di Firebase.' : 'Il nome non è stato salvato. Riprova più tardi.'); };
+  const owner = await net.get(`names/${nameKey(name)}`).catch(failed);
+  if (owner && owner !== uid) throw new Error('Questo nome è già di un altro giocatore.');
+  const old = nameKey(net.name);
+  const patch = { [`users/${uid}/nick`]: name === net.login ? null : name, [`names/${nameKey(name)}`]: uid };
+  if (old !== nameKey(name) && old !== nameKey(net.login)) patch[`names/${old}`] = null; // quello di prima torna libero
+  await net.update(patch).catch(failed);
+  net.name = name;
+  $('modal').hidden = true;
+  if (pub?.status === 'lobby') await session.send('join', { name }); // in sala lo vedono subito tutti
+  render();
+  toast(`Ora ti chiami ${name}.`, true);
 }
 
 // ------------------------------------------------------------------ parere sul gioco, solo per chi lo vuole dare
@@ -667,7 +698,11 @@ async function openAccount() {
     profile = { name: net.username, createdAt: net.stamp() };
     await net.update({ [`users/${uid}`]: profile });
   }
-  net.name = profile.name;
+  net.name = shownName(profile);
+  net.login = profile.name;
+  // Prenota lo username: nessuno potrà sceglierlo come nome.
+  const key = `names/${nameKey(profile.name)}`;
+  net.get(key).then(owner => owner ?? net.update({ [key]: uid })).catch(() => {});
   if (isAdmin) watchPeople();
   const state = {};
   notePresence();
@@ -838,7 +873,9 @@ function renderPending() {
       <button class="btn primary" data-act="choose" data-option="pay">Paga 1 moneta</button>
       <button class="btn" data-act="choose" data-option="skip">Rinuncia a un'azione</button></div></div>`;
     if (pd.kind === 'capro') return caproBox(pd);
-    const cards = priv?.reveal?.cards || [];
+    const cards = priv?.reveal?.cards;
+    // Tavolo e carte private viaggiano separati: il tavolo può arrivare un attimo prima.
+    if (!cards) return '<div class="box calm"><div class="title">Arrivano le carte…</div></div>';
     if (pd.kind === 'insider') return `<div class="box urgent"><div class="title">Insider Trading — solo tu vedi questa carta</div>
       <div class="card-row">${cards.map(c => cardHTML('market', c.key)).join('')}</div><div class="row">
       <button class="btn primary" data-act="choose" data-option="play">Giocala</button>
@@ -1053,7 +1090,7 @@ function renderActions() {
   const a = pub.market.active;
   const price = pub.market.price;
   if (priv?.futureLeft) {
-    return `<div class="notice">Per legge prima offri 2 monete per un Setteh™ a <b>${esc(pname(priv.futureLeft))}</b>: afferra le monete.</div>`;
+    return `<div class="duty"><b>Afferra le monete:</b> per legge ne offri 2 a <b>${esc(pname(priv.futureLeft))}</b> per un Setteh™.</div>`;
   }
   // Le azioni si trovano afferrando monete e 7.
   return `<div class="table-hint"><span class="muted">Afferra le monete o i 7 sul tavolo, oppure una carta.${p.oot ? ' ⚡ già usata in questo giro.' : ''}</span>
@@ -1334,11 +1371,16 @@ const HANDLERS = {
   options: () => {
     note('opzioni');
     openModal(`<h2>Opzioni</h2><div class="options">
+      <div class="name-pick"><label for="nameInput">Il tuo nome</label>
+        <input id="nameInput" maxlength="16" autocomplete="off" spellcheck="false" value="${esc(net.name)}">
+        <button class="btn small" data-act="saveName">Salva</button></div>
+      <p class="muted name-note">È quello che vedono gli altri. Per accedere usi sempre <b>${esc(net.login)}</b>.</p>
       <div class="holds-pick" role="group" aria-label="Mano che tiene le carte"></div>
       <div class="holds-pick deck-pick" role="group" aria-label="Aspetto delle carte"></div></div>`);
     paintHolds();
     paintDeck();
   },
+  saveName: () => guarded(changeName),
   tutorial: () => openTutorial(),
   tutorBegin: el => guarded(async () => { const seven = !!el.dataset.seven, powers = seven && await powersOn(); tutorStep(t => t.begin(seven, powers)); }),
   setRule: el => guarded(() => net.update({ [`settings/${el.dataset.key}`]: !rules[el.dataset.key] }).catch(e => { console.warn(e); throw new Error('Non salvato: prima ripubblica le regole di Firebase.'); })),
@@ -1392,7 +1434,8 @@ const HANDLERS = {
   unblock: el => guarded(() => net.update({ [`blocked/${el.dataset.uid}`]: null })),
   removeUser: el => sure(el, () => {
     const id = el.dataset.uid;
-    return net.update({ [`users/${id}`]: null, [`approved/${id}`]: null, [`blocked/${id}`]: null, [`seen/${id}`]: null }).then(() => { net.update({ [`feedback/${id}`]: null }).catch(() => {}); });
+    const mine = [people.users[id]?.name, people.users[id]?.nick].filter(Boolean);
+    return net.update({ [`users/${id}`]: null, [`approved/${id}`]: null, [`blocked/${id}`]: null, [`seen/${id}`]: null }).then(() => { net.update({ [`feedback/${id}`]: null }).catch(() => {}); net.update(Object.fromEntries(mine.map(n => [`names/${nameKey(n)}`, null]))).catch(() => {}); });
   }),
   closeTable: el => sure(el, () => net.update({ [`games/${el.dataset.code}`]: null, [`tables/${el.dataset.code}`]: null })),
   signOut: async () => { session?.close(); stopOnline?.(); await net.signOut(); location.href = location.pathname; },

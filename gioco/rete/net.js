@@ -107,10 +107,10 @@ function localNet() {
   const under = path => Object.keys(localStorage).filter(k => k.startsWith(`${PREFIX}${path}/`)).sort();
   const read = path => {
     const raw = localStorage.getItem(PREFIX + path);
-    if (raw !== null) return JSON.parse(raw);
+    const whole = raw === null ? null : JSON.parse(raw);
     const keys = under(path);
-    if (!keys.length) return null;
-    const tree = {};
+    if (!keys.length) return whole;
+    const tree = whole && typeof whole === 'object' ? whole : {}; // i valori scritti dopo, uno per uno, completano quello intero
     for (const k of keys) {
       const parts = k.slice(PREFIX.length + path.length + 1).split('/');
       const last = parts.pop();

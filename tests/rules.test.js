@@ -217,6 +217,8 @@ test('statistiche, errori e pareri: tutti aggiungono, solo l\'amministratore leg
   no(canWrite(full, 'anna', { 'stats/uso/2026-12/apre': 999 }), 'gonfiare un contatore');
   yes(canWrite(full, 'anna', error(5)), 'contare di nuovo un errore');
   yes(canWrite(db, 'anna', error(1)), 'segnalare un errore nuovo');
+  yes(canWrite(full, 'anna', { 'errors/abc/who/anna': NOW }), 'dire che l\'errore è capitato a sé');
+  no(canWrite(full, 'anna', { 'errors/abc/who/bruno': NOW }), 'dare l\'errore a un altro');
   no(canWrite(full, 'anna', { 'errors/abc': null }), 'cancellare un errore');
   yes(canWrite(full, 'capo', { 'errors/abc': null }), 'segnare risolto un errore');
   yes(canRead(full, 'anna', 'feedback/anna'), 'rileggere il proprio parere');
@@ -234,4 +236,29 @@ for (const path of ['settings/superPowers', 'settings/beta']) test(`${path}: lo 
   for (const uid of ['nuovo', 'anna', 'cattivo']) no(canWrite(db, uid, { [path]: true }), `${uid} cambia`);
   no(canWrite(db, 'capo', { [path]: 'si' }), 'valore inventato');
   no(canWrite(db, 'capo', { 'settings/altro': true }), 'altra impostazione');
+});
+
+test('nome scelto: solo il proprio, libero, e nelle mosse vale quello nuovo', () => {
+  const names = { ...db, names: { anna: 'anna', capo: 'capo' } };
+  const pick = (uid, nick, key = nick.toLowerCase()) => ({ [`users/${uid}/nick`]: nick, [`names/${key}`]: uid });
+  yes(canWrite(names, 'bruno', { 'names/bruno': 'bruno' }), 'prenotare il proprio username');
+  yes(canWrite(names, 'capo', { 'names/bruno': 'bruno' }), 'l\'amministratore prenota quello di un altro');
+  no(canWrite(names, 'capo', { 'names/zio': 'bruno' }), 'prenotare un nome che non è di nessuno');
+  yes(canWrite(names, 'bruno', pick('bruno', 'Zio Bruno')), 'un nome libero');
+  yes(canWrite(names, 'bruno', pick('bruno', 'Zio.Bruno', 'zio,bruno')), 'un nome con il punto');
+  no(canWrite(names, 'bruno', pick('bruno', 'Anna')), 'il nome di un altro');
+  no(canWrite(names, 'bruno', { 'users/bruno/nick': 'Zio' }), 'un nome non prenotato');
+  no(canWrite(names, 'bruno', pick('anna', 'Zio')), 'cambiare il nome a un altro');
+  for (const bad of ['ab', 'x'.repeat(17), '<b>ciao', ' Zio']) no(canWrite(names, 'bruno', pick('bruno', bad)), `nome non valido: ${bad}`);
+  for (const uid of ['nuovo', 'cattivo']) no(canWrite(names, uid, pick(uid, 'Zio')), `${uid} cambia nome`);
+  no(canRead(names, 'bruno', 'names'), 'leggere tutti i nomi');
+  yes(canRead(names, 'bruno', 'names/anna'), 'sapere se un nome è libero');
+
+  const renamed = structuredClone(names);
+  renamed.users.bruno.nick = 'Zio Bruno';
+  renamed.names['zio bruno'] = 'bruno';
+  yes(canWrite(renamed, 'bruno', { [`${g}/inbox/x`]: cmd('bruno', 'Zio Bruno') }), 'giocare con il nome nuovo');
+  no(canWrite(renamed, 'bruno', { [`${g}/inbox/x`]: cmd('bruno', 'Bruno') }), 'giocare con quello vecchio');
+  yes(canWrite(renamed, 'bruno', { ...pick('bruno', 'Pino'), 'names/zio bruno': null }), 'cambiarlo ancora e liberare quello di prima');
+  yes(canWrite(renamed, 'bruno', { 'users/bruno/nick': null, 'names/bruno': 'bruno', 'names/zio bruno': null }), 'tornare allo username');
 });

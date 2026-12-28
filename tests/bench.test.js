@@ -141,3 +141,26 @@ test('S.U.P.e.R. Mercato: si resta tale cambiando quanti si è, e si può toglie
   b.noBoss();
   assert.deepEqual([b.s.superUid, b.s.seats.length, b.uid], [null, 6, 'T1']);
 });
+
+test('Manipolazione: escono le carte scelte, e con tre Membri della MasSETTEria si ripesca', async () => {
+  const b = bench();
+  b.asBoss();
+  const choose = (...ks) => ks.forEach((k, i) => b.edit(`rig${i}`, k));
+  const out = () => b.priv.reveal.cards.map(c => c.key).sort();
+  choose('opi', 'crisi', 'opi');
+  await b.send('manipulate');
+  assert.deepEqual(out(), ['crisi', 'opi', 'opi']);
+  noLostCards(b);
+  b.undo();
+  choose('massetteria', 'massetteria', 'massetteria');
+  const { actionsLeft } = b.pub.turn;
+  await b.send('manipulate');
+  assert.ok(b.priv.reveal.redrawn);
+  assert.equal(b.pub.turn.actionsLeft, actionsLeft - 1);
+  noLostCards(b);
+  b.undo();
+  choose('massetteria', '', 'bolla');
+  await b.send('manipulate');
+  assert.equal(out().length, 3);
+  assert.ok(out().includes('massetteria'));
+});

@@ -1,7 +1,7 @@
 // SETTEH™ © 2026 Giuseppe e Antonino Daidone. Tutti i diritti riservati: vedi LICENSE.
-// Uso del gioco ed errori, senza sapere di chi.
+// Uso del gioco, senza sapere di chi, ed errori, con il giocatore a cui sono capitati.
 //   stats/uso/{mese}/{cosa}  un contatore per cosa: non cresce con l'uso
-//   errors/{impronta}        { text, v, where, device, at, n }: lo stesso errore occupa una riga sola
+//   errors/{impronta}        { text, v, where, device, at, n, who: { uid: orario } }: lo stesso errore occupa una riga sola
 import { COLLECT, VERSION, monthOf } from './stats.js';
 
 let net = null;
@@ -60,7 +60,9 @@ function sendErrors() {
   if (!net) return; // prima dell'accesso si aspetta
   for (const [id, info] of queue.splice(0)) {
     const patch = Object.fromEntries(Object.entries({ ...info, at: net.stamp(), n: net.add(1) }).map(([k, v]) => [`errors/${id}/${k}`, v]));
-    net.update(patch).catch(e => console.warn('Errore non registrato', e));
+    // Il nome a parte: se le regole pubblicate non lo prevedono ancora, l'errore resta comunque registrato.
+    net.update(patch).then(() => net.uid && net.update({ [`errors/${id}/who/${net.uid}`]: net.stamp() }))
+      .catch(e => console.warn('Errore non registrato del tutto', e));
   }
 }
 

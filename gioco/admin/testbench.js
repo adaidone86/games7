@@ -59,6 +59,7 @@ export class TestBench {
     this.uid = PLAYERS[0];
     this.count = 3; // Capitalisti al tavolo
     this.die = 0; // 0 = a caso, altrimenti il risultato di ogni dado
+    this.rig = ['', '', '']; // carte che escono con la Manipolazione: vuoto = a caso
     this.hint = '';
     this.ctx = { now, rand: n => (n === tools.DIE && this.die ? this.die - 1 : Math.floor(Math.random() * n)) };
     this.reset();
@@ -162,6 +163,11 @@ export class TestBench {
     return id;
   }
 
+  // Mette in cima al mazzo Mercato le leggi scelte per la Manipolazione.
+  stack(s) {
+    s.market.deck.push(...this.rig.filter(Boolean).map(k => this.take(s, k)));
+  }
+
   give(s, uid, k) {
     const id = this.take(s, k);
     if (k === 'capo') {
@@ -229,6 +235,7 @@ export class TestBench {
 
   edit(field, value) {
     if (field === 'count') return this.setCount(value);
+    if (/^rig[0-2]$/.test(field)) { this.rig[field[3]] = isLaw(value) ? value : ''; return; }
     if (field === 'keeper') {
       this.keeper = value; // resta anche provando un'altra carta o ricominciando
       return this.change(s => { s.market.keeper = value; }, { undo: false });
@@ -260,7 +267,10 @@ export class TestBench {
 
   // Come Session.
   async send(type, params = {}) {
-    this.change(s => E.apply(s, this.uid, type, params, this.ctx), { undo: type !== 'declare' });
+    this.change(s => {
+      if (type === 'manipulate') this.stack(s);
+      E.apply(s, this.uid, type, params, this.ctx);
+    }, { undo: type !== 'declare' });
     this.onChange();
   }
 
@@ -300,6 +310,11 @@ export function benchHTML() {
     <div class="bench-row"><label class="field"><span>Capitalisti al tavolo</span><select data-bench="count">${Array.from({ length: MAX_CAPS - MIN_CAPS + 1 }, (_, i) => `<option>${i + MIN_CAPS}</option>`).join('')}</select></label>
       ${button('boss', 'Fai il S.U.P.e.R. Mercato')}</div>
     <p class="muted">Cambiare quanti siete, o chi fa il Mercato, rimette il tavolo da capo.</p>
+    <div data-slot="rig" hidden>
+      <p>Con la Manipolazione escono</p>
+      <div class="bench-row">${[0, 1, 2].map(i => `<label class="field grow"><span>Carta ${i + 1}</span><select data-bench="rig${i}"><option value="">A caso</option>${byName(MARKET_CARDS)}</select></label>`).join('')}</div>
+      <p class="muted">Scegli, poi premi Manipolazione del Mercato. Con tre Membri della MasSETTEria si scartano e si ripesca gratis.</p>
+    </div>
     <div class="bench-row"><label class="field grow"><span>Chi fa il Mercato</span><select data-bench="keeper">${KEEPERS.map(k => `<option value="${k}">${k === KEEPERS[0] ? 'La moneta' : nameOf(k)}</option>`).join('')}</select></label></div>
     <p class="muted">Tocca il Mercato, o il Tesoriere, per sentire le sue frasi.</p>
     </details>
@@ -334,7 +349,8 @@ export function paintBench(el, bench, esc) {
   const slot = el.querySelector('[data-slot="players"]');
   if (slot.dataset.html !== players) { slot.dataset.html = players; slot.innerHTML = players; }
   const p = s.players[uid];
-  const values = { coins: p.coins, setteh: p.setteh, plus: p.plus, price: s.market.basePrice, giro: s.giro, tesoro: s.market.tesoro, die: bench.die, keeper: s.market.keeper, count: bench.count };
+  const values = { coins: p.coins, setteh: p.setteh, plus: p.plus, price: s.market.basePrice, giro: s.giro, tesoro: s.market.tesoro, die: bench.die, keeper: s.market.keeper, count: bench.count, rig0: bench.rig[0], rig1: bench.rig[1], rig2: bench.rig[2] };
+  el.querySelector('[data-slot="rig"]').hidden = !bench.boss;
   const boss = el.querySelector('[data-cmd="boss"], [data-cmd="noBoss"]');
   boss.dataset.cmd = bench.boss ? 'noBoss' : 'boss';
   boss.textContent = bench.boss ? 'Togli il S.U.P.e.R. Mercato' : 'Fai il S.U.P.e.R. Mercato';

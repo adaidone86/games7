@@ -40,6 +40,7 @@ La pagina **Amministrazione** ha tre schede: Utenti (chi è online, ultimo acces
 
 In **Amministrazione** il pulsante **Test delle carte** apre una partita finta che non scrive nulla nel database: si sceglie una carta, il tavolo si prepara da solo, e si gioca a turno come tutti e tre i Capitalisti. Si possono cambiare monete, Setteh™, prezzo, giro e risultato del dado, e annullare ogni mossa. La sezione **Animazioni** le fa partire una alla volta o tutte in fila.
 
+- Il nome che vedono gli altri si cambia nelle **Opzioni**; lo username per accedere resta quello. `names/` tiene l'elenco dei nomi già presi.
 - Firebase vuole un'email: lo username diventa `username@setteh.local`, un indirizzo finto. Quindi non esiste il recupero password.
 - Password dimenticata: in **Authentication → Utenti** elimina l'account, e in **Amministrazione** blocca e rimuovi il vecchio utente. Poi la persona si registra di nuovo e va riapprovata.
 

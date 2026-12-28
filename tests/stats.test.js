@@ -71,7 +71,8 @@ test('i conti e le schede', () => {
     assert.ok(!/NaN|undefined|Infinity/.test(html), sub);
   }
   const evil = '<img src=x onerror=1>';
-  assert.ok(!errorsHTML({ a: { text: evil, v: evil, where: evil, device: evil, at: 1, n: 1 } }, String).includes('<img'));
+  assert.ok(!errorsHTML({ a: { text: evil, v: evil, where: evil, device: evil, at: 1, n: 1, who: { u: 1 } } }, String, () => evil).includes('<img'));
+  assert.ok(errorsHTML({ a: { text: 'x', v: '1', where: 'game', device: 'PC', at: 1, n: 1, who: { u: 1 } } }, String, () => 'Anna').includes('Capitato a: Anna'));
   assert.ok(!feedbackHTML({ a: { text: evil, v: evil, vote: 1, at: 1 } }, x => x, String).includes('<img'));
   assert.equal(record({ winner: null }, 0), null);
 });

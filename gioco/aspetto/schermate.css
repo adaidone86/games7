@@ -195,6 +195,10 @@
 @media (max-height: 499px) {
   .options { gap: 4px; margin: 0 0 8px; }
   .options .holds-pick > span { width: 190px; text-align: left; }
+  .name-pick { flex-wrap: nowrap; justify-content: start; }
+  .name-pick label { width: 190px; text-align: left; }
+  .name-pick :is(input, .btn) { min-height: 35px; height: 35px; padding-block: 0; }
+  .name-note { margin: 0; text-align: left; font-size: .75rem; }
   .options .holds-pick { justify-content: start; }
   .options .holds-pick button { min-height: 35px; padding-block: 2px; white-space: nowrap; }
 }

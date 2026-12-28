@@ -630,3 +630,7 @@ html[data-cards="originali"] .hand .card.card[data-key] { background-size: 100% 
 @keyframes parla { from { transform: scale(.4); opacity: 0; } 70% { transform: scale(1.05); opacity: 1; } }
 #stand.talking .stall:not([class*="mood-"]) .keeper .p-head, #vault.talking .treasurer .p-head { animation: annuisce .3s ease-in-out infinite alternate; }
 @media (max-height: 499px) { .speech { padding: 7px 11px; font-size: .875rem; } .speech.shout { font-size: 1.25rem; } }
+
+/* obbligo di legge: poche righe strette, alte come il pulsante, o la riga del turno ruba spazio agli avversari */
+.duty { padding-left: 9px; border-left: 3px solid var(--ink); font-size: .8125rem; line-height: 1.2; text-align: left; overflow-wrap: anywhere; }
+@media (max-height: 559px) { .duty { padding-left: 6px; font-size: .75rem; line-height: 1.15; } }

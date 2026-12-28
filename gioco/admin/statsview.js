@@ -97,10 +97,12 @@ export function statsHTML({ games, uso }, f) {
 
 const PLACES = { login: 'accesso', waiting: 'attesa di approvazione', home: 'home', gallery: 'Tutte le carte', admin: 'Amministrazione', lobby: 'sala d\'attesa', game: 'partita', avvio: 'avvio' };
 
-export function errorsHTML(errors, when) {
+export function errorsHTML(errors, when, userName) {
+  const whom = who => Object.entries(who || {}).sort((a, b) => b[1] - a[1]).map(([id, at]) => `${esc(userName(id))} (${when(at)})`).join(', ');
   const list = Object.entries(errors).sort((a, b) => b[1].at - a[1].at);
   return `<p class="muted">Errori capitati ai giocatori, raccolti da soli. "Risolto" toglie la riga: se ricapita, torna.</p>${list.map(([id, e]) =>
     `<div class="user-row"><div class="grow"><b>${esc(e.text)}</b><div>${e.n === 1 ? '1 volta' : `${e.n} volte`} · ${esc(PLACES[e.where] || e.where)} · ${esc(e.device)}</div>
+      <div>${e.who ? `Capitato a: ${whom(e.who)}` : 'Giocatore non registrato'}</div>
       <div class="muted">Versione ${esc(e.v)}, ultima volta ${when(e.at)}</div></div><button class="btn small" data-act="fixError" data-id="${esc(id)}">Risolto</button></div>`).join('') || '<p>Nessun errore registrato.</p>'}`;
 }
 

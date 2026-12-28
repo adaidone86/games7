@@ -292,20 +292,18 @@ html[data-cards="originali"] .card-rule { display: block; max-width: 640px; padd
 #gallery .section-head .holds-pick > span { width: auto; }
 #gallery .section-head button.holds { min-height: 36px; padding-block: 2px; }
 
-/* carte Azione: nome, disegno, descrizione in fondo; i simboli stanno a cavallo della fascia, staccati dal bordo */
+/* carte Azione: nome, disegno, descrizione in fondo; sotto, al centro, i simboli */
 .card { --mk: 24px; }
 .card .ctext { order: 2; }
 .card:not(.legge) .ctext { margin-inline: 6px; padding-inline: 4px; border-top: 2.5px solid var(--ink); }
 .card::before { border-bottom: 0; }
-.card .marks { z-index: 2; height: 0; display: flex; justify-content: flex-end; gap: calc(var(--mk) * .16); padding-inline: calc(var(--mk) * .42); }
-.card .marks svg { flex: none; width: auto; height: var(--mk); margin-top: calc(var(--mk) * -.22); overflow: visible; }
-.card .marks svg:first-child { filter: drop-shadow(1.5px 0 0 #fffdf6) drop-shadow(-1.5px 0 0 #fffdf6) drop-shadow(0 1.5px 0 #fffdf6) drop-shadow(0 -1.5px 0 #fffdf6); }
-.card:has(.marks)::before { margin-top: calc(var(--mk) * .78); }
+.card .marks { order: 3; flex: none; align-self: center; display: flex; align-items: center; justify-content: center; gap: calc(var(--mk) * .24); margin: calc(var(--mk) * .1) 0 calc(var(--mk) * .24); padding: calc(var(--mk) * .1) calc(var(--mk) * .5); border: max(2px, calc(var(--mk) * .09)) solid var(--ink); border-radius: 99px; }
+.card .marks svg { flex: none; width: auto; height: calc(var(--mk) * .84); overflow: visible; }
 .card3d .card { --mk: calc(var(--ch) * .092); }
 .card3d .card:not(.legge) .ctext { padding-block: calc(var(--ch) * .026) calc(var(--ch) * .01); min-height: 29%; box-sizing: border-box; }
 .scene .play .card { --mk: calc(var(--sh) * .092); }
 /* in mano a sinistra: il lato destro lo copre la carta accanto */
 .hand .card.card { --mk: calc(var(--w) * .185); }
-.hand .card .marks { justify-content: flex-start; padding-inline: calc(var(--mk) * .3); }
-.hand .card .marks svg { margin-top: 3px; }
+.hand .card .marks { z-index: 2; order: 0; align-self: stretch; align-items: flex-start; height: 0; margin: 0; border: 0; justify-content: flex-start; gap: calc(var(--mk) * .16); padding: 0 calc(var(--mk) * .3); }
+.hand .card .marks svg { height: var(--mk); margin-top: 3px; }
 .hand .card.card:has(.marks)::before { margin-top: calc(var(--mk) + 2px); }

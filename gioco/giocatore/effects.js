@@ -47,6 +47,7 @@ export function stop() {
   show++;
   playing = false;
   queue = [];
+  lastDraw?.start(); lastDraw = null;
   landing.clear(); hideLanding();
   $('stage').replaceChildren();
 }
@@ -548,7 +549,7 @@ function drawnBy(uid, n, back) {
 }
 
 const piles = v => ({ action: v.action, market: v.marketPile, players: v.players });
-function pileChanges(before, now, uid, back) {
+function pileChanges(before, now, uid, back, skip) {
   for (const kind of ['action', 'market']) {
     if (now[kind].deck > before[kind].deck) shuffle(kind);
     else if (now[kind].discard > before[kind].discard) dropOn(`${kind}-discard`);
@@ -556,12 +557,38 @@ function pileChanges(before, now, uid, back) {
   if (now.action.deck === before.action.deck) return;
   for (const [u, p] of Object.entries(now.players)) {
     const n = p.handCount - (before.players[u]?.handCount ?? 0);
-    if (u !== uid && n > 0) drawnBy(u, n, back);
+    if (u !== uid && u !== skip && n > 0) drawnBy(u, n, back);
   }
 }
 
+// L'ultima pescata del giro: dado e legge del giro nuovo aspettano che la carta sia arrivata.
+let lastDraw = null;
+function drawFirst(before, now, uid, back) {
+  // Chi passa e pesca in un colpo solo non si vede mai in attesa di pescare: conta chi era di turno.
+  const who = before.drawing || before.turn;
+  const n = (now.players[who]?.handCount ?? 0) - (before.players[who]?.handCount ?? 0);
+  if (n <= 0) return null;
+  if (who !== uid) {
+    enqueue({ html: '', keep: true, run: async () => { drawnBy(who, n, back); await wait(620 + 140 * n); } });
+    return who;
+  }
+  const turn = {};
+  turn.ready = new Promise(r => { turn.start = r; });
+  const cards = new Promise(r => { turn.arrive = r; }); // online la mano può arrivare un attimo dopo
+  lastDraw = turn;
+  enqueue({ html: '', keep: true, run: async () => {
+    turn.start();
+    const dealt = await Promise.race([cards, wait(1500)]);
+    if (lastDraw === turn) lastDraw = null;
+    await dealt?.end;
+  } });
+  return who;
+}
+
 // Le carte pescate da chi gioca: la mano libera va al mazzo e le porta nel ventaglio, una alla volta.
-async function deal(ids, patience = 2600) {
+// `ready` è il momento in cui possono partire: di solito quando finisce la carta o il dado in scena, che usano la stessa mano.
+const stageFree = async patience => { for (let t = 0; playing && t < patience; t += 100) await wait(100); };
+async function deal(ids, ready = stageFree(2600)) {
   const slot = id => document.querySelector(`#hand [data-card="${CSS.escape(id)}"]`);
   ids = ids.filter(slot);
   if (!ids.length) return;
@@ -571,8 +598,7 @@ async function deal(ids, patience = 2600) {
   const hide = list => { hidden.textContent = list.map(id => `#hand [data-card="${CSS.escape(id)}"]{opacity:0}`).join(''); };
   hide(ids);
   try {
-    // Prima finisce la carta o il dado in scena, che usano la stessa mano.
-    for (let t = 0; playing && t < patience; t += 100) await wait(100);
+    await ready;
     const quick = ids.length > 3;
     for (let i = 0; i < ids.length; i++) {
       const deck = pile('action-deck');
@@ -689,6 +715,7 @@ export function update(pub, uid, hand, draw) {
   const now = {
     code: pub.code, status: pub.status, giro: pub.giro, players: pub.players, market: pub.market.active, price: pub.market.price,
     quick: pub.pending?.type === 'quick' ? pub.pending.deadline : null,
+    drawing: pub.pending?.type === 'draw' ? pub.pending.uid : null,
     dice: pub.dice?.at ?? null, outcome: pub.outcomes?.at(-1)?.n ?? 0, flow: pub.flow?.n ?? 0, turn: pub.turn.uid, line: pub.log.at(-1), ground: (pub.ground || []).map(c => c.id),
     hand: hand?.map(c => c.id), // dopo un ricaricamento la mano arriva un attimo più tardi: non è una pescata
     action: { deck: pub.actionDeckCount, discard: pub.actionDiscard?.count ?? 0 },
@@ -716,6 +743,7 @@ export function update(pub, uid, hand, draw) {
     const paid = text.match(/^\S+ (.+?) (?:compra un Setteh™.*? per|gioca in Borsa) (\d+) monet/u) || text.match(/^🤝 .+ a (.+) per (\d+) monet/u);
     if (paid && Number(paid[2]) && paid[1] === pub.players[uid]?.name) pay(Number(paid[2]));
   }
+  const closer = now.giro !== before.giro && now.status === 'playing' ? drawFirst(before, now, uid, draw.back) : null;
   const big = Object.keys(ALARMS).find(g => before.giro < g && now.giro >= g);
   if (big && now.status === 'playing') alarm(big, pub);
   if (pub.dice && now.dice !== before.dice) dice(pub.dice.value, pub.dice.purpose, pub.dice.by === uid);
@@ -727,8 +755,12 @@ export function update(pub, uid, hand, draw) {
   if (now.price !== before.price || JSON.stringify(before.players) !== JSON.stringify(now.players)) {
     enqueue({ html: '', run: async () => { await moneySteps(before.players, now.players, uid, now.flow > before.flow ? pub.flow : null); moods.release(); } });
   }
-  pileChanges(piles(before), piles(now), uid, draw.back);
-  if (before.hand && now.hand) deal(now.hand.filter(id => !before.hand.includes(id)), boss ? 7000 : undefined);
+  pileChanges(piles(before), piles(now), uid, draw.back, closer);
+  const fresh = before.hand && now.hand ? now.hand.filter(id => !before.hand.includes(id)) : [];
+  if (fresh.length && lastDraw) {
+    lastDraw.arrive({ end: deal(fresh, Promise.race([lastDraw.ready, wait(9000)])) });
+    lastDraw = null;
+  } else deal(fresh, stageFree(boss ? 7000 : 2600));
   if (now.status === 'finished') {
     queue = [];
     landing.clear(); hideLanding();

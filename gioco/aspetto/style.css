@@ -227,6 +227,10 @@ button.holds { min-height: 44px; padding: 6px 16px; }
 
 }
 .options { display: grid; gap: 20px; margin: 8px 0 20px; }
+.name-pick { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 8px; }
+.name-pick label { flex: none; width: 100%; text-align: center; font-size: .875rem; color: var(--soft); }
+.name-pick input { flex: 0 1 230px; min-width: 0; }
+.name-note { margin: -12px 0 0; text-align: center; font-size: .8125rem; }
 
 /* dove il foglio arriva al bordo, l'intestazione gli lascia l'angolo */
 @media (max-width: 1150px) { :is(#gallery, #admin) .section-head { padding-right: 74px; } }
