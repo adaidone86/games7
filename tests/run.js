@@ -1,3 +1,4 @@
+// SETTEH™ © 2026 Giuseppe e Antonino Daidone. Tutti i diritti riservati: vedi LICENSE.
 // Lancia tutti i test in parallelo: le simulazioni sono divise per numero di giocatori.
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';

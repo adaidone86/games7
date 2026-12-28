@@ -45,6 +45,18 @@ In **Amministrazione** il pulsante **Test delle carte** apre una partita finta c
 
 Per pubblicarlo su GitHub Pages: **Settings → Pages → Deploy from a branch**.
 
+## Messaggi per email
+
+Chi tocca il timbro BETA può scrivere un messaggio, che arriva per email con [EmailJS](https://www.emailjs.com).
+
+1. Crea un account e, in **Email Services**, collega la casella che spedirà i messaggi.
+2. In **Email Templates** crea un modello. In **To Email** scrivi l'indirizzo che li riceve: resta su EmailJS, non nel codice.
+   - Oggetto: `SETTEH beta: messaggio di {{nome}}`
+   - Testo: `{{messaggio}}`, poi `Da {{nome}}, versione {{versione}}, {{dispositivo}}`
+3. Copia in `config.js`, alla voce `emailjs`, **Public Key** (Account → General), **Service ID** e **Template ID**. La Private Key non va mai nel gioco.
+
+Finché i codici mancano il modulo non compare.
+
 ## Come è fatto
 
 Il gioco sta in `gioco/`, una cartella per argomento.
@@ -52,12 +64,12 @@ Il gioco sta in `gioco/`, una cartella per argomento.
 | Cartella | A cosa serve | File |
 |---|---|---|
 | `gioco/motore/` | Le regole, senza rete né grafica | `engine.js` turni, tasse, effetti delle carte, vittorie · `cards.js` nomi, testi e copie delle carte |
-| `gioco/rete/` | Partite online | `net.js` Firebase, oppure `localStorage` in modalità `LOCAL` · `host.js` l'arbitro, nel browser di chi crea la partita · `session.js` la partita vista da un giocatore |
+| `gioco/rete/` | Partite online | `sede.js` gli indirizzi da cui il gioco può partire: se cambia sito, va aggiunto lì · `posta.js` i messaggi per email · `net.js` Firebase, oppure `localStorage` in modalità `LOCAL` · `host.js` l'arbitro, nel browser di chi crea la partita · `session.js` la partita vista da un giocatore |
 | `gioco/personaggi/` | I Capitalisti | `roster.js` nomi e motti, si cambiano solo qui · `cast.js` i disegni, anche di sedia, banca e chi fa il Mercato · `ink.js` la penna che li traccia · `picker.js` la scelta · `personaggi.css` |
 | `gioco/bot/` | I giocatori automatici | `characters.js` il carattere di ogni personaggio, si ritocca solo qui · `brain.js` come decidono, vedendo solo tavolo e propria mano · `players.js` quando muovono, nel browser di chi ospita |
 | `gioco/carte/` | I disegni delle carte | `<chiave>.webp`, uno per carta: solo l'inchiostro, ritagliato dagli originali in `gioco/img/` · `originali/` le carte intere · `inchiostro/` i disegni in bianco e nero · `deck.js` la scelta tra i tre |
 | `gioco/tavolo/` | Ciò che sta sul tavolo e intorno | `seats.js` avversari seduti · `tycoon.js` il Mercato (moneta, Sponge o Krogyn), con il prezzo · `vault.js` il forziere con il Tesoro della MasSETTEria (il Tesoriere è in `personaggi/tesoriere.js`) · `loot.js` monete e 7 · `cheques.js` gli assegni delle azioni · `piles.js` mazzi e scarti |
-| `gioco/giocatore/` | Le mani e i movimenti | `mani.js` il disegno delle mani e le pose delle dita · `effects.js` quando si muovono: mouse, dado, carte, monete · `cardview.js` la carta in 3D · `giornale.js` il giornale delle versioni · `esiti.js` i messaggi dopo il dado · `holds.js` scelta della mano · `mano-*.svg` |
+| `gioco/giocatore/` | Le mani e i movimenti | `mani.js` il disegno delle mani e le pose delle dita · `effects.js` quando si muovono: mouse, dado, carte, monete · `cardview.js` la carta in 3D · `titoli.js` Ringraziamenti & Licenza che scorrono · `giornale.js` il giornale delle versioni · `esiti.js` i messaggi dopo il dado · `holds.js` scelta della mano · `mano-*.svg` |
 | `gioco/aspetto/` | Grafica e sfondo | `style.css` base comune · `tavolo.css` disposizione del tavolo, misure per PC e telefono · `vignetta.css` colori e tratto a inchiostro · `schermate.css` accesso, home, sala e amministrazione su PC |
 | `gioco/aiuto/` | L'Aiuto durante la partita | `testi.js` spiegazioni e suggerimenti, si ritoccano solo qui · `aiuto.js` cosa si sta indicando · `aiuto.css` |
 | `gioco/suoni/` | I suoni, creati dal codice, la musica e la radiolina che li comanda | `suoni.js`, `musica.js`, `radio.js`, `volume.js` |
@@ -70,6 +82,8 @@ Il gioco sta in `gioco/`, una cartella per argomento.
 
 | Fuori da `gioco/` | Cosa contiene |
 |---|---|
+| `LICENSE` | Copyright: tutti i diritti riservati. Si legge anche nel gioco, in **Ringraziamenti & Licenza** |
+| `RINGRAZIAMENTI` | Il testo dei ringraziamenti, mostrato nel gioco così come è scritto |
 | `index.html`, `config.js` | La pagina e il collegamento a Firebase |
 | `firebase/database.rules.json` | Chi può leggere e scrivere cosa |
 | `version/` | Le novità di ogni versione, lette anche dal gioco. A ogni rilascio la versione nuova va aggiunta in fondo a `elenco.json` |
@@ -110,3 +124,7 @@ Valgono le regole dell'8 ottobre 2026. Dove lasciano dubbi:
 - Le proposte di scambio scadono dopo 60 secondi.
 - In bancarotta le monete rimaste vanno al creditore. I Setteh™ di chi lascia la partita tornano al Mercato.
 - Dopo 3 minuti di inattività chiunque può saltare il turno di chi è fermo.
+
+## Copyright
+
+© 2026 Giuseppe Daidone e Antonino Daidone. Tutti i diritti riservati: è vietato ripubblicare il gioco o parti di esso senza permesso scritto. Vedi [LICENSE](LICENSE).

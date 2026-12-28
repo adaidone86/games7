@@ -1,3 +1,4 @@
+// SETTEH™ © 2026 Giuseppe e Antonino Daidone. Tutti i diritti riservati: vedi LICENSE.
 // Statistiche delle partite: chi ospita conta le mosse mentre arbitra e alla fine salva un solo riassunto anonimo.
 //   stats/games/{id}  { at, info }: info è il JSON di record(), senza nomi, codici né uid
 // I conti vivono in s.tally, dentro lo stato segreto: passano a chi subentra e resistono a una pagina ricaricata.

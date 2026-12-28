@@ -1,3 +1,4 @@
+// SETTEH™ © 2026 Giuseppe e Antonino Daidone. Tutti i diritti riservati: vedi LICENSE.
 // Gli assegni del turno: uno per azione. A ogni azione se ne strappa uno; passando, quelli rimasti volano via.
 // Lo strappo finisce sempre prima di mostrare il turno di chi viene dopo, altrimenti l'ultimo non si vedrebbe.
 import { play } from '../suoni/suoni.js';

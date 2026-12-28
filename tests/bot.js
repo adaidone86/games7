@@ -1,3 +1,4 @@
+// SETTEH™ © 2026 Giuseppe e Antonino Daidone. Tutti i diritti riservati: vedi LICENSE.
 // Giocatore automatico per provare l'interfaccia: clicca a caso i pulsanti disponibili.
 // Uso (solo in LOCAL o TEST), dalla console del browser di ogni scheda:
 //   (await import('/tests/bot.js')).play()

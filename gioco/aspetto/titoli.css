@@ -1,0 +1,26 @@
+/* SETTEH™ © 2026 Giuseppe e Antonino Daidone. Tutti i diritti riservati: vedi LICENSE. */
+/* Ringraziamenti & Licenza: testi che scorrono e scompaiono in lontananza (gioco/giocatore/titoli.js) */
+.credits { position: fixed; inset: 0; z-index: 50; overflow: hidden; background: var(--paper); color: var(--ink); touch-action: none; user-select: none; cursor: pointer; animation: credits-in .4s both; }
+.credits.closing { opacity: 0; transition: opacity .3s; pointer-events: none; }
+@keyframes credits-in { from { opacity: 0; } }
+
+/* il piano inclinato: parte dal bordo basso dello schermo e sparisce verso l'alto */
+.credits .space { position: absolute; inset: 0; perspective: 55vh; perspective-origin: 50% 100%; -webkit-mask-image: linear-gradient(transparent 20%, #000 48%); mask-image: linear-gradient(transparent 20%, #000 48%); }
+.credits .plane { position: absolute; inset: 0; transform: rotateX(25deg); transform-origin: 50% 100%; }
+.credits .crawl { position: absolute; top: 100%; left: 50%; width: min(88vw, 21em); margin-left: calc(min(88vw, 21em) / -2); font: 700 clamp(1.375rem, 5.6vmin, 3.25rem)/1.32 var(--sans); will-change: transform; }
+.credits .crawl p { margin: 0 0 1em; text-align: justify; hyphens: auto; overflow-wrap: anywhere; }
+.credits .crawl p.name { text-align: center; }
+.credits .crawl p.item { text-align: center; }
+.credits .crawl h2 { margin: 0 0 .8em; font: 900 2.1em/1 var(--display); text-align: center; text-transform: uppercase; color: inherit; overflow-wrap: normal; }
+.credits .crawl p + h2 { margin-top: 2.4em; }
+
+.credits-nav { position: absolute; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); display: flex; gap: 10px; }
+.credits-nav .btn { min-width: 108px; }
+@media (max-width: 539px) { .credits .crawl { font-size: 1.3125rem; } .credits .crawl h2 { font-size: 1.75em; } }
+
+/* chi ha chiesto meno animazioni legge una pagina ferma */
+.credits.calm { overflow-y: auto; touch-action: pan-y; cursor: auto; user-select: text; }
+.credits.calm :is(.space, .plane) { position: static; perspective: none; transform: none; -webkit-mask-image: none; mask-image: none; }
+.credits.calm .crawl { position: static; margin: 80px auto 40px; font-size: 1.125rem; }
+.credits.calm [data-pause] { display: none; }
+.credits.calm .credits-nav { position: fixed; }

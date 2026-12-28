@@ -1,3 +1,4 @@
+// SETTEH™ © 2026 Giuseppe e Antonino Daidone. Tutti i diritti riservati: vedi LICENSE.
 // La partita vista da un giocatore: ascolta le viste pubblicate da chi ospita e invia le mosse.
 // Se il giocatore è chi ospita, avvia anche l'arbitro (Host).
 import { Host } from './host.js';

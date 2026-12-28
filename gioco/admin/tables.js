@@ -1,3 +1,4 @@
+// SETTEH™ © 2026 Giuseppe e Antonino Daidone. Tutti i diritti riservati: vedi LICENSE.
 // Riassunto delle partite aperte per la scheda "Partite" dell'amministratore: senza mani né mazzi.
 //   tables/{codice}  { host, info, at }
 

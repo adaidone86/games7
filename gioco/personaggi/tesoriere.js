@@ -1,3 +1,4 @@
+// SETTEH™ © 2026 Giuseppe e Antonino Daidone. Tutti i diritti riservati: vedi LICENSE.
 // Il Tesoriere della MasSETTEria: incappucciato, barba bianca e chiave, sta dietro al forziere (vault.js).
 // Le braccia "-lift", "-take" e "-give" si vedono solo mentre apre, incassa o consegna.
 import { pen, HANDS, K, W, G } from './ink.js';

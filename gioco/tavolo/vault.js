@@ -1,3 +1,4 @@
+// SETTEH™ © 2026 Giuseppe e Antonino Daidone. Tutti i diritti riservati: vedi LICENSE.
 // Il forziere sotto il Mercato: dentro c'è il Tesoro della MasSETTEria, fuori le monete ancora sulle
 // carte dei Membri, che ci finiranno quando si chiudono. Cresce finché il Capo non lo svuota.
 // Lo apre il Tesoriere: per incassare, e per consegnare tutto al Capitalista che riscuote.

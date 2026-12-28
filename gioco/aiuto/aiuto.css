@@ -1,3 +1,4 @@
+/* SETTEH™ © 2026 Giuseppe e Antonino Daidone. Tutti i diritti riservati: vedi LICENSE. */
 /* L'Aiuto: il suggerimento del momento, la spiegazione di ciò che si indica e il bordo di ciò che si può usare. */
 .help-toggle[aria-pressed="true"].btn.btn { background: var(--sun) !important; color: var(--ink) !important; }
 .tutoring:not(.tutor-end) .help-toggle { display: none; }

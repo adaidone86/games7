@@ -1,3 +1,4 @@
+// SETTEH™ © 2026 Giuseppe e Antonino Daidone. Tutti i diritti riservati: vedi LICENSE.
 // Come decide un bot. Vede solo ciò che vedrebbe una persona al suo posto: la vista pubblica e la propria mano.
 // Ogni funzione restituisce le mosse possibili dalla migliore alla peggiore, con i punti espressi in monete.
 import { ACTION_BY_KEY, discardGain } from '../motore/cards.js';

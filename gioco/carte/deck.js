@@ -1,3 +1,4 @@
+// SETTEH™ © 2026 Giuseppe e Antonino Daidone. Tutti i diritti riservati: vedi LICENSE.
 // Quali carte vedere: quelle del gioco, le originali per intero o i disegni a inchiostro. Lo sceglie ognuno sul proprio dispositivo.
 // Cambia solo lo stile (html[data-cards]); all'apertura lo imposta già lo script in index.html.
 const DECKS = { gioco: 'Del gioco', originali: 'Originali', inchiostro: 'Inchiostro' };

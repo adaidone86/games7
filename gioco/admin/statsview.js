@@ -1,3 +1,4 @@
+// SETTEH™ © 2026 Giuseppe e Antonino Daidone. Tutti i diritti riservati: vedi LICENSE.
 // Le schede Statistiche, Errori e Pareri dell'Amministrazione. I conti sono in stats.js.
 import { ACTION_CARDS, MARKET_CARDS } from '../motore/cards.js';
 import { nameOf } from '../personaggi/roster.js';

@@ -1,3 +1,4 @@
+// SETTEH™ © 2026 Giuseppe e Antonino Daidone. Tutti i diritti riservati: vedi LICENSE.
 // Fa giocare i bot, nel browser di chi ospita: decide a chi tocca, lascia il tempo di guardare e invia la mossa
 // all'arbitro come farebbe una persona.
 import { GameError, projectPublic, projectPrivate } from '../motore/engine.js';

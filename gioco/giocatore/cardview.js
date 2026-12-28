@@ -1,3 +1,4 @@
+// SETTEH™ © 2026 Giuseppe e Antonino Daidone. Tutti i diritti riservati: vedi LICENSE.
 // La carta in grande, in 3D: parte da dove si è toccato e ci ritorna quando si chiude, si inclina seguendo il puntatore e con un tocco mostra il retro.
 // Anche il Regolamento è fatto di carte così: ogni mezzo giro verso destra porta avanti, verso sinistra riporta indietro.
 

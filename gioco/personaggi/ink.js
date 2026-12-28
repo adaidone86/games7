@@ -1,3 +1,4 @@
+// SETTEH™ © 2026 Giuseppe e Antonino Daidone. Tutti i diritti riservati: vedi LICENSE.
 // Penna a inchiostro: linee a spessore variabile, tratteggi e arti con contorno unico.
 export const MAX_FAN=7;
 export const K='#17130f', W='#fffdf6', G='#8fb573';

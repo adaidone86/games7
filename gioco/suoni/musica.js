@@ -1,3 +1,4 @@
+// SETTEH™ © 2026 Giuseppe e Antonino Daidone. Tutti i diritti riservati: vedi LICENSE.
 // La musica. Il menù (dall'accesso all'Amministrazione) e la partita hanno ognuno il proprio brano, che si cambia con la radiolina (radio.js).
 // Per aggiungere un brano basta metterlo nella cartella music: il gioco legge da solo cosa c'è dentro (readFolder).
 // L'elenco qui sotto dà un nome curato a quelli noti e serve quando la cartella non si riesce a leggere.

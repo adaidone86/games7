@@ -1,3 +1,4 @@
+// SETTEH™ © 2026 Giuseppe e Antonino Daidone. Tutti i diritti riservati: vedi LICENSE.
 // Simulazione: bot casuali giocano molte partite. Controlla che il motore non si
 // blocchi e che le invarianti (monete, Setteh™, conservazione delle carte) reggano.
 import test from 'node:test';

@@ -1,3 +1,4 @@
+// SETTEH™ © 2026 Giuseppe e Antonino Daidone. Tutti i diritti riservati: vedi LICENSE.
 // Le mani di chi gioca, disegnate a inchiostro con le dita che si muovono.
 // Ogni mano è fatta di due strati <i class="mano">: "dietro" sta sotto l'oggetto tenuto, "davanti" sopra.
 // La forma di base è la sinistra vista dal palmo, pollice a sinistra; specchiata è la sinistra dal dorso o la destra dal palmo.

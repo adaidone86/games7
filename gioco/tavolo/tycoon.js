@@ -1,3 +1,4 @@
+// SETTEH™ © 2026 Giuseppe e Antonino Daidone. Tutti i diritti riservati: vedi LICENSE.
 // Il Mercato in persona, a destra del tavolo: banca, magnate e prezzo. Il Tesoro è nel forziere (vault.js).
 import { bankImage, keeperFigure } from '../personaggi/cast.js';
 import { MARKET, moodOf, timing } from '../personaggi/moods.js';

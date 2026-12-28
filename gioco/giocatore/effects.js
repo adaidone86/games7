@@ -1,3 +1,4 @@
+// SETTEH™ © 2026 Giuseppe e Antonino Daidone. Tutti i diritti riservati: vedi LICENSE.
 // Animazioni della partita: confronta la situazione nuova con la precedente e mette in scena
 // ciò che è cambiato. Solo grafica: non blocca i tocchi e non modifica la partita.
 import { sayOutcome } from './esiti.js';

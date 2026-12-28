@@ -1,3 +1,4 @@
+// SETTEH™ © 2026 Giuseppe e Antonino Daidone. Tutti i diritti riservati: vedi LICENSE.
 // Scelta del personaggio, nella home e in sala d'attesa.
 import { figure } from './cast.js';
 import { FIGURES, VIPS, nameOf, mottoOf } from './roster.js';

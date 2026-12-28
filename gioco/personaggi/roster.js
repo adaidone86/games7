@@ -1,3 +1,4 @@
+// SETTEH™ © 2026 Giuseppe e Antonino Daidone. Tutti i diritti riservati: vedi LICENSE.
 // I quattordici Capitalisti tra cui scegliere: sette personaggi, ognuno uomo (-m) o donna (-f).
 // Per cambiare un nome o un motto basta cambiarlo qui.
 export const ROSTER = {

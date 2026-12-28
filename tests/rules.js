@@ -1,3 +1,4 @@
+// SETTEH™ © 2026 Giuseppe e Antonino Daidone. Tutti i diritti riservati: vedi LICENSE.
 // Controlla sul database di TEST che le regole siano pubblicate: un iscritto non approvato non deve poter fare nulla.
 // Usa un account temporaneo, cancellato alla fine. I permessi di chi è approvato li prova tests/rules.test.js.
 // Uso: npm run test:rules

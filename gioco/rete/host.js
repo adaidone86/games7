@@ -1,3 +1,4 @@
+// SETTEH™ © 2026 Giuseppe e Antonino Daidone. Tutti i diritti riservati: vedi LICENSE.
 // Il browser di chi crea la partita fa da arbitro: riceve le mosse, applica le regole e
 // pubblica il risultato.
 //   games/{codice}/host             uid di chi ospita

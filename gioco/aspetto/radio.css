@@ -1,3 +1,4 @@
+/* SETTEH™ © 2026 Giuseppe e Antonino Daidone. Tutti i diritti riservati: vedi LICENSE. */
 /* La radiolina anni '80, unico comando dell'audio (gioco/suoni/radio.js): in partita nella barra, altrove nell'angolo. */
 .radio-toggle.btn { display: inline-grid; place-items: center; width: 48px; padding: 0; flex: none; }
 .radio-toggle:not(.on) svg > :not(.cross) { opacity: .5; }

@@ -1,3 +1,4 @@
+// SETTEH™ © 2026 Giuseppe e Antonino Daidone. Tutti i diritti riservati: vedi LICENSE.
 // Accesso ai dati condivisi. Due versioni con la stessa interfaccia:
 //   firebaseNet  Realtime Database + account con username e password
 //   localNet     localStorage, per giocare tra schede dello stesso browser senza database

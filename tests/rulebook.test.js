@@ -1,3 +1,4 @@
+// SETTEH™ © 2026 Giuseppe e Antonino Daidone. Tutti i diritti riservati: vedi LICENSE.
 // Le regole dell'8 ottobre 2026, una per una, sul banco di prova: T1 gioca, T2 è alla sua sinistra, poi T3.
 import test from 'node:test';
 import assert from 'node:assert/strict';

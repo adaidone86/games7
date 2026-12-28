@@ -1,3 +1,4 @@
+// SETTEH™ © 2026 Giuseppe e Antonino Daidone. Tutti i diritti riservati: vedi LICENSE.
 // Gli avversari seduti dietro il tavolo, ognuno con il personaggio che ha scelto.
 // Si vedono come li vede chi gioca: il primo a sinistra è il Capitalista alla sua sinistra.
 // Le sedie sono sei: restano vuote quelle di chi manca, è uscito o è in bancarotta.

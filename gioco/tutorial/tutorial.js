@@ -1,3 +1,4 @@
+// SETTEH™ © 2026 Giuseppe e Antonino Daidone. Tutti i diritti riservati: vedi LICENSE.
 // Il tutorial: una partita guidata che vive nel browser, con le regole e il tavolo veri.
 // Nasce dal banco di prova, quindi non scrive nulla nel database. I passi sono in steps.js.
 import * as E from '../motore/engine.js';

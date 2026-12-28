@@ -1,3 +1,4 @@
+// SETTEH™ © 2026 Giuseppe e Antonino Daidone. Tutti i diritti riservati: vedi LICENSE.
 // Banco di prova: ogni carta si deve poter preparare, giocare e annullare.
 import test from 'node:test';
 import assert from 'node:assert/strict';

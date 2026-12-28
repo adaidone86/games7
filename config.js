@@ -1,3 +1,4 @@
+// SETTEH™ © 2026 Giuseppe e Antonino Daidone. Tutti i diritti riservati: vedi LICENSE.
 /**
  * SETTEH™ - Configurazione
  *
@@ -24,5 +25,13 @@ export const APP_CONFIG = {
       appId: '1:647129663323:web:605227eaafef0c69d97c7e',
     },
     PROD: null,
+  },
+
+  // I messaggi scritti dal timbro BETA arrivano per email con EmailJS: come si prepara è nel README.
+  // Sono codici pubblici. La "Private Key" invece non va mai messa qui.
+  emailjs: {
+    publicKey: 'UcLx8kJljvW95cUF1',
+    serviceId: 'service_a72iqbt',
+    templateId: 'template_hcdegrv',
   },
 };

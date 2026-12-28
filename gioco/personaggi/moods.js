@@ -1,3 +1,4 @@
+// SETTEH™ © 2026 Giuseppe e Antonino Daidone. Tutti i diritti riservati: vedi LICENSE.
 // Gli umori dei personaggi al tavolo: chi guadagna esulta, chi perde si arrabbia, chi fallisce si dispera.
 // Qui si decide quando; i movimenti sono in personaggi.css. Solo grafica: la partita non cambia.
 

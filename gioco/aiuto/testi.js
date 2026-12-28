@@ -1,3 +1,4 @@
+// SETTEH™ © 2026 Giuseppe e Antonino Daidone. Tutti i diritti riservati: vedi LICENSE.
 // Cosa dice l'Aiuto. Solo testi e conti, senza toccare la pagina: per cambiare una spiegazione basta ritoccarla qui.
 // c = { pub, priv, uid } come li vede chi gioca, quindi l'Aiuto non sa nulla che il giocatore non possa vedere.
 import { ACTION_CARDS, MARKET_BY_KEY, discardGain } from '../motore/cards.js';

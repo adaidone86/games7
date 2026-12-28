@@ -1,3 +1,4 @@
+// SETTEH™ © 2026 Giuseppe e Antonino Daidone. Tutti i diritti riservati: vedi LICENSE.
 // Definizioni delle carte del Setteh™ (regolamento 2026-10-08).
 // `key` è l'identificativo stabile usato dal motore.
 // `target`: parametri richiesti quando la carta viene giocata

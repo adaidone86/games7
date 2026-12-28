@@ -1,3 +1,4 @@
+// SETTEH™ © 2026 Giuseppe e Antonino Daidone. Tutti i diritti riservati: vedi LICENSE.
 // SETTEH come app, con la sua icona. Le impostazioni sono in due file, che index.html sceglie in base al dispositivo:
 // manifest.json per telefoni e tablet (tutto schermo, orizzontale), manifest-pc.json per il PC (una finestra senza barre).
 export const isApp = () => ['fullscreen', 'standalone'].some(m => matchMedia(`(display-mode: ${m})`).matches) || navigator.standalone === true;

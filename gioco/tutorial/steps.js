@@ -1,3 +1,4 @@
+// SETTEH™ © 2026 Giuseppe e Antonino Daidone. Tutti i diritti riservati: vedi LICENSE.
 // I passi del tutorial, in ordine. Per cambiare una spiegazione basta ritoccarla qui.
 //   at     cosa indicare sul tavolo: il primo elemento visibile dell'elenco
 //   prep   prepara il tavolo quando si arriva al passo (s = partita, t = Tutorial)

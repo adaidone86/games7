@@ -1,3 +1,4 @@
+// SETTEH™ © 2026 Giuseppe e Antonino Daidone. Tutti i diritti riservati: vedi LICENSE.
 // Cosa dice il messaggio che compare dopo un dado. Chi è coinvolto legge "Hai vinto…",
 // tutti gli altri "Anna ha vinto…". I fatti arrivano dal motore (outcomeOf), qui ci sono solo le parole.
 

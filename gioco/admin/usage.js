@@ -1,3 +1,4 @@
+// SETTEH™ © 2026 Giuseppe e Antonino Daidone. Tutti i diritti riservati: vedi LICENSE.
 // Uso del gioco ed errori, senza sapere di chi.
 //   stats/uso/{mese}/{cosa}  un contatore per cosa: non cresce con l'uso
 //   errors/{impronta}        { text, v, where, device, at, n }: lo stesso errore occupa una riga sola

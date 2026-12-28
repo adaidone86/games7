@@ -1,3 +1,4 @@
+// SETTEH™ © 2026 Giuseppe e Antonino Daidone. Tutti i diritti riservati: vedi LICENSE.
 // Segreto: a toccare chi fa il Mercato, o il Tesoriere, lui parla. Una frase per tocco, poi si ricomincia.
 // Non va citato nell'Aiuto, nel Tutorial né nelle novità. Chi non ha frasi resta zitto.
 import { note } from '../admin/usage.js';

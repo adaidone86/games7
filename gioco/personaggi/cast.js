@@ -1,3 +1,4 @@
+// SETTEH™ © 2026 Giuseppe e Antonino Daidone. Tutti i diritti riservati: vedi LICENSE.
 // I sette Capitalisti, uomo e donna, disegnati a inchiostro da ink.js. `n` = carte in mano:
 // se ne hanno, una mano regge il ventaglio; altrimenti stanno nella loro posa.
 import { pen, HANDS, MAX_FAN, K, W, G } from './ink.js';

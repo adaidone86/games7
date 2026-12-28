@@ -1,3 +1,4 @@
+/* SETTEH™ © 2026 Giuseppe e Antonino Daidone. Tutti i diritti riservati: vedi LICENSE. */
 /* Il riquadro del tutorial e il cerchio che indica di cosa parla. Stanno sopra il tavolo, sotto finestre e carte in 3D. */
 .coach { position: fixed; z-index: 34; width: min(380px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); overflow-y: auto; display: grid; gap: 8px; padding: 16px 18px; background: var(--sheet); border: 3px solid var(--ink); border-radius: var(--wobble); box-shadow: 5px 5px 0 var(--ink); }
 .coach h2 { margin: 0; font-size: 1.625rem; line-height: 1.1; }

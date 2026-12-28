@@ -1,3 +1,4 @@
+// SETTEH™ © 2026 Giuseppe e Antonino Daidone. Tutti i diritti riservati: vedi LICENSE.
 // La mano che tiene le carte, scelta da ognuno sul proprio dispositivo: l'altra gioca quella scelta.
 // All'apertura la imposta già lo script in index.html, per non spostarla sotto gli occhi.
 const HANDS = { sinistra: 'Sinistra', destra: 'Destra' }; // nell'ordine in cui si vedono

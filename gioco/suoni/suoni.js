@@ -1,3 +1,4 @@
+// SETTEH™ © 2026 Giuseppe e Antonino Daidone. Tutti i diritti riservati: vedi LICENSE.
 // I suoni del gioco, creati al momento dal browser: nessun file audio da scaricare.
 // Ognuno sceglie il volume sul proprio dispositivo. Per cambiare un suono basta ritoccare la sua riga in SOUNDS.
 

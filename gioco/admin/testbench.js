@@ -1,3 +1,4 @@
+// SETTEH™ © 2026 Giuseppe e Antonino Daidone. Tutti i diritti riservati: vedi LICENSE.
 // Banco di prova delle carte, solo per gli amministratori: una partita finta che vive nel browser,
 // con le regole e il tavolo veri. Non scrive nulla nel database.
 // Si usa al posto di Session, quindi il tavolo non sa di essere in prova.

@@ -1,3 +1,4 @@
+// SETTEH™ © 2026 Giuseppe e Antonino Daidone. Tutti i diritti riservati: vedi LICENSE.
 // La radiolina anni '80, l'unico comando dell'audio: cambia la canzone, la accende, la spegne, regola i volumi di musica
 // ed effetti e silenzia tutto. Si apre dal pulsante in alto a destra in ogni schermata; in quella di accesso il pulsante attiva e disattiva soltanto l'audio. Le stazioni sono i brani della cartella music (musica.js).
 import { onMusic, radio, radioVolume, refreshSongs, tune, turnRadio } from './musica.js';

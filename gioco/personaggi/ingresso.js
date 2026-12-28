@@ -1,3 +1,4 @@
+// SETTEH™ © 2026 Giuseppe e Antonino Daidone. Tutti i diritti riservati: vedi LICENSE.
 // Prima pagina: la compagnia sopra il titolo è viva, e i due riservati entrano dai lati camminando
 // fino al riquadro, si girano, ci si appoggiano di spalle e ogni tanto brindano. I movimenti sono in personaggi.css.
 import { gateFigure, leaning, strolling } from './cast.js';

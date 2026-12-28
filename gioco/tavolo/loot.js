@@ -1,3 +1,4 @@
+// SETTEH™ © 2026 Giuseppe e Antonino Daidone. Tutti i diritti riservati: vedi LICENSE.
 // Monete e Setteh™ di chi gioca, posati sul tavolo: si afferrano con la mano per vedere cosa farci.
 const PILE = 5; // monete per pila
 const PILES = 6;

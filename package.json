@@ -1,6 +1,8 @@
 {
   "name": "setteh",
-  "version": "0.0.28",
+  "version": "0.0.29",
+  "license": "UNLICENSED",
+  "author": "Giuseppe Daidone, Antonino Daidone",
   "private": true,
   "type": "module",
   "description": "SETTEH™ — gioco di carte multiplayer live (HTML, CSS, JavaScript + Firebase Realtime Database)",

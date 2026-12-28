@@ -1,3 +1,4 @@
+// SETTEH™ © 2026 Giuseppe e Antonino Daidone. Tutti i diritti riservati: vedi LICENSE.
 // Motore delle regole del Setteh™.
 // Lo stato completo (mani, mazzi) vive solo nel browser che ospita la partita; `project*` produce le viste
 // pubblica e private. Tutto è sincrono e serializzabile in JSON: il flusso di gioco è

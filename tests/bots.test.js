@@ -1,3 +1,4 @@
+// SETTEH™ © 2026 Giuseppe e Antonino Daidone. Tutti i diritti riservati: vedi LICENSE.
 // I bot: finiscono le partite, non barano, si mescolano alle persone e lasciano chiudere la partita.
 import test from 'node:test';
 import assert from 'node:assert';
@@ -79,7 +80,7 @@ test('li aggiunge solo chi ospita, con personaggi liberi e fino a 7 posti', () =
 
 test('fuori turno annunciano la carta rapida e poi la giocano; se chi è di turno compra, aspettano', () => {
   const s = createGame('h', 'H', 'AAAAA', 'barone-m');
-  for (let i = 0; i < 2; i++) apply(s, 'h', 'addBot');
+  for (const figure of ['dividendo-m', 'dividendo-f']) apply(s, 'h', 'addBot', { figure }); // fissi: con l'indole più sbadata a volte la carta resta in mano
   apply(s, 'h', 'start');
   const bot = s.seats[1];
   Object.assign(s, { queue: [], pending: null });

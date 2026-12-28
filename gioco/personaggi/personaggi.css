@@ -1,3 +1,4 @@
+/* SETTEH™ © 2026 Giuseppe e Antonino Daidone. Tutti i diritti riservati: vedi LICENSE. */
 /* Scelta del personaggio, volti accanto ai nomi, vincitore e compagnia nella prima pagina. */
 @layer base {
 .cast-pick { display: grid; gap: 10px; padding: 14px 0; border-block: 1px solid var(--rule); }

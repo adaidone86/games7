@@ -1,3 +1,4 @@
+// SETTEH™ © 2026 Giuseppe e Antonino Daidone. Tutti i diritti riservati: vedi LICENSE.
 // Un volume con la sua barra sulla radiolina: da 0 a 100, più lo spegnimento che ricorda dove stava la barra.
 // Uno per i suoni e uno per la musica; ognuno li regola sul proprio dispositivo.
 

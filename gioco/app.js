@@ -1,4 +1,7 @@
+// SETTEH™ © 2026 Giuseppe e Antonino Daidone. Tutti i diritti riservati: vedi LICENSE.
 // Interfaccia di SETTEH™: disegna la partita e trasforma i tocchi in mosse.
+import './rete/sede.js'; // sempre per primo: fuori dal sito ufficiale il gioco si ferma qui
+import { mailReady, sendMail } from './rete/posta.js';
 import { connect, IS_LOCALHOST } from './rete/net.js';
 import { createGame } from './rete/host.js';
 import { Session } from './rete/session.js';
@@ -6,6 +9,7 @@ import { ACTION_CARDS, MARKET_CARDS, discardGain } from './motore/cards.js';
 import * as effects from './giocatore/effects.js';
 import { sayOutcome } from './giocatore/esiti.js';
 import { showCard, showPages, toBlocks } from './giocatore/cardview.js';
+import { showCredits } from './giocatore/titoli.js';
 import { demoCheques, resetCheques, updateCheques } from './tavolo/cheques.js';
 import { save, VERSION } from './admin/stats.js';
 import { note, report, startUsage } from './admin/usage.js';
@@ -518,16 +522,35 @@ function tableRows(tables) {
   }).join('') || '<p class="muted">Nessuna partita aperta.</p>';
 }
 
-// I nuovi poteri del S.U.P.e.R. Mercato: li accende l'amministratore, valgono dalle partite avviate dopo.
-// Se le regole del database non sono aggiornate restano spenti.
-const rules = { powers: false, denied: false };
-const powersOn = async () => (await net.get('settings/superPowers').catch(() => null)) === true;
-const rulesHTML = () => `${rules.denied ? DENIED : ''}<div class="user-row"><div><b>Nuovi poteri del S.U.P.e.R. Mercato</b><span class="state ${rules.powers ? 'ok' : ''}">${rules.powers ? 'Attivi' : 'Spenti'}</span>
-    <div><b>Nuovo Prezzo di mercato</b> e <b>TorOrso</b>, solo nelle partite in 7.</div>
-    <div class="muted">Vale per tutti, dalle partite avviate da ora in poi. Quelle già iniziate non cambiano. Attivi, compaiono anche nel tutorial in 7.</div></div>
-    <button class="btn small ${rules.powers ? '' : 'primary'}" data-act="powers" ${rules.denied ? 'disabled' : ''}>${rules.powers ? 'Disattiva' : 'Attiva'}</button></div>`;
-
 const DENIED = '<p class="notice">Il database non accetta ancora questi dati: ripubblica le regole di Firebase (firebase/database.rules.json).</p>';
+// Gli interruttori dell'amministratore, in settings/. Se le regole del database non sono aggiornate restano spenti.
+//   superPowers  i nuovi poteri del S.U.P.e.R. Mercato, dalle partite avviate dopo
+//   beta         il timbro BETA accanto al titolo della home
+const rules = { superPowers: false, beta: false, denied: {} };
+const powersOn = async () => (await net.get('settings/superPowers').catch(() => null)) === true;
+const switchHTML = (key, name, info, on = 'Attivi', off = 'Spenti') => `${rules.denied[key] ? DENIED : ''}<div class="user-row"><div><b>${name}</b><span class="state ${rules[key] ? 'ok' : ''}">${rules[key] ? on : off}</span>
+    ${info}</div>
+    <button class="btn small ${rules[key] ? '' : 'primary'}" data-act="setRule" data-key="${key}" ${rules.denied[key] ? 'disabled' : ''}>${rules[key] ? 'Disattiva' : 'Attiva'}</button></div>`;
+const rulesHTML = () => switchHTML('superPowers', 'Nuovi poteri del S.U.P.e.R. Mercato', `<div><b>Nuovo Prezzo di mercato</b> e <b>TorOrso</b>, solo nelle partite in 7.</div>
+    <div class="muted">Vale per tutti, dalle partite avviate da ora in poi. Quelle già iniziate non cambiano. Attivi, compaiono anche nel tutorial in 7.</div>`)
+  + switchHTML('beta', 'Versione beta', `<div>Mostra a tutti il timbro <b>BETA</b> accanto al titolo, nel menù.</div>
+    <div class="muted">Chi lo tocca legge che il gioco è in prova e può lasciare un parere. Cambia subito, anche per chi è già collegato.</div>`, 'Attiva', 'Spenta');
+function followRule(key) {
+  net.on(`settings/${key}`, value => { rules[key] = value === true; if (key === 'beta') $('betaBtn').hidden = !rules.beta; render(); }, () => { rules.denied[key] = true; render(); });
+}
+let betaFollowed = false;
+const betaHTML = () => `<h2>Versione beta</h2><p>SETTEH™ è completo, ma lo stiamo ancora provando: regole e carte possono cambiare e qualcosa può non funzionare.</p>
+    ${mailReady() ? `<label class="field">Hai trovato un errore o hai un'idea? Scrivici<textarea id="mailText" maxlength="1500" rows="5"></textarea></label>
+    <p class="muted">Ci arriva per email, insieme al tuo nome nel gioco.</p>
+    <div class="row ask"><button class="btn primary" data-act="sendMail">Invia</button></div>`
+    : isAdmin ? '<p class="notice">I messaggi per email non sono ancora attivi: mancano i codici di EmailJS in config.js.</p>' : ''}`;
+const mailBeta = () => guarded(async () => {
+  const messaggio = $('mailText').value.trim();
+  if (!messaggio) throw new Error('Scrivi prima il messaggio.');
+  await sendMail({ nome: net.name, messaggio, versione: VERSION, dispositivo: `${matchMedia('(pointer: coarse)').matches ? 'telefono' : 'PC'}${isApp() ? ', app installata' : ''}, schermo ${innerWidth}×${innerHeight}` });
+  $('modal').hidden = true;
+  toast('Grazie, messaggio inviato!', true);
+});
 const INSIGHTS = {
   stats: () => (insight.games ? statsHTML(insight, panel.stats) : '<p class="muted">Leggo i dati…</p>'),
   errors: () => errorsHTML(insight.errors, when),
@@ -591,7 +614,7 @@ function watchPeople() {
     }, () => toast('Non riesco a leggere i dati di amministrazione.'));
   }
   for (const key of ['errors', 'feedback']) net.on(key, value => { insight[key] = value || {}; insight.n++; render(); }, denied);
-  net.on('settings/superPowers', value => { rules.powers = value === true; render(); }, () => { rules.denied = true; render(); });
+  followRule('superPowers');
   tidy().catch(e => console.warn('Pulizia non riuscita', e));
 }
 
@@ -623,6 +646,7 @@ function setAccess(value) {
   access = value;
   if (value !== 'ok') return session ? leaveLocal() : render();
   startUsage(net, () => [matchMedia('(pointer: coarse)').matches ? 'tel' : 'pc', isApp() ? 'app' : 'web', `carte_${deck()}`]);
+  if (!betaFollowed) { betaFollowed = true; followRule('beta'); }
   net.get(`feedback/${uid}`).then(v => { opinion = v; paintThumb(); }).catch(() => {});
   render();
   resume().catch(e => toast(e.message));
@@ -1276,6 +1300,9 @@ const HANDLERS = {
     const [title, ...rest] = $('rulesText').content.children;
     showPages([{ name: title.textContent, blocks: toBlocks(rest.map(e => e.outerHTML).join('')) }], el);
   },
+  beta: () => openModal(betaHTML()),
+  sendMail: () => mailBeta(),
+  credits: el => showCredits(el),
   notes: el => { note('novita'); return openNotes(el); },
   home: () => leaveLocal(),
   askQuit: () => {
@@ -1314,7 +1341,7 @@ const HANDLERS = {
   },
   tutorial: () => openTutorial(),
   tutorBegin: el => guarded(async () => { const seven = !!el.dataset.seven, powers = seven && await powersOn(); tutorStep(t => t.begin(seven, powers)); }),
-  powers: () => guarded(() => net.update({ 'settings/superPowers': !rules.powers }).catch(e => { console.warn(e); throw new Error('Non salvato: prima ripubblica le regole di Firebase.'); })),
+  setRule: el => guarded(() => net.update({ [`settings/${el.dataset.key}`]: !rules[el.dataset.key] }).catch(e => { console.warn(e); throw new Error('Non salvato: prima ripubblica le regole di Firebase.'); })),
   tutorNext: () => tutorStep(t => t.go(t.at + 1)),
   tutorBack: () => tutorStep(t => t.go(t.at - 1)),
   tutorEnd: () => leaveLocal(),

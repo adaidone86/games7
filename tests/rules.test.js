@@ -1,3 +1,4 @@
+// SETTEH™ © 2026 Giuseppe e Antonino Daidone. Tutti i diritti riservati: vedi LICENSE.
 // Prova firebase/database.rules.json senza rete, con un piccolo simulatore delle regole:
 // un permesso su un percorso vale per tutto ciò che contiene; .validate si controlla su ogni valore scritto.
 import test from 'node:test';
@@ -226,8 +227,7 @@ test('statistiche, errori e pareri: tutti aggiungono, solo l\'amministratore leg
   for (const uid of ['nuovo', 'cattivo']) for (const patch of [{ 'stats/games/g2': game }, { 'stats/uso/2026-12/apre': 4 }, error(5), { [`feedback/${uid}`]: opinion }]) no(canWrite(full, uid, patch), `${uid} scrive ${Object.keys(patch)[0]}`);
 });
 
-test('regole del gioco: le legge chi può giocare, le cambia solo l\'amministratore', () => {
-  const path = 'settings/superPowers';
+for (const path of ['settings/superPowers', 'settings/beta']) test(`${path}: lo legge chi può giocare, lo cambia solo l'amministratore`, () => {
   for (const uid of ['anna', 'capo']) yes(canRead(db, uid, path), `${uid} legge`);
   for (const uid of [null, 'nuovo', 'cattivo']) no(canRead(db, uid, path), `${uid} legge`);
   for (const value of [true, false]) yes(canWrite(db, 'capo', { [path]: value }), 'l\'amministratore cambia');

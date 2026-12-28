@@ -1,3 +1,4 @@
+// SETTEH™ © 2026 Giuseppe e Antonino Daidone. Tutti i diritti riservati: vedi LICENSE.
 // Tutorial: i due percorsi si devono poter completare facendo ogni mossa, saltandola e tornando indietro.
 import test from 'node:test';
 import assert from 'node:assert/strict';

@@ -1,3 +1,4 @@
+// SETTEH™ © 2026 Giuseppe e Antonino Daidone. Tutti i diritti riservati: vedi LICENSE.
 // Statistiche: partite intere tra bot, contate dall'arbitro vero, più i conti che ne ricava l'amministratore.
 import test from 'node:test';
 import assert from 'node:assert/strict';

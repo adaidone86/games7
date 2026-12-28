@@ -1,3 +1,4 @@
+// SETTEH™ © 2026 Giuseppe e Antonino Daidone. Tutti i diritti riservati: vedi LICENSE.
 // Il carattere dei sette personaggi quando li gioca il computer. Uomo e donna giocano allo stesso modo.
 // Per cambiare come si comporta un bot basta ritoccare i numeri qui.
 //   sette    quanto tiene ai Setteh™: sopra 1 compra anche a caro prezzo

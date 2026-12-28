@@ -1,3 +1,4 @@
+// SETTEH™ © 2026 Giuseppe e Antonino Daidone. Tutti i diritti riservati: vedi LICENSE.
 // Chi ospita la partita: riservatezza delle mani, mosse rifiutate, ripresa dopo la chiusura.
 import test from 'node:test';
 import assert from 'node:assert';
@@ -189,6 +190,23 @@ test('ogni file del gioco è legato alla versione, così i browser non usano cop
   for (const css of files.filter(f => f.endsWith('.css'))) assert.ok(html.includes(`href="${css}?v=${version}"`), css);
 });
 
+test('il gioco parte solo dal sito ufficiale e in locale', async () => {
+  const { isHome, HOME } = await import('../gioco/rete/sede.js');
+  for (const host of [new URL(HOME).hostname, 'localhost', '127.0.0.1']) assert.ok(isHome(host), host);
+  for (const host of ['altro.github.io', 'adaidone86.github.io.altro.com', 'xadaidone86.github.io', '']) assert.ok(!isHome(host), host);
+  assert.ok(!isHome(new URL(HOME).hostname, true), 'nella cornice di un altro sito');
+});
+
+test('ogni file porta la nota di copyright', async () => {
+  const { readFile, readdir } = await import('node:fs/promises');
+  const root = new URL('../', import.meta.url);
+  const files = (await Promise.all(['gioco', 'tests'].map(async d => (await readdir(new URL(`${d}/`, root), { recursive: true })).map(f => `${d}/${f.replaceAll('\\', '/')}`)))).flat();
+  for (const f of ['config.js', 'index.html', ...files.filter(f => /\.(js|css)$/.test(f))]) {
+    assert.match((await readFile(new URL(f, root), 'utf8')).slice(0, 200), /© 2026 Giuseppe e Antonino Daidone/, f);
+  }
+  assert.match(await readFile(new URL('LICENSE', root), 'utf8'), /Tutti i diritti riservati/);
+});
+
 test('ogni Capitalista è di un solo giocatore e si cambia solo in sala', async () => {
   const E = await import('../gioco/motore/engine.js');
   const s = E.createGame('a', 'Anna', 'ABCDE', 'barone-m');
@@ -286,4 +304,21 @@ test('il Mercato: lo fa uno dei tre, mai chi è già al tavolo', async () => {
     assert.ok(!/NaN|undefined/.test(html), `${keeper} ${preview}`);
     for (const part of ['body', 'head', 'arm-l', 'arm-r', 'grin', 'grim', 'mouth', 'steam', 'tears']) assert.ok(html.includes(`class="p-${part}"`), `${keeper}: manca ${part}`);
   }
+});
+
+test('i messaggi della beta partono con i codici giusti, e se non partono lo dicono', async () => {
+  const { mailReady, sendMail } = await import('../gioco/rete/posta.js');
+  const config = { publicKey: 'pub', serviceId: 'ser', templateId: 'mod' };
+  assert.equal(mailReady({ ...config, serviceId: '' }), false);
+  await assert.rejects(sendMail({}, { config: {} }), /non è ancora attivo/);
+  const warn = console.warn; console.warn = () => {};
+  await assert.rejects(sendMail({}, { config, now: 0, post: async () => new Response('no', { status: 400 }) }), /non inviato/);
+  await assert.rejects(sendMail({}, { config, now: 0, post: async () => { throw new TypeError('rete'); } }), /non inviato/);
+  console.warn = warn;
+  let sent;
+  const post = async (url, o) => { sent = { url, ...JSON.parse(o.body) }; return new Response('OK'); };
+  await sendMail({ nome: 'Anna', messaggio: 'Ciao' }, { config, now: 0, post });
+  assert.deepEqual(sent, { url: 'https://api.emailjs.com/api/v1.0/email/send', service_id: 'ser', template_id: 'mod', user_id: 'pub', template_params: { nome: 'Anna', messaggio: 'Ciao' } });
+  await assert.rejects(sendMail({}, { config, now: 10_000, post }), /mezzo minuto/);
+  await sendMail({}, { config, now: 31_000, post });
 });

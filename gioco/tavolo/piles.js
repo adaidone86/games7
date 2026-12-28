@@ -1,3 +1,4 @@
+// SETTEH™ © 2026 Giuseppe e Antonino Daidone. Tutti i diritti riservati: vedi LICENSE.
 // I mazzi al centro del tavolo: le carte Azione e le leggi del Mercato, ognuno con i suoi scarti
 // verso il centro (sul telefono, dove sono in colonna, gli scarti stanno tutti a destra).
 // In mezzo stanno le carte giocate in questo turno.

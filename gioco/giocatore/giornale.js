@@ -1,3 +1,4 @@
+// SETTEH™ © 2026 Giuseppe e Antonino Daidone. Tutti i diritti riservati: vedi LICENSE.
 // Il Corriere del 7: le novità di ogni versione su un giornale. Spunta dal footer, si ingrandisce in 3D
 // e a ogni foglio girato si legge il rilascio precedente.
 import { play } from '../suoni/suoni.js';

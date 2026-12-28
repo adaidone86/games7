@@ -1,3 +1,4 @@
+// SETTEH™ © 2026 Giuseppe e Antonino Daidone. Tutti i diritti riservati: vedi LICENSE.
 // L'Aiuto: acceso, spiega ciò che si indica e suggerisce cosa si può fare adesso.
 // Con il mouse basta passare sopra. Con il dito il primo tocco spiega e il secondo fa la mossa.
 import { TOPICS, suggest, whyNot } from './testi.js';

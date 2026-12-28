@@ -1,3 +1,4 @@
+// SETTEH™ © 2026 Giuseppe e Antonino Daidone. Tutti i diritti riservati: vedi LICENSE.
 // Aiuto: in ogni situazione preparabile dal banco di prova c'è un suggerimento, e ogni carta ha una spiegazione.
 import test from 'node:test';
 import assert from 'node:assert/strict';
