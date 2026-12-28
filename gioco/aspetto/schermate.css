@@ -124,7 +124,8 @@
 #waiting .sheet { align-self: stretch; align-content: center; } /* alto quanto chi ci si appoggia */
 .gate .troupe { grid-area: cast; width: min(100%, 300px); margin: 0; }
 .gate .boss { width: 84px; align-self: end; }
-.gate .boss img { display: block; width: 100%; }
+.gate .boss .live { display: block; }
+.gate .boss { display: grid; align-content: end; aspect-ratio: 202 / 430; } /* il posto resta anche prima che arrivino */
 .gate .left { grid-area: left; justify-self: end; }
 .gate .right { grid-area: right; justify-self: start; }
 @media (min-width: 540px) {

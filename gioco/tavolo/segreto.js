@@ -80,12 +80,20 @@ function discover(key, n) {
 // `place`: il riquadro toccato, che contiene la testa. `counted`: falso nel Test e nel Tutorial.
 export function speak(id, place, counted) {
   const who = SPEAKERS[id];
-  const head = place.querySelector('.p-head')?.getBoundingClientRect();
-  if (!who?.lines.length || !head) return;
+  if (!who?.lines.length || !place.querySelector('.p-head')) return;
   const n = said[id] ?? 0;
   said[id] = n + 1;
   if (counted) discover(who.key, n % who.lines.length + 1);
-  const text = who.spaced ? line(who.lines, n) : who.lines[n % who.lines.length];
+  say(place, who.spaced ? line(who.lines, n) : who.lines[n % who.lines.length]);
+}
+
+// Krogyn quando qualcuno fallisce.
+export const SHOUT = 'Neeeeeeeeeeeeeeeervooooo!!';
+export const shout = (place, ms) => say(place, SHOUT, ms, 'shout');
+
+function say(place, text, ms = 2200 + text.length * 55, cls = '') {
+  const head = place.querySelector('.p-head')?.getBoundingClientRect();
+  if (!head?.width) return;
   let bubble = document.getElementById('speech');
   if (!bubble) {
     bubble = Object.assign(document.createElement('p'), { id: 'speech', className: 'speech' });
@@ -93,6 +101,7 @@ export function speak(id, place, counted) {
     document.getElementById('game').append(bubble);
   }
   bubble.hidden = false;
+  bubble.className = `speech ${cls}`;
   bubble.textContent = text;
   // Alla sinistra della testa, con la punta all'altezza della bocca, senza uscire dallo schermo.
   const mouth = head.top + head.height * .72;
@@ -105,5 +114,5 @@ export function speak(id, place, counted) {
   talking = place;
   place.classList.add('talking');
   clearTimeout(timer);
-  timer = setTimeout(() => { bubble.hidden = true; place.classList.remove('talking'); }, 2200 + text.length * 55);
+  timer = setTimeout(() => { bubble.hidden = true; place.classList.remove('talking'); }, ms);
 }

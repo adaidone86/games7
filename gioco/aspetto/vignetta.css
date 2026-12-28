@@ -42,8 +42,7 @@ input, select { background: #fff; border: 2px solid var(--ink); border-radius: 4
 .masthead h1 { color: var(--ink); font-weight: 900; text-shadow: none; line-height: .82; }
 .masthead p { font: 400 1.25rem var(--display); border: 0; margin-top: 6px; padding: 0; }
 .troupe { display: flex; justify-content: center; align-items: flex-end; margin-bottom: 12px; border-bottom: 5px solid var(--ink); }
-.troupe img { flex: 0 1 190px; min-width: 0; width: 26%; margin-inline: -1.5%; }
-#home .troupe { display: none; }
+.troupe .who { flex: 0 1 190px; min-width: 0; width: 26%; margin-inline: -1.5%; }
 .sheet, .modal-box { border: var(--line); border-radius: var(--wobble); box-shadow: 7px 7px 0 var(--ink); }
 .overlay { background: rgb(23 19 15 / .72); }
 .cast-one[aria-pressed="true"] { border-color: var(--ink); background: var(--sun); }

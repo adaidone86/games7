@@ -4,6 +4,7 @@ import { sayOutcome } from './esiti.js';
 import { holds } from './holds.js';
 import { pose, handHTML } from './mani.js';
 import { coinHTML } from '../tavolo/loot.js';
+import * as vault from '../tavolo/vault.js';
 import * as moods from '../personaggi/moods.js';
 import { play } from '../suoni/suoni.js';
 
@@ -270,13 +271,13 @@ function pay(n) {
       root.style.cssText = `left:${spot.x - box.left}px;top:${spot.y - box.top}px`;
       [...root.children].forEach((c, i) => { c.style.top = `${-i * 11}px`; });
       const arms = carry.querySelectorAll('.mano');
-      pose(arms, 'moneta', { right });
+      pose(arms, 'moneta', { right, back: true, spot: 'moneta' });
       const far = `${side * 50}vw -46vh`;
       hands.classList.add('away');
       try {
         await done(carry.animate({ translate: [far, '0 -14px', '0 0'] }, { duration: 460, easing: 'cubic-bezier(.2,.8,.3,1)' }), 700);
         play('coin');
-        pose(arms, 'lascia', { right, ms: 110 });
+        pose(arms, 'posata', { right, back: true, spot: 'moneta', ms: 110 });
         await wait(110);
         arms.forEach(m => m.animate({ translate: ['0 0', far] }, { duration: 320, easing: 'ease-in', fill: 'forwards' }));
         await wait(320);
@@ -355,6 +356,36 @@ function followMouse() {
   const top = document.querySelector('.centre:hover') ? -400 : document.querySelector('.loot:hover') ? 0 : cards.offsetTop + cards.offsetHeight * .4;
   hands.style.setProperty('--py', `${clamp(y - box.top, top, box.height * .85)}px`);
   hands.classList.add('following');
+}
+
+// Esce il Capo della MasSETTEria: la carta sale dal mazzo, si agita tra gli squilli di tromba, torna nel mazzo
+// e il Tesoriere consegna il Tesoro. La vedono tutti.
+function chief(html, text) {
+  enqueue({
+    keep: true,
+    html: `<div class="chief">${html}</div><p class="caption"></p>`,
+    async run(el) {
+      const box = el.firstElementChild;
+      const caption = el.querySelector('.caption');
+      caption.textContent = text;
+      caption.style.visibility = 'hidden';
+      const a = centre(box), spot = pile('action-deck')?.firstElementChild, b = spot && centre(spot);
+      const deck = a && b ? `translate(${b.x - a.x}px, ${b.y - a.y}px) scale(${b.w / a.w}) rotate(-8deg)` : 'scale(.2)';
+      try {
+        play('whoosh');
+        await done(box.animate({ transform: [deck, 'scale(1.06)', 'none'] }, { duration: 620, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'forwards' }), 800);
+        caption.style.visibility = '';
+        play('chief');
+        const shake = [0, -3, 3, -4, 4, -3, 3, 0].map(r => `rotate(${r}deg) scale(${r ? 1.03 : 1})`);
+        await done(box.animate({ transform: shake }, { duration: 400, iterations: 5 }), 2200);
+        await wait(250);
+        caption.style.visibility = 'hidden';
+        play('whoosh');
+        await done(box.animate({ transform: ['none', deck] }, { duration: 460, easing: 'ease-in', fill: 'forwards' }), 650);
+        play('slap');
+      } finally { vault.release(); }
+    },
+  });
 }
 
 function news(html) {
@@ -529,7 +560,7 @@ function pileChanges(before, now, uid, back) {
 }
 
 // Le carte pescate da chi gioca: la mano libera va al mazzo e le porta nel ventaglio, una alla volta.
-async function deal(ids) {
+async function deal(ids, patience = 2600) {
   const slot = id => document.querySelector(`#hand [data-card="${CSS.escape(id)}"]`);
   ids = ids.filter(slot);
   if (!ids.length) return;
@@ -540,7 +571,7 @@ async function deal(ids) {
   hide(ids);
   try {
     // Prima finisce la carta o il dado in scena, che usano la stessa mano.
-    for (let t = 0; playing && t < 2600; t += 100) await wait(100);
+    for (let t = 0; playing && t < patience; t += 100) await wait(100);
     const quick = ids.length > 3;
     for (let i = 0; i < ids.length; i++) {
       const deck = pile('action-deck');
@@ -615,6 +646,7 @@ export async function demo(name, { pub, uid, rival, card: cardHtml, news: newsHt
     point: () => pointAt(document.querySelector(`#seats .seat[data-uid="${CSS.escape(rival)}"]`)),
     news: () => news(newsHtml),
     turn: yourTurn,
+    chief: () => chief(cardHtml, `${pub.players[uid].name} pesca il Capo della MasSETTEria!`),
     giro7: () => alarm(7, pub),
     giro14: () => alarm(14, pub),
     outcomeGood: () => outcome(sayOutcome({ kind: 'borsa', uid, ok: true, n: 3 }, uid, nameIn(pub))),
@@ -670,7 +702,13 @@ export function update(pub, uid, hand, draw) {
   // Righe di cronaca arrivate dall'ultima volta: dicono chi ha giocato quale carta.
   const seen = pub.log.findLastIndex(l => l.t === before.line?.t && l.text === before.line?.text);
   const laid = now.ground.filter(id => !before.ground.includes(id));
+  let boss = false;
   for (const { text } of pub.log.slice(seen + 1)) {
+    const crowned = text.match(/^👑 (.+) pesca il Capo della MasSETTEria .*\((\d+) monet/u);
+    if (crowned) {
+      boss = true;
+      chief(draw.card('Capo della MasSETTEria'), `${crowned[1]} pesca il Capo${Number(crowned[2]) ? ` e incassa ${crowned[2]} ${crowned[2] === '1' ? 'moneta' : 'monete'}!` : ', ma il Tesoro è vuoto!'}`);
+    }
     const played = text.match(/^\S+ (.+) gioca (?:«(.+?)»|una (Bustarella))/u);
     const html = played && draw.card(played[2] || played[3]);
     if (html) card(html, `${played[1]} gioca`, played[1] === pub.players[uid]?.name, laid.shift());
@@ -689,7 +727,7 @@ export function update(pub, uid, hand, draw) {
     enqueue({ html: '', run: async () => { await moneySteps(before.players, now.players, uid, now.flow > before.flow ? pub.flow : null); moods.release(); } });
   }
   pileChanges(piles(before), piles(now), uid, draw.back);
-  if (before.hand && now.hand) deal(now.hand.filter(id => !before.hand.includes(id)));
+  if (before.hand && now.hand) deal(now.hand.filter(id => !before.hand.includes(id)), boss ? 7000 : undefined);
   if (now.status === 'finished') {
     queue = [];
     landing.clear(); hideLanding();

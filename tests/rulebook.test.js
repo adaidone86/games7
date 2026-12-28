@@ -289,6 +289,51 @@ test('Il 7 è il Futuro: 2 monete, chi rifiuta ne paga 3', async () => {
   assert.deepEqual([P(b).T1.coins, P(b).T2.coins], [17, 11]);
 });
 
+test('Il 7 è il Futuro: con meno di 2 monete si è liberi, l\'obbligo scatta appena ci sono', async () => {
+  const b = table({ T1: { coins: 0, setteh: 2 } }, { law: 'futuro' });
+  assert.equal(b.priv.futureLeft, null);
+  await b.send('sell'); // incassa 3 monete: ora l'obbligo vale
+  assert.equal(b.priv.futureLeft, 'T2');
+  await assert.rejects(b.send('sell'), /Futuro/);
+  await assert.rejects(b.send('pass'), /Futuro/);
+  await b.send('trade', { target: 'T2', dir: 'buy', price: 2 });
+  b.uid = 'T2'; await b.send('respond', { accept: true });
+  b.uid = 'T1';
+  await b.send('pass');
+
+  const c = table({ T1: { coins: 1 } }, { law: 'futuro' });
+  await c.send('pass'); // nessun blocco
+  const d = table({ T1: { coins: 0, setteh: 2 } }, { law: 'futuro' });
+  d.change(s => { s.turn.actionsLeft = 1; });
+  await d.send('sell'); // monete sì, azioni no: il turno finisce
+  await drawAll(d);
+  assert.equal(d.s.turn.uid, 'T2');
+});
+
+test('primo giro: niente tasse, neanche con le 2 monete extra; dal secondo si pagano', () => {
+  for (const law of ['affidabile', 'alternativo']) {
+    const b = table({}, { law, die: 4 });
+    b.edit('giro', 1); b.change(s => { s.giro = 0; });
+    b.nextRound();
+    assert.deepEqual([b.s.giro, P(b).T1.coins, P(b).T2.coins], [1, 14, 14], law);
+    b.nextRound();
+    assert.ok(P(b).T2.coins < 14, law);
+  }
+});
+
+test('Capo della MasSETTEria: dà il Tesoro, torna nel mazzo e se ne pesca un\'altra', () => {
+  const b = table();
+  const inDeck = () => b.s.actionDeck.filter(id => b.s.cards[id] === 'capo').length;
+  assert.equal(inDeck(), 1, 'una sola copia');
+  b.change(s => { s.market.tesoro = 12; });
+  const left = b.s.actionDeck.length;
+  b.change(s => b.give(s, 'T1', 'capo'));
+  assert.deepEqual([P(b).T1.coins, b.s.market.tesoro, P(b).T1.hand.length, inDeck(), b.s.actionDeck.length], [26, 0, 1, 1, left - 1]);
+  // unica carta rimasta: non si pesca all'infinito
+  b.change(s => { s.actionDiscard = []; s.actionDeck = s.actionDeck.filter(id => s.cards[id] === 'capo'); E.withCtx(b.ctx, () => E.tools.drawAction(s, 'T1', 3)); });
+  assert.deepEqual([P(b).T1.hand.length, inDeck()], [1, 1]);
+});
+
 test('uno scambio vale un solo Setteh™', async () => {
   const b = table();
   await b.send('trade', { target: 'T2', dir: 'sell', price: 4, qty: 3 });

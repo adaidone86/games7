@@ -24,7 +24,7 @@ const HINTS = {
   paradiso: 'Dopo averla giocata premi Prossimo giro: non paghi le tasse e la carta si scarta. Senza Setteh™ non c\'è nulla da pagare e resta.',
   crack: 'Dopo averla giocata premi Prossimo giro: il prezzo crolla a 1.',
   capro: 'Dopo averla giocata porta le tue monete a 0 e premi Prossimo giro: non puoi pagare le tasse e decidi se usarla.',
-  capo: 'Si è giocata da sola appena pescata: hai incassato il Tesoro. Guarda la Cronaca.',
+  capo: 'Si è giocata da sola appena pescata: hai incassato il Tesoro e la carta è tornata nel mazzo.',
   insider: 'Dopo averla giocata scegli se attivare la carta vista o metterla in fondo al mazzo.',
   massetteria: 'È davanti a te. Premi Prossimo giro: versi 1 moneta sulla carta invece di pagare le tasse.',
   moda: 'Il prezzo in alto è aumentato di 1.',
@@ -279,7 +279,7 @@ export const ANIMATIONS = {
   deal: 'Carte pescate', drawn: 'Un rivale pesca', discard: 'Carta scartata', shuffle: 'Mazzo Azione rimescolato', shuffleMarket: 'Mazzo Mercato rimescolato', coinsUp: 'Monete +3', coinsDown: 'Monete −2', settehUp: 'Un 7 in più', settehDown: 'Un 7 in meno',
   price: 'Prezzo che cambia', bankrupt: 'Bancarotta', win: 'Vittoria',
   marketUp: 'Mercato felice', marketDown: 'Mercato triste', marketWorried: 'Mercato che trema', marketTurn: 'Turno del Mercato', marketBankrupt: 'Bancarotta di un capitalista', marketLaugh: 'Usucapione per abbandono', 
-  vaultTake: 'Riceve una moneta', vaultFill: 'Incassa nel forziere', vaultEmpty: 'Consegna il Tesoro', vaultFull: 'Forziere colmo',
+  vaultChief: 'Esce il Capo della MasSETTEria', vaultTake: 'Riceve una moneta', vaultFill: 'Incassa nel forziere', vaultEmpty: 'Consegna il Tesoro', vaultFull: 'Forziere colmo',
   castIdle: 'In attesa', castTurn: 'Di turno', castJoy: 'Esulta', castAnger: 'Si arrabbia', castRuin: 'Fallisce', castWin: 'Festeggia',
 };
 const fxButton = ([id, text]) => `<button class="btn small" data-act="bench" data-cmd="fx" data-fx="${id}">${text}</button>`;

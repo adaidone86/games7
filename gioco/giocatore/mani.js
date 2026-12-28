@@ -16,11 +16,13 @@ const POSES = {
   indice: { i: [-3, 0, 0], m: [0, 1, 0], r: [3, 1, 0], p: [8, 1, 0], t: [-22, -4, -40, 4] },
   ventaglio: { i: [-2, .12, -3], m: [5, .1, -3], r: [13, .12, -2], p: [23, .15, 0], t: [-32, -52, -56, -10], over: 1 },
   pizzico: { i: [-4, .14, -4], m: [0, .42, -2], r: [4, .54, 0], p: [8, .54, 0], t: [-32, -52, -56, -10], over: 1 },
-  moneta: { i: [-6, .4, -3], m: [0, .5, -2], r: [4, .54, 0], p: [8, .54, 0], t: [-32, -52, -56, -10], over: 1 },
+  // viste dal dorso: la moneta sta tra le dita, davanti, e il pollice, dietro
+  moneta: { i: [-9, .1, 5], m: [0, .16, 5], r: [8, .34, 4], p: [18, .4, 3], t: [-42, -70, -58, -22], under: 1 },
+  posata: { i: [-15, 0, 3], m: [-3, .04, 3], r: [7, .2, 3], p: [18, .3, 3], t: [-76, -46, -62, -8], under: 1 },
   lascia: { i: [0, .1, 0], m: [2, .4, 0], r: [5, .54, 0], p: [9, .54, 0], t: [-64, -42, -56, -6], over: 1 },
 };
 // Il punto della mano che va sull'oggetto.
-const SPOTS = { palmo: [0, 0], punte: [0, -78], presa: [-32, -50], dito: [-27, -84] };
+const SPOTS = { palmo: [0, 0], punte: [0, -78], presa: [-32, -50], dito: [-27, -84], moneta: [-32, -66] };
 
 const PALM = new Path2D('M-26 50C-40 40-47 22-45 0C-44-20-37-36-22-41C-8-47 10-46 24-40C40-34 48-18 46 2C44 24 38 40 27 50Z');
 const SLEEVE = new Path2D('M-31 68L-47 452H47L31 68Z');
@@ -70,7 +72,7 @@ function hatch(c) {
 function body(c, p, back) {
   const all = ['p', 'r', 'm', 'i'].map(f => finger(p, f, back));
   sleeve(c);
-  if (back || !p.over) thumb(c, p); // dal dorso il pollice sta sempre dietro la mano
+  if ((back || !p.over) && !p.under) thumb(c, p); // dal dorso il pollice sta sempre dietro la mano
   c.strokeStyle = INK; c.lineWidth = LW * 2; c.stroke(PALM);
   for (const g of all) tube(c, [g.x, g.y], g.ctl, g.tip, g.w);
   c.fillStyle = SKIN; c.fill(PALM); hatch(c);
@@ -91,7 +93,7 @@ const busy = new Set(); // strati con le dita in movimento
 let looping = false;
 
 const mixed = (a, b, k) => {
-  const out = { over: b.over };
+  const out = { over: b.over, under: b.under };
   for (const f of ['i', 'm', 'r', 'p', 't']) out[f] = a[f].map((v, n) => lerp(v, b[f][n], k));
   return out;
 };
@@ -113,7 +115,7 @@ function paint(el, sway = 0) {
   // Dal dorso la mano copre ciò che prende: tutta davanti. Dal palmo sta dietro, tranne il pollice.
   const front = el.classList.contains('davanti');
   if (front === !!s.back) body(c, p, s.back);
-  else if (front && p.over) thumb(c, p);
+  else if (front ? p.over : p.under) thumb(c, p);
 }
 const mirror = s => (s.right ? -1 : 1) * (s.back ? -1 : 1);
 

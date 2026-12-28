@@ -18,7 +18,8 @@ import * as vault from './tavolo/vault.js';
 import { lootHTML } from './tavolo/loot.js';
 import { seatsHTML, dieNumbers, numbersHTML } from './tavolo/seats.js';
 import { pilesHTML, backHTML } from './tavolo/piles.js';
-import { figure, leaning, liveFigure } from './personaggi/cast.js';
+import { figure, liveFigure } from './personaggi/cast.js';
+import { startGates } from './personaggi/ingresso.js';
 import * as moods from './personaggi/moods.js';
 import { FIGURES, figureOf, nameOf } from './personaggi/roster.js';
 import { characterOf } from './bot/characters.js';
@@ -30,7 +31,7 @@ import { helping, refreshHelp, startHelp, toggleHelp } from './aiuto/aiuto.js';
 import { whyNot } from './aiuto/testi.js';
 import { Tutorial, coachHTML, placeCoach } from './tutorial/tutorial.js';
 import { ANIMATIONS, TestBench, benchHTML, paintBench } from './admin/testbench.js';
-import { speak } from './tavolo/segreto.js';
+import { speak, shout } from './tavolo/segreto.js';
 import { atTable, install, isApp, paintInstall } from './webapp/webapp.js';
 
 // ------------------------------------------------------------------ stato
@@ -240,12 +241,17 @@ function renderSeats(el) {
   if (patch(el, sig, () => seatsHTML(view, uid))) markAims();
 }
 let marketShow = null; // nel test, la situazione del Mercato che si sta provando
+let shouted = null; // la bancarotta per cui Krogyn ha già urlato
 let vaultShow = null; // il forziere mostrato dal Test
 function renderMarket() {
   const chest = vaultShow ?? vault.follow(pub);
   patch($('vault'), chest.key, () => vault.vaultHTML(chest));
   patch($('stand'), JSON.stringify([marketShow, pub.code, pub.giro, pub.market, pub.superUid, pub.turn.uid === (pub.superUid || moods.MARKET), moods.moodKey(moods.MARKET)]), () => marketHTML(pub, marketShow?.mood));
+  const cry = moods.moodOf(moods.MARKET) === 'crack' && pub.market.keeper === 'vip2-m' ? moods.moodKey(moods.MARKET) : null;
+  if (cry && cry !== shouted) shout($('stand'), moods.MOODS.crack);
+  shouted = cry;
 }
+vault.onRelease(() => { if (session && pub) renderMarket(); });
 moods.onMood(() => {
   if (!session || !['playing', 'finished'].includes(pub?.status)) return;
   renderSeats($('seats'));
@@ -337,6 +343,15 @@ let fxRun = 0; // cambia a ogni comando: ferma la sequenza "Tutte in fila"
 
 async function playFx(name, key) {
   const wait = ms => new Promise(r => setTimeout(r, ms));
+  if (name === 'vaultChief') { // la carta, poi il Tesoriere: nel frattempo il forziere resta pieno
+    const run = fxRun;
+    const full = { inside: 24, coming: 0 };
+    const mine = vaultShow = { ...full, from: full, key: `fx${Date.now()}` };
+    renderMarket();
+    await effects.demo('chief', { pub, uid, card: cardHTML('action', 'capo') });
+    if (run !== fxRun || vaultShow !== mine || !session) return;
+    return playFx('vaultEmpty');
+  }
   if (name.startsWith('vault')) {
     const [before, now] = { // [nel forziere, in arrivo] prima e dopo
       vaultTake: [[6, 2], [6, 3]], vaultFill: [[6, 5], [11, 0]], vaultEmpty: [[24, 0], [0, 0]], vaultFull: [[28, 5], [45, 0]],
@@ -428,6 +443,7 @@ function benchCommand(cmd, el) {
   if (cmd === 'turn') session.giveTurn();
   if (cmd === 'round') session.nextRound();
   showBench();
+  if (cmd === 'prepare' && card === 'capo') playFx('vaultChief').catch(e => toast(e.message)); // si è già giocata da sola
 }
 
 $('benchPanel').addEventListener('change', e => {
@@ -1455,14 +1471,7 @@ for (const id of ['stand', 'vault']) $(id).addEventListener('click', () => pub &
 
 // ------------------------------------------------------------------ avvio
 
-// Personaggi che servono allo stile: uno per famiglia di carte, e la compagnia nella prima pagina.
-document.querySelectorAll('.troupe').forEach(el => {
-  el.innerHTML = ['startup-m', 'plusvalenza-f', 'barone-m', 'rendita-f'].map(id => `<img src="${figure(id)}" alt="">`).join('');
-});
-// I due riservati si appoggiano di spalle al riquadro dell'accesso.
-document.querySelectorAll('.boss').forEach(el => {
-  el.innerHTML = `<img src="${leaning(el.classList.contains('left') ? 'vip1-m' : 'vip2-m')}" alt="">`;
-});
+startGates();
 paintHolds();
 paintDeck();
 startSounds();

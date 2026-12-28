@@ -242,10 +242,11 @@ function freeDiscard(s) {
 function drawAction(s, uid, n) {
   const p = s.players[uid];
   if (!alive(s, uid)) return;
+  let chief = null; // il Capo si rimescola nel mazzo solo a fine pescata: non può uscire due volte di fila
   for (let i = 0; i < n; i++) {
     if (!s.actionDeck.length) {
       const free = freeDiscard(s);
-      if (!free.length) return;
+      if (!free.length) break;
       s.actionDiscard = s.actionDiscard.filter(id => !free.includes(id));
       s.actionDeck = shuffle(free);
       log(s, 'Il mazzo Azioni viene rimescolato.');
@@ -254,7 +255,7 @@ function drawAction(s, uid, n) {
     if (key(s, id) === 'capo') {
       const t = s.market.tesoro;
       s.market.tesoro = 0;
-      s.actionDiscard.push(id);
+      chief = id;
       log(s, `👑 ${p.name} pesca il Capo della MasSETTEria e incassa il Tesoro MasSETTEonico (${mon(t)})!`);
       if (t > 0) receive(s, uid, t);
       n++;
@@ -263,6 +264,7 @@ function drawAction(s, uid, n) {
     p.hand.push(id);
     log(s, `Hai pescato: ${cardName(s, id)}.`, uid);
   }
+  if (chief) s.actionDeck.splice(CTX.rand(s.actionDeck.length + 1), 0, chief);
 }
 
 function mustDraw(s, uid) {
@@ -426,6 +428,8 @@ const TASKS = {
   },
 
   taxes(s) {
+    // Si comincia davvero con 14 monete: la prima riscossione arriva quando tutti hanno giocato.
+    if (s.giro === 1) return log(s, '🎁 Primo giro: niente tasse.');
     next(s, { op: 'taxesDue' }); // dopo l'eventuale scelta sul Capro Espiatorio
     // Prima l'Assessment per tutti: Paradiso Fiscale e MasSETTEria valgono solo per le tasse che seguono.
     if (s.giro >= ASSESSMENT) for (const uid of aliveCaps(s)) {
@@ -1028,8 +1032,9 @@ function requireIdleTurn(s, uid) {
   check(s.turn.actionsLeft > 0, 'Non hai più azioni.');
 }
 
+// Vale appena il Capitalista di turno ha 2 monete e un'azione, anche a turno iniziato; altrimenti è libero.
 function futureObligation(s, uid) {
-  if (activeMarket(s) !== 'futuro' || s.turn.futureDone || !isCap(s, uid)) return null;
+  if (activeMarket(s) !== 'futuro' || s.turn.futureDone || s.turn.actionsLeft < 1 || !isCap(s, uid)) return null;
   const left = leftOf(s, uid);
   const p = s.players[uid];
   if (!left || plain(s.players[left]) < 1 || p.coins < 2 || p.front.querela) return null;

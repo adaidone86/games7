@@ -1,5 +1,5 @@
 // Il Mercato in persona, a destra del tavolo: banca, magnate e prezzo. Il Tesoro è nel forziere (vault.js).
-import { bankImage, keeperFigure, signSVG } from '../personaggi/cast.js';
+import { bankImage, keeperFigure } from '../personaggi/cast.js';
 import { MARKET, moodOf, timing } from '../personaggi/moods.js';
 import { KEEPERS, nameOf } from '../personaggi/roster.js';
 
@@ -49,18 +49,17 @@ export function marketHTML(pub, preview) {
   const boss = pub.superUid && pub.players[pub.superUid];
   const keeper = m.keeper ?? KEEPERS[0];
   const person = keeper !== KEEPERS[0];
-  const krogyn = keeper === 'vip2-m';
   const mood = moodOf(MARKET);
   const busy = preview === 'turn' || !preview && mood === 'busy';
   const playing = busy || !preview && pub.status === 'playing' && [MARKET, pub.superUid].includes(pub.turn.uid);
   const arrow = { up: '▲', flat: '', down: '▼' }[trendy];
   const trend = { up: `era ${before}: sale`, flat: 'prezzo stabile', down: `era ${before}: scende` }[trendy];
-  // alla bancarotta deridono chi ha perso: Krogyn col cartello, Sponge col dito puntato, la moneta ride e basta
-  // quando ride (Usucapione) ognuno usa la sua risata: Sponge indica chi ha perso, gli altri ridono e basta, senza cartello
-  const acting = mood === 'laugh' ? (keeper === 'vip1-m' ? 'mood-mock' : 'mood-joy') : mood === 'crack' ? ({ 'vip1-m': 'mood-mock', 'vip2-m': 'mood-sign' }[keeper] ?? 'mood-joy') : mood && mood !== 'busy' ? `mood-${mood}` : '';
+  // alla bancarotta deridono chi ha perso: Krogyn urla in un fumetto (app.js), Sponge col dito puntato, la moneta ride e basta
+  // quando ride (Usucapione) ognuno usa la sua risata: Sponge indica chi ha perso, gli altri ridono e basta
+  const acting = mood === 'laugh' ? (keeper === 'vip1-m' ? 'mood-mock' : 'mood-joy') : mood === 'crack' ? ({ 'vip1-m': 'mood-mock', 'vip2-m': 'mood-shout' }[keeper] ?? 'mood-joy') : mood && mood !== 'busy' ? `mood-${mood}` : '';
   return `<div class="stall ${boss ? 'boss' : ''} ${acting} ${playing ? 'turn' : ''} ${worried ? 'worried' : `trend-${trendy}`}" style="${timing(MARKET)}" aria-hidden="true">
     <svg viewBox="0 0 320 312"><image href="${bankImage()}" width="320" height="312"/></svg>
-    ${krogyn ? signSVG() : ''}<div class="keeper live">${keeperFigure(keeper, !!boss)}</div>${worried ? sweat(person) : ''}${busy ? income : ''}
+    <div class="keeper live">${keeperFigure(keeper, !!boss)}</div>${worried ? sweat(person) : ''}${busy ? income : ''}
     <svg viewBox="0 0 320 312">
     <rect x="4" y="224" width="312" height="86" rx="2" fill="#fffdf6" ${LINE}/><rect x="4" y="224" width="312" height="9" fill="#17130f" ${LINE}/>
     ${chart(trendy)}

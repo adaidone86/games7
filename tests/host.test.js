@@ -261,7 +261,6 @@ test('ogni carta ha il suo disegno', async () => {
 test('il Mercato: lo fa uno dei tre, mai chi è già al tavolo', async () => {
   const E = await import('../gioco/motore/engine.js');
   const { KEEPERS } = await import('../gioco/personaggi/roster.js');
-  const { SHOUT } = await import('../gioco/personaggi/cast.js');
   const { marketHTML, followPrice } = await import('../gioco/tavolo/tycoon.js');
   const seen = figure => {
     const out = new Set();
@@ -285,7 +284,6 @@ test('il Mercato: lo fa uno dei tre, mai chi è già al tavolo', async () => {
   for (const keeper of [...KEEPERS, undefined]) for (const superUid of [null, 'a']) for (const preview of [undefined, 'up', 'down', 'worried', 'turn']) {
     const html = marketHTML({ ...pub, superUid, market: { ...pub.market, keeper, price: 4 } }, preview);
     assert.ok(!/NaN|undefined/.test(html), `${keeper} ${preview}`);
-    assert.equal(html.includes(SHOUT), keeper === 'vip2-m');
     for (const part of ['body', 'head', 'arm-l', 'arm-r', 'grin', 'grim', 'mouth', 'steam', 'tears']) assert.ok(html.includes(`class="p-${part}"`), `${keeper}: manca ${part}`);
   }
 });

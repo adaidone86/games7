@@ -14,24 +14,43 @@ let seen = { code: null, inside: 0, coming: 0, purses: {} };
 let from = { inside: 0, coming: 0 };
 let version = 0;
 
-export function reset() { seen = { ...seen, code: null }; }
+export function reset() { seen = { ...seen, code: null }; held = null; }
+
+// Quando esce il Capo il forziere resta com'era finché la sua carta è in scena: poi `release` fa partire il Tesoriere.
+let held = null; // { view, winner }
+let repaint = () => {};
+export const onRelease = fn => { repaint = fn; };
+export function release() {
+  if (!held) return;
+  const { winner } = held;
+  held = null;
+  version++;
+  repaint();
+  handOver(winner);
+}
+const animated = () => !document.hidden && !matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function follow(pub) {
   const now = {
     purses: Object.fromEntries(pub.seats.map(u => [u, pub.players[u].coins])), code: pub.code, inside: pub.market.tesoro || 0,
     coming: pub.seats.reduce((sum, u) => sum + (pub.players[u].front?.massetteria?.coins || 0), 0),
   };
+  if (held && now.code !== seen.code) held = null;
   if (now.code !== seen.code || now.inside !== seen.inside || now.coming !== seen.coming) {
-    from = now.code === seen.code ? seen : now;
+    if (!held) from = now.code === seen.code ? seen : now;
     version++;
-    if (!now.inside && from.inside) {
+    if (!held && !now.inside && from.inside) {
       // riscuote chi si ritrova il Tesoro in tasca
       const gain = u => now.purses[u] - (from.purses[u] ?? 0);
       const winner = pub.seats.reduce((a, u) => (gain(u) > gain(a) ? u : a));
-      if (gain(winner) > 0) handOver(winner);
+      if (gain(winner) > 0 && animated()) {
+        const mine = held = { winner, view: { ...from, from, key: `fermo${version}` } };
+        setTimeout(() => { if (held === mine) release(); }, 9000); // se la scena non arriva, si va avanti lo stesso
+      }
     }
   }
   seen = now;
+  if (held) return held.view;
   return { ...now, from, key: `${version}` };
 }
 

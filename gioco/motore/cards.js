@@ -48,7 +48,7 @@ const ACTION_CARDS = [
   { key: 'fusione', name: 'Fusione Aziendale', copies: 1,
     text: 'Tu e il Capitalista scelto con il D7 (contando da te in senso orario, 1 = tu) unite e dividete in parti uguali monete e Setteh™. Gli avanzi vanno al Mercato, i Setteh™+ restano a chi li ha.' },
   { key: 'capo', name: 'Capo della MasSETTEria', copies: 1, auto: true,
-    text: 'Si gioca da sola appena pescata: ottieni tutto il Tesoro MasSETTEonico e peschi un\'altra carta.' },
+    text: 'Si gioca da sola appena pescata: ottieni tutto il Tesoro MasSETTEonico, la rimescoli nel mazzo e peschi un\'altra carta.' },
   { key: 'capro', name: 'Capro Espiatorio', copies: 1,
     text: 'Resta davanti a te. Se non hai monete per pagare, scegli: perdi i Setteh™ ma azzeri il debito e ricevi 4 monete, oppure vendi e paghi. Poi si scarta.' },
 ];
@@ -61,7 +61,7 @@ const MARKET_CARDS = [
   { key: 'alternativo', name: 'Scoperto il 7 alternativo (8)', copies: 1, text: 'Oltre alle tasse, ogni Capitalista paga 2 monete extra.' },
   { key: 'etico', name: 'Il 7 è Etico', copies: 1, text: 'Il Capitalista di turno con almeno 1 Setteh™ guadagna 1 moneta extra ogni volta che scarta una carta.' },
   { key: 'monopolio', name: 'Monopolio Temporaneo', copies: 1, text: 'A fine turno, il Capitalista di turno con almeno 3 Setteh™ riceve 1 moneta da ogni avversario.' },
-  { key: 'futuro', name: 'Il 7 è il Futuro', copies: 1, text: 'Nel proprio turno ogni Capitalista deve usare un\'azione per tentare di comprare un Setteh™ dal Capitalista alla sua sinistra per 2 monete; chi rifiuta paga 3 monete.' },
+  { key: 'futuro', name: 'Il 7 è il Futuro', copies: 1, text: 'Nel proprio turno, se ha almeno 2 monete e un\'azione disponibile, ogni Capitalista deve usare un\'azione per comprare un Setteh™ dal Capitalista alla sua sinistra per 2 monete; chi rifiuta la vendita paga 3 monete al Capitalista di turno.' },
   { key: 'influencer', name: 'Gli Influencer parlano del 7', copies: 1, text: 'A fine turno, il Capitalista di turno, se ha più Setteh™ di tutti, guadagna 3 monete. A pari merito nessuno guadagna.' },
   { key: 'opi', name: 'OPI del 7', copies: 1, text: 'Ogni Capitalista può vendere uno o più Setteh™. Nel suo turno, il primo venduto al Mercato frutta 5 monete.' },
   { key: 'culto', name: 'Il Culto del 7', copies: 1, text: 'A fine turno il Capitalista di turno tira il D7 della fede: 1-3 tiene il Setteh™; 4-6 lo cede per 1 moneta al Capitalista alla sua sinistra; 7 glielo cede per 7 monete.' },

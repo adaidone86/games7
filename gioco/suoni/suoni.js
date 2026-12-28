@@ -116,6 +116,8 @@ export const SOUNDS = {
   // annunci dei giri 7 e 14
   fear: b => { for (let i = 0; i < 4; i++) { b.note(i % 2 ? 104 : 98, i * .3, .34, { vol: .26, type: 'sawtooth', attack: .02 }); b.note(65, i * .3, .2, { vol: .3, type: 'sine', to: 45 }); } },
   cry: b => { [220, 208, 196, 165].forEach((f, i) => { brass(b, f, i * .34, i === 3 ? .9 : .34, .1); b.note(f / 2, i * .34, .36, { vol: .16, type: 'sine' }); }); },
+  // squillo di trombe per il Capo della MasSETTEria
+  chief: b => { [[392, 0, .13], [392, .16, .13], [392, .32, .13], [523, .48, .5], [392, 1.02, .16], [523, 1.2, .16], [659, 1.38, .95]].forEach(([f, t, d]) => { brass(b, f, t, d, .1); brass(b, f * 1.26, t, d, .045); }); },
   // bancarotta e finale
   ruin: b => { b.note(440, 0, .8, { vol: .15, type: 'sawtooth', to: 70, attack: .02 }); b.air(700, .72, .3, { vol: .4, q: .5, to: 200 }); b.note(80, .72, .35, { vol: .4, type: 'sine', to: 40 }); },
   win: b => { [[523, 0, .14], [523, .15, .14], [523, .3, .14], [698, .45, .3], [659, .77, .14], [784, .92, .14], [1047, 1.07, .9]].forEach(([f, t, d]) => { brass(b, f, t, d, .09); b.note(f / 2, t, d, { vol: .1 }); }); for (let i = 0; i < 12; i++) clink(b, 1.15 + i * .07, 1900 + (i * 7 % 5) * 240, .05); },

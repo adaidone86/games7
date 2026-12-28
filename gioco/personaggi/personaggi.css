@@ -233,9 +233,9 @@
 .live .c-moneta .p-body { transform-origin: 160px 240px; }
 .live .c-moneta .p-hat { transform-origin: 160px 76px; }
 .stall .live svg { transform-origin: 50% 75%; }
-:is(.trend-up, .mood-joy, .mood-sign, .mood-mock) .keeper .p-grin, :is(.trend-down, .worried, .mood-anger) .keeper .p-grim { display: inline; }
-:is(.trend-up, .trend-down, .worried, .mood-joy, .mood-anger, .mood-sign, .mood-mock) .keeper .p-mouth { display: none; }
-.mood-anger .keeper .p-grin, :is(.mood-joy, .mood-sign, .mood-mock) .keeper .p-grim { display: none; }
+:is(.trend-up, .mood-joy, .mood-shout, .mood-mock) .keeper .p-grin, :is(.trend-down, .worried, .mood-anger) .keeper .p-grim { display: inline; }
+:is(.trend-up, .trend-down, .worried, .mood-joy, .mood-anger, .mood-shout, .mood-mock) .keeper .p-mouth { display: none; }
+.mood-anger .keeper .p-grin, :is(.mood-joy, .mood-shout, .mood-mock) .keeper .p-grim { display: none; }
 /* paura: trema, si guarda intorno e suda a goccioloni */
 .worried:not([class*="mood-"]) .live svg { animation: trema .16s linear infinite; }
 .worried:not([class*="mood-"]) .keeper .p-head.p-head { animation: spavento 1.6s ease-in-out var(--clock, 0s) infinite; }
@@ -284,23 +284,21 @@
 .mood-anger .c-moneta .p-arm-l { animation: batte-l .7s ease-in var(--since, 0s) 3 both; }
 .mood-anger .c-moneta .p-arm-r { animation: batte-r .7s ease-in var(--since, 0s) 3 both; }
 .mood-joy .c-moneta .p-steam, .mood-anger .c-moneta .p-steam { transform-origin: 160px 92px; }
-/* bancarotta: la derisione. Krogyn sghignazza sotto il cartello, Sponge indica chi ha perso e ride dietro la mano */
-.mood-sign .sign { animation: cartello 4.8s ease-out var(--since, 0s) both; transform-origin: 62% 100%; }
-@keyframes cartello { 0%, 100% { transform: translateY(100%); } 9% { transform: translateY(-27%) rotate(-2deg); } 13%, 90% { transform: translateY(-21%); } 20%, 36%, 52%, 68%, 84% { transform: translateY(-21%) rotate(-1.4deg); } 28%, 44%, 60%, 76% { transform: translateY(-21%) rotate(1.4deg); } }
+/* bancarotta: la derisione. Krogyn sghignazza e urla in un fumetto, Sponge indica chi ha perso e ride dietro la mano */
 .mood-mock .live svg { animation: sghignazza .22s ease-in-out var(--since, 0s) 22 alternate both; }
-.mood-sign .live svg { animation: saltino .14s ease-in-out var(--since, 0s) 34 alternate both; }
+.mood-shout .live svg { animation: saltino .14s ease-in-out var(--since, 0s) 34 alternate both; }
 @keyframes sghignazza { from { transform: none; } to { transform: translateY(2.2%) scale(1.01, .985); } }
 .mood-mock .keeper .p-eyes, .mood-joy .keeper .c-vip2 .p-eyes { animation: none; transform: scaleY(.35); }
-:is(.mood-sign, .mood-mock) :is(.p-brow-l, .p-brow-r) { transform: translateY(-6px); }
-.mood-sign .keeper .p-head { animation: annuisce .5s ease-in-out var(--since, 0s) 10 alternate both; }
-.mood-sign .keeper .p-arm-l { animation: arriccia .16s ease-in-out var(--since, 0s) 30 alternate both; }
-/* Krogyn felice: la risata a testa indietro, col bastone e senza cartello */
+:is(.mood-shout, .mood-mock) :is(.p-brow-l, .p-brow-r) { transform: translateY(-6px); }
+.mood-shout .keeper .p-head { animation: annuisce .5s ease-in-out var(--since, 0s) 10 alternate both; }
+.mood-shout .keeper .p-arm-l { animation: arriccia .16s ease-in-out var(--since, 0s) 30 alternate both; }
+/* Krogyn felice: la risata a testa indietro, col bastone */
 .stall.mood-joy .live .c-vip2 { animation: sghignazza .2s ease-in-out var(--since, 0s) 10 alternate both; }
 .mood-joy .keeper .c-vip2 .p-head { animation: ghigno .4s ease-in-out var(--since, 0s) 5 alternate both; }
 .mood-joy .keeper .c-vip2 .p-arm-l { animation: none; }
 @keyframes ghigno { from { transform: translateY(2px) rotate(-7deg); } to { transform: translateY(-3px) rotate(6deg); } }
-.mood-sign .keeper .p-arm-r { animation: none; }
-.mood-sign .p-cane { display: none; }
+.mood-shout .keeper .p-arm-r { animation: none; }
+.mood-shout .p-cane { display: none; }
 .mood-mock .keeper .p-head { animation: none; transform: rotate(-4deg); }
 .mood-mock .keeper :is(.p-arm-l, .p-arm-r) { display: none; }
 .mood-mock .p-point { display: inline; transform-origin: 86px 200px; animation: indica .5s ease-in-out var(--since, 0s) 10 alternate both; }
@@ -355,3 +353,44 @@
 @keyframes tes-porge { 50% { transform: translate(-8px, -12px); } }
 @keyframes tes-brama { to { transform: translateY(-7px); } }
 @keyframes tes-ahi { 20%, 80% { transform: translateY(-9px); } }
+
+/* prima pagina: l'andatura dei due riservati. Un giro sono due passi (--passo e --brindisi in ingresso.js); l'altra gamba è mezzo giro avanti */
+.who > .live { display: block; }
+.boss [class*="p-walk-leg"] { transform-origin: 144px 288px; }
+.boss [class*="p-walk-shin"] { transform-origin: 146px 342px; }
+.boss [class*="p-walk-arm"] { transform-origin: 142px 184px; }
+.boss[data-phase="walk"] .live svg { animation: passo-su calc(var(--passo) / 2) ease-in-out infinite; }
+.boss[data-phase="walk"] .p-head { animation: passo-testa var(--passo) ease-in-out infinite; }
+.boss[data-phase="walk"] .p-walk-leg-a { animation: passo-gamba var(--passo) ease-in-out infinite; }
+.boss[data-phase="walk"] .p-walk-leg-b { animation: passo-gamba var(--passo) ease-in-out calc(var(--passo) / -2) infinite; }
+.boss[data-phase="walk"] .p-walk-shin-a { animation: passo-ginocchio var(--passo) ease-in-out infinite; }
+.boss[data-phase="walk"] .p-walk-shin-b { animation: passo-ginocchio var(--passo) ease-in-out calc(var(--passo) / -2) infinite; }
+.boss[data-phase="walk"] .p-walk-arm-a { animation: passo-braccio var(--passo) ease-in-out calc(var(--passo) / -2) infinite; }
+.boss[data-phase="walk"] .p-walk-arm-b { animation: passo-braccio var(--passo) ease-in-out infinite; }
+@keyframes passo-su { 0%, 100% { transform: translateY(1.6%); } 50% { transform: none; } }
+@keyframes passo-testa { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg); } }
+@keyframes passo-gamba { 0%, 100% { transform: rotate(-25deg); } 50% { transform: rotate(23deg); } }
+@keyframes passo-ginocchio { 0%, 100% { transform: rotate(3deg); } 25% { transform: rotate(5deg); } 50% { transform: rotate(16deg); } 74% { transform: rotate(50deg); } }
+@keyframes passo-braccio { 0%, 100% { transform: rotate(-24deg); } 50% { transform: rotate(26deg); } }
+/* chi entra da fuori non deve far scorrere la pagina */
+html:has(#login:not([hidden])) { overflow-x: clip; }
+
+/* il brindisi: mano nella giacca, fuori il cocktail, cin cin verso chi guarda, un sorso e lo rimette via.
+   La mano gira al contrario dell'avambraccio, così il bicchiere resta dritto */
+.boss.toasting { position: relative; z-index: 2; }
+.boss.toasting .p-toast { display: inline; }
+.boss.toasting .p-fold { display: none; }
+.p-toast-arm { transform-origin: 120px 186px; animation: brinda-spalla var(--brindisi) ease-in-out both; }
+.p-toast-fore { transform-origin: 102px 238px; animation: brinda-gomito var(--brindisi) ease-in-out both; }
+.p-toast-hand { transform-origin: 102px 180px; animation: brinda-mano var(--brindisi) ease-in-out both; }
+.p-toast-glass { transform-origin: 102px 172px; animation: brinda-calice var(--brindisi) ease-in-out both; }
+.p-toast-cin { transform-origin: 102px 100px; animation: brinda-cin var(--brindisi) ease-out both; }
+.boss.toasting .p-head { animation: brinda-testa var(--brindisi) ease-in-out both; }
+.boss.toasting :is(.p-brow-l, .p-brow-r) { animation: brinda-ciglia var(--brindisi) ease-in-out both; }
+@keyframes brinda-spalla { 0%, 100% { transform: none; } 9%, 18%, 91% { transform: rotate(-24deg); } 13% { transform: rotate(-21deg); } 27% { transform: rotate(-4deg); } 38%, 58% { transform: rotate(20deg); } 68%, 80% { transform: rotate(-35deg); } }
+@keyframes brinda-gomito { 0%, 100% { transform: rotate(95deg); } 9%, 18%, 91% { transform: rotate(95deg); } 13% { transform: rotate(88deg); } 27% { transform: rotate(34deg); } 38%, 58% { transform: rotate(-32deg); } 68%, 80% { transform: rotate(70deg); } }
+@keyframes brinda-mano { 0%, 18%, 91%, 100% { transform: none; } 27% { transform: rotate(-30deg); } 38% { transform: rotate(12deg); } 44% { transform: rotate(6deg) scale(1.55); } 48% { transform: rotate(18deg) scale(1.45); } 52%, 58% { transform: rotate(10deg) scale(1.55); } 68% { transform: rotate(-46deg) scale(.95); } 74%, 80% { transform: rotate(-29deg) scale(.95); } 87% { transform: rotate(-60deg); } }
+@keyframes brinda-calice { 0%, 18%, 87%, 100% { transform: scale(0); } 25%, 82% { transform: none; } }
+@keyframes brinda-cin { 0%, 43% { transform: scale(.6); opacity: 0; } 46%, 53% { transform: none; opacity: 1; } 58%, 100% { transform: scale(1.15); opacity: 0; } }
+@keyframes brinda-testa { 0%, 100%, 88% { transform: none; } 10%, 18% { transform: translateY(4px) rotate(4deg); } 38%, 58% { transform: rotate(-6deg); } 48% { transform: translateY(5px) rotate(-3deg); } 68% { transform: none; } 76%, 81% { transform: translateY(-3px) rotate(5deg); } }
+@keyframes brinda-ciglia { 0%, 36%, 62%, 100% { transform: none; } 42%, 56% { transform: translateY(-6px); } }
