@@ -85,7 +85,9 @@ let ctx, audio, gain, timer;
 const place = () => (credits && songs.ringraziamenti.length ? 'ringraziamenti' : screen);
 // Se il brano scelto non c'è più nella cartella si sente il primo.
 const current = (where = place() ?? 'menu') => (songs[where].find(s => s.id === tuned[where]) ?? songs[where][0])?.id ?? null;
-const isOn = () => !volume.off && !isMuted();
+// La radio si spegne solo per la partita: nel menù e nei Ringraziamenti la musica la toglie soltanto la cassa, che silenzia tutto.
+const atTable = () => place() === 'partita';
+const isOn = () => !isMuted() && !(atTable() && volume.off);
 const wanted = () => (!silent && place() && touched && isOn() && !document.hidden ? current() : null);
 
 // Il volume passa da qui e non da audio.volume, che su iPhone non funziona.
@@ -125,7 +127,7 @@ function start(id) {
   }
   ctx.resume().catch(() => {});
   if (audio.paused) audio.play().catch(() => {}); // rifiutata o file mancante: si gioca senza musica
-  fade(volume.gain, playing ? .1 : FADE);
+  fade(atTable() ? volume.gain : volume.level, playing ? .1 : FADE);
 }
 
 const watchers = [];
@@ -203,4 +205,4 @@ export function startMusic() {
 }
 
 // Per le prove.
-export const musicState = () => ({ level: volume.value, off: volume.off, tuned: { ...tuned }, place: place(), loaded, playing: !!audio && !audio.paused, time: audio?.currentTime ?? 0, volume: gain?.gain.value ?? 0, audio });
+export const musicState = () => ({ level: volume.value, off: volume.off, on: isOn(), tuned: { ...tuned }, place: place(), loaded, playing: !!audio && !audio.paused, time: audio?.currentTime ?? 0, volume: gain?.gain.value ?? 0, audio });

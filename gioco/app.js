@@ -892,10 +892,14 @@ function setAccess(value) {
   net.get(`feedback/${uid}`).then(v => { opinion = v; paintThumb(); }).catch(() => {});
   render();
   resume().catch(e => toast(e.message));
-  if (identity() || isApp()) setTimeout(keepOffline, 4000); // prima il gioco, poi i file per giocare senza rete
+  if (installed()) setTimeout(keepOffline, 4000); // prima il gioco, poi i file per giocare senza rete
 }
 
 // ------------------------------------------------------------------ senza rete
+
+// L'offline c'è solo nell'app installata: aperto nel browser il gioco non lo mostra e non ci passa. Un browser a tutto schermo
+// somiglia a un'app, ma non lo è. Resta la prova dell'amministratore (FORCED), che funziona ovunque.
+const installed = () => isApp() && !document.fullscreenElement;
 
 // Tiene pronti, e aggiornati alla versione in uso, i file per giocare offline.
 async function keepOffline(told) {
@@ -945,7 +949,7 @@ function openOffline() {
 // un riquadro aperto: si aspetta il menù. Online si passa anche dalla sala d'attesa, che senza rete non serve.
 const FORCED = 'setteh.offline.scelto'; // l'amministratore ha scelto Offline: vale finché non torna online lui o chiude il gioco
 const forced = () => !!sessionStorage.getItem(FORCED);
-const canSwitch = () => !forced() && !!identity() && $('modal').hidden && (offline ? !session && shownScreen === 'home' : !session || pub?.status === 'lobby');
+const canSwitch = () => installed() && !forced() && !!identity() && $('modal').hidden && (offline ? !session && shownScreen === 'home' : !session || pub?.status === 'lobby');
 let switching = false;
 async function checkNet() {
   if (switching || document.hidden || !canSwitch() || (!offline && navigator.onLine)) return;
@@ -1731,7 +1735,7 @@ const HANDLERS = {
       <p class="muted name-note">È quello che vedono gli altri. ${offline ? 'Senza rete non si può cambiare.' : `Per accedere usi sempre <b>${esc(net.login)}</b>.`}</p>
       <div class="holds-pick" role="group" aria-label="Mano che tiene le carte"></div>
       <div class="holds-pick deck-pick" role="group" aria-label="Aspetto delle carte"></div>
-      <div id="offlinePick" class="holds-pick offline-pick"></div></div>`);
+      ${installed() ? '<div id="offlinePick" class="holds-pick offline-pick"></div>' : ''}</div>`);
     paintHolds();
     paintDeck();
     paintOffline();
@@ -1775,8 +1779,8 @@ const HANDLERS = {
     return guarded(async () => { await session.send('figure', { figure: id }); setFigure(id); });
   },
   holds: el => setHolds(el.dataset.holds),
-  deck: el => { if (offline) return el.dataset.deck === deck() || toast('Gli altri aspetti si scaricano solo con la rete.'); setDeck(el.dataset.deck); paintOffline(); if (identity()) keepOffline(); },
-  swapDeck: () => { if (offline) return toast('Gli altri aspetti si scaricano solo con la rete.'); swapDeck(); if (identity()) keepOffline(); },
+  deck: el => { if (offline) return el.dataset.deck === deck() || toast('Gli altri aspetti si scaricano solo con la rete.'); setDeck(el.dataset.deck); paintOffline(); if (installed()) keepOffline(); },
+  swapDeck: () => { if (offline) return toast('Gli altri aspetti si scaricano solo con la rete.'); swapDeck(); if (installed()) keepOffline(); },
   saveOffline: () => keepOffline(true),
   tryOffline: async () => {
     if (!isAdmin || session) return;
@@ -2101,7 +2105,7 @@ $('loginBtn').disabled = true;
 try {
   const link = goOnline();
   link.catch(() => {}); // l'errore, se c'è, lo mostra la riga qui sotto
-  if (identity() && (forced() || !await reachable())) openOffline();
+  if (identity() && (forced() || (installed() && !await reachable()))) openOffline();
   else {
     net = await link;
     followRule('beta');
@@ -2113,5 +2117,5 @@ try {
 } catch (e) {
   console.error(e);
   show('login');
-  $('loginError').textContent = e.message;
+  $('loginError').textContent = navigator.onLine ? e.message : 'Non c’è rete: collegati a internet e ricarica la pagina.';
 }

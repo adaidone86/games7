@@ -16,7 +16,8 @@ export function makeVolume({ key, start, max, old = {} }) {
     get value() { return value; },
     get off() { return off || value === 0; },
     // l'orecchio non sente in proporzione: al quadrato la barra è regolare
-    get gain() { return volume.off ? 0 : max * (value / 100) ** 2; },
+    get gain() { return volume.off ? 0 : volume.level; },
+    get level() { return max * ((value || start) / 100) ** 2; }, // la barra anche da spento; in fondo a zero vale quella di partenza
     set(n) { value = Math.max(0, Math.min(100, Math.round(Number(n) || 0))); off = false; save(); },
     turn(on) { off = !on; if (on && value === 0) value = start; save(); },
   };

@@ -63,7 +63,7 @@ I messaggi passano da `games/{codice}/chat/{chi legge}`, una copia per destinata
 
 ## Giocare senza rete
 
-`sw.js` e `gioco/webapp/offline.js` permettono di giocare contro i bot senza rete. L'app installata scarica da sola circa 1,5 MB; dal browser si fa in **Opzioni → Gioco offline**. La musica resta fuori. Se la rete manca il gioco passa offline da solo, e torna online quando la rete ritorna, ma mai durante una partita. Per provarlo con la rete: **Amministrazione → Regole → Modalità offline**, che si spegne da lì.
+`sw.js` e `gioco/webapp/offline.js` permettono di giocare contro i bot senza rete. Vale solo per l'app installata, che scarica da sola circa 1,5 MB: aperto nel browser il gioco non mostra nulla dell'offline. La musica resta fuori. Se la rete manca il gioco passa offline da solo, e torna online quando la rete ritorna, ma mai durante una partita. Per provarlo con la rete: **Amministrazione → Regole → Modalità offline**, che si spegne da lì.
 
 - Può farlo solo chi è già entrato da quel dispositivo ed era approvato. Chi viene bloccato perde la copia al primo collegamento.
 - Le partite offline restano sul dispositivo e non entrano nelle statistiche.

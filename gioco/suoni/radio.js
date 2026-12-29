@@ -1,7 +1,7 @@
 // SETTEH™ © 2026 Giuseppe e Antonino Daidone. Tutti i diritti riservati: vedi LICENSE.
 // La radiolina anni '80, l'unico comando dell'audio: cambia la canzone, la accende, la spegne, regola i volumi di musica
 // ed effetti e silenzia tutto. Si apre dal pulsante in alto a destra in partita, nel tutorial e nel Test; nelle altre schermate al suo posto
-// c'è una cassa, che attiva e disattiva soltanto l'audio. Le stazioni sono i brani della cartella di quel momento: menù, partita o ringraziamenti (musica.js).
+// c'è una cassa, che attiva e disattiva soltanto l'audio. Spegnere la radio vale per la partita: nel menù la musica riprende. Le stazioni sono i brani della cartella di quel momento: menù, partita o ringraziamenti (musica.js).
 import { onMusic, radio, radioVolume, refreshSongs, tune, turnRadio } from './musica.js';
 import { isMuted, onVolume, play, setMuted, setSoundLevel, soundLevel } from './suoni.js';
 
@@ -35,7 +35,7 @@ export function limitRadio(yes) {
   paint();
 }
 
-// La cassa dei Ringraziamenti: lì c'è solo la musica, quindi mostra e accende quella anche se era spenta dalla radio.
+// La cassa dei Ringraziamenti: lì c'è solo la musica, quindi parla di quella.
 export function musicButton() {
   const el = document.createElement('button');
   el.type = 'button';
@@ -43,11 +43,7 @@ export function musicButton() {
   el.dataset.icon = 'cassa';
   el.dataset.music = '';
   el.innerHTML = SPEAKER;
-  el.onclick = () => {
-    if (radio().on) return setMuted(true);
-    setMuted(false);
-    if (!radio().on) turnRadio(true);
-  };
+  el.onclick = () => setMuted(radio().on);
   return el;
 }
 
