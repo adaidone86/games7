@@ -201,7 +201,7 @@ test('ogni file porta la nota di copyright', async () => {
   const { readFile, readdir } = await import('node:fs/promises');
   const root = new URL('../', import.meta.url);
   const files = (await Promise.all(['gioco', 'tests'].map(async d => (await readdir(new URL(`${d}/`, root), { recursive: true })).map(f => `${d}/${f.replaceAll('\\', '/')}`)))).flat();
-  for (const f of ['config.js', 'index.html', ...files.filter(f => /\.(js|css)$/.test(f))]) {
+  for (const f of ['config.js', 'index.html', 'sw.js', ...files.filter(f => /\.(js|css)$/.test(f))]) {
     assert.match((await readFile(new URL(f, root), 'utf8')).slice(0, 200), /© 2026 Giuseppe e Antonino Daidone/, f);
   }
   assert.match(await readFile(new URL('LICENSE', root), 'utf8'), /Tutti i diritti riservati/);

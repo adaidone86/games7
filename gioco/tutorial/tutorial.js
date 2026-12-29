@@ -58,6 +58,7 @@ export class Tutorial extends TestBench {
     this.steps = stepsFor(seven, powers);
     this.saved = [];
     this.far = -1; // il passo più avanti raggiunto
+    this.skipped = false; // basta un «Salta» per non avere il trofeo
     this.reset();
     this.go(0);
   }
@@ -92,7 +93,7 @@ export class Tutorial extends TestBench {
   reached(i) { return !this.steps[i].done || this.steps[i].done(this); }
 
   // Passo saltato a metà: si riparte dal tavolo pulito, senza azioni in sospeso.
-  skip(i) { this.s = this.saved[i].s; this.die = 0; }
+  skip(i) { this.s = this.saved[i].s; this.die = 0; this.skipped = true; }
 
   async send(type, params = {}) {
     const p = this.step;

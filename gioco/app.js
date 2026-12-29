@@ -2,7 +2,7 @@
 // Interfaccia di SETTEH™: disegna la partita e trasforma i tocchi in mosse.
 import './rete/sede.js'; // sempre per primo: fuori dal sito ufficiale il gioco si ferma qui
 import { mailReady, sendMail } from './rete/posta.js';
-import { connect, IS_LOCALHOST } from './rete/net.js';
+import { connect, offlineNet, IS_LOCALHOST } from './rete/net.js';
 import { createGame } from './rete/host.js';
 import { Session } from './rete/session.js';
 import { ACTION_CARDS, MARKET_CARDS, discardGain } from './motore/cards.js';
@@ -38,7 +38,11 @@ import { Tutorial, coachHTML, placeCoach } from './tutorial/tutorial.js';
 import { ANIMATIONS, TestBench, benchHTML, paintBench } from './admin/testbench.js';
 import { speak, shout } from './tavolo/segreto.js';
 import { Invites, dropCall, refuseCall, watchCalls } from './rete/inviti.js';
+import { award, awardWin, forgetTrophies, loadOffline, loadTrophies, previewTrophy, setTrophies, trophiesHTML, trophiesOn, trophyCount, trophySig } from './giocatore/trofei.js';
+import { Chat } from './rete/chat.js';
+import { addMessage, clearChat, markTalkers, openTalk, paintChat, recipient } from './tavolo/chiacchiere.js';
 import { crash, deliver, flyAway } from './giocatore/aeroplanino.js';
+import { canSave, forgetOffline, identity, isSaved, isSaving, reachable, rename, saveOffline } from './webapp/offline.js';
 import { atTable, install, isApp, paintInstall } from './webapp/webapp.js';
 
 // ------------------------------------------------------------------ stato
@@ -46,12 +50,15 @@ import { atTable, install, isApp, paintInstall } from './webapp/webapp.js';
 const ACTION = Object.fromEntries(ACTION_CARDS.map(c => [c.key, c]));
 const MARKET = Object.fromEntries(MARKET_CARDS.map(c => [c.key, c]));
 // Su localhost ogni scheda è un giocatore diverso, quindi ricorda per conto suo.
-const store = IS_LOCALHOST ? sessionStorage : localStorage;
+const memory = IS_LOCALHOST ? sessionStorage : localStorage;
+const slot = key => (offline ? `${key}.offline` : key); // la partita senza rete non fa dimenticare quella online
+const store = { getItem: k => memory.getItem(slot(k)), setItem: (k, v) => memory.setItem(slot(k), v), removeItem: k => memory.removeItem(slot(k)) };
 let net = null;
 let invites = null;     // gli inviti mandati da qui
 let calls = [];         // quelli ricevuti
 let stopCalls = null;
 let session = null;
+let chat = null;        // la chat della partita, solo tra persone
 let uid = null;
 let pub = null;
 let priv = null;
@@ -59,7 +66,11 @@ let busy = false;
 let leaving = false;
 let access = null;      // null = non collegato, 'waiting', 'blocked', 'ok'
 let isAdmin = false;
+let offline = false;    // senza rete: solo contro i bot, tutto resta su questo dispositivo
+let netBack = false;    // la rete è tornata mentre si giocava offline
 let adminOpen = false;
+let paused = null;     // la partita sospesa da questo dispositivo: { code }
+let trophyRoom = false; // la sezione dei trofei è aperta
 let gallery = null;     // la raccolta delle carte: null = chiusa, 'action' o 'market'
 const people = { users: null, approved: {}, blocked: {}, roles: {}, online: {}, seen: {}, tables: {} };
 const panel = { tab: 'users', stats: { sub: 'partite', period: 'sempre', n: '', who: 'persone' } };
@@ -121,7 +132,14 @@ function openSession(code) {
     onError: e => { console.error(e); report(e); toast('Problema di collegamento con la partita.'); },
   });
   session = s;
+  openChat(code);
   return s;
+}
+
+function openChat(code) {
+  chat?.stop();
+  clearChat();
+  chat = offline ? null : new Chat(net, code, m => { if (pub?.players[m.from] && !pub.players[m.from].bot) addMessage(m, uid, pname); });
 }
 
 async function enter(code, { join = false } = {}) {
@@ -134,13 +152,17 @@ async function enter(code, { join = false } = {}) {
     throw e;
   }
   store.setItem('setteh.game', code);
-  history.replaceState(null, '', `?g=${code}`);
+  if (paused?.code === code) forgetPaused();
+  if (!offline) history.replaceState(null, '', `?g=${code}`);
 }
 
 function leaveLocal(msg) {
   resetCheques();
   if (isBench()) adminOpen = true; // il test si apre da lì
   session?.close();
+  chat?.stop();
+  chat = null;
+  clearChat();
   session = pub = priv = stage = marketShow = vaultShow = null;
   uid = net.uid; // nel banco di prova si gioca come altri
   effects.reset();
@@ -193,6 +215,11 @@ function renderGallery() {
   });
 }
 
+function renderTrophies() {
+  $('trophyCount').textContent = trophyCount();
+  patch($('trophyList'), trophySig(), trophiesHTML);
+}
+
 // Una carta a terra: piccola, si apre in grande con un tocco.
 function groundCard({ id, key: k }, who) {
   const def = ACTION[k];
@@ -213,17 +240,18 @@ function patch(el, sig, build) {
 
 let shownScreen = null;
 function show(screen) {
-  for (const s of ['login', 'waiting', 'home', 'gallery', 'admin', 'lobby', 'game']) $(s).hidden = s !== screen;
+  for (const s of ['login', 'waiting', 'home', 'trophies', 'gallery', 'admin', 'lobby', 'game']) $(s).hidden = s !== screen;
   const label = document.querySelector('.version'); // il giornale si legge solo dal menù
   label.disabled = screen !== 'home';
   label.title = label.disabled ? '' : 'Vedi le novità di questa versione';
   if (label.disabled) closePaper();
   else warmNotes();
   atTable(screen === 'game');
-  musicFor(screen === 'game' ? 'game' : 'menu');
+  if (!offline) musicFor(screen === 'game' ? 'game' : 'menu'); // la musica non è tra i file salvati
   if (screen !== shownScreen) closeRadio();
   shownScreen = screen;
-  limitRadio(screen === 'login');
+  limitRadio(screen === 'login' || offline);
+  paintNet();
 }
 
 function render(force) {
@@ -239,6 +267,11 @@ function render(force) {
   }
   if (!pub) {
     if (gallery) { renderGallery(); return show('gallery'); }
+    if (trophyRoom && trophiesOn()) { renderTrophies(); return show('trophies'); }
+    $('resumeBtn').hidden = !paused;
+    $('createBtn').classList.toggle('primary', !paused);
+    $('trophyBtn').hidden = !trophiesOn();
+    $('galleryBtn').classList.toggle('left', !trophiesOn()); // le immaginette restano alternate
     $('hello').textContent = `Ciao, ${net.name}`;
     return show('home');
   }
@@ -278,10 +311,12 @@ const face = u => `<i class="face" style="background-image:url(${figure(figureOf
 
 function renderLobby() {
   const landed = invites?.arrived(pub.seats) ?? [];
+  if (landed.length) award('t1'); // l'invito vale solo se viene accettato
   renderSeats($('lobbySeats'));
   const taken = Object.fromEntries(pub.seats.filter(u => u !== uid).map(u => [figureOf(pub, u), esc(pub.players[u].name)]));
   patch($('lobbyFigure'), JSON.stringify([figureOf(pub, uid), taken]), () => pickerHTML(figureOf(pub, uid), taken));
-  $('lobbyCode').textContent = pub.code;
+  $('lobbyCode').textContent = offline ? 'Offline' : pub.code;
+  $('codeKicker').textContent = offline ? 'Senza rete, contro i bot' : 'Codice partita';
   $('lobbyCount').textContent = `(${pub.seats.length}/7)`;
   const hosting = pub.hostUid === uid;
   $('lobbyPlayers').innerHTML = pub.seats.map(u => `<li data-uid="${esc(u)}">
@@ -305,10 +340,11 @@ function renderLobby() {
   $('startBtn').hidden = !host;
   $('startBtn').disabled = pub.seats.length < 2;
   $('lobbyHint').textContent = host
-    ? (pub.seats.length < 2 ? 'Invita qualcuno o aggiungi un bot: servono almeno 2 giocatori.' : 'Quando ci siete tutti, avvia la partita.')
+    ? (pub.seats.length < 2 ? offline ? 'Aggiungi almeno un bot: senza rete si gioca contro di loro.' : 'Invita qualcuno o aggiungi un bot: servono almeno 2 giocatori.' : 'Quando ci siete tutti, avvia la partita.')
     : `In attesa che ${pname(pub.hostUid)} avvii la partita…`;
   $('leaveBtn').textContent = host ? 'Chiudi' : 'Esci';
-  $('inviteBtn').disabled = seven;
+  $('inviteBtn').disabled = seven || offline;
+  $('codeInput').disabled = $('joinBtn').disabled = offline;
   if (seven) openInvite(false);
   for (const { to, name } of landed) { deliver(to); toast(`${name} si unisce alla partita!`, true); }
 }
@@ -380,6 +416,7 @@ const tutorStep = move => {
   if (!(session instanceof Tutorial)) return;
   Object.assign(ui, { form: null, grab: null, selected: null, target: null, manipPick: null });
   move(session);
+  if (session.step?.end && !session.skipped) award(session.seven ? 't5' : 't4');
   showBench();
 };
 function renderCoach() {
@@ -450,6 +487,7 @@ async function playFx(name, key) {
     if (session) render();
     return;
   }
+  if (name.startsWith('trophy')) return previewTrophy(name.split('_')[1]);
   if (name.startsWith('cast')) return demoMood(name.slice(4).toLowerCase());
   if (name.startsWith('cheque')) return demoCheques(name === 'chequesLost');
   const hand = (priv?.hand || []).map(c => c.id);
@@ -494,7 +532,7 @@ function benchCommand(cmd, el) {
   if (cmd === 'exit') return leaveLocal();
   if (cmd !== 'fxAll') fxRun++;
   if (cmd.startsWith('fx')) { // non si aspettano: durante le animazioni i pulsanti restano attivi
-    if (cmd === 'fxStop') { stage = marketShow = vaultShow = null; effects.reset(); return showBench(); }
+    if (cmd === 'fxStop') { $('trophyPop').hidden = true; stage = marketShow = vaultShow = null; effects.reset(); return showBench(); }
     if (narrow()) $('game').classList.remove('bench-open'); // sul telefono coprirebbe l'animazione
     if (cmd === 'fx') effects.stop(); // l'ultima premuta parte subito
     const show = cmd === 'fx' ? playFx(el.dataset.fx, card) : playAllFx(card);
@@ -593,7 +631,8 @@ const DENIED = '<p class="notice">Il database non accetta ancora questi dati: ri
 // Gli interruttori dell'amministratore, in settings/. Se le regole del database non sono aggiornate restano spenti.
 //   superPowers  i nuovi poteri del S.U.P.e.R. Mercato, dalle partite avviate dopo
 //   beta         il timbro BETA accanto al titolo della home
-const rules = { superPowers: false, beta: false, denied: {} };
+//   trophies     la sezione Trofei; spenta, non si conquista e non si salva nulla
+const rules = { superPowers: false, beta: false, trophies: false, denied: {} };
 const powersOn = async () => (await net.get('settings/superPowers').catch(() => null)) === true;
 const switchHTML = (key, name, info, on = 'Attivi', off = 'Spenti') => `${rules.denied[key] ? DENIED : ''}<div class="user-row"><div><b>${name}</b><span class="state ${rules[key] ? 'ok' : ''}">${rules[key] ? on : off}</span>
     ${info}</div>
@@ -601,9 +640,11 @@ const switchHTML = (key, name, info, on = 'Attivi', off = 'Spenti') => `${rules.
 const rulesHTML = () => switchHTML('superPowers', 'Nuovi poteri del S.U.P.e.R. Mercato', `<div><b>Nuovo Prezzo di mercato</b> e <b>TorOrso</b>, solo nelle partite in 7.</div>
     <div class="muted">Vale per tutti, dalle partite avviate da ora in poi. Quelle già iniziate non cambiano. Attivi, compaiono anche nel tutorial in 7.</div>`)
   + switchHTML('beta', 'Versione beta', `<div>Mostra a tutti il timbro <b>BETA</b> accanto al titolo, nel menù.</div>
-    <div class="muted">Chi lo tocca legge che il gioco è in prova e può lasciare un parere. Cambia subito, anche per chi è già collegato.</div>`, 'Attiva', 'Spenta');
+    <div class="muted">Chi lo tocca legge che il gioco è in prova e può lasciare un parere. Cambia subito, anche per chi è già collegato.</div>`, 'Attiva', 'Spenta')
+  + switchHTML('trophies', 'Trofei', `<div>Mostra a tutti la sezione <b>Trofei</b> nel menù, tra Tutorial e Tutte le carte.</div>
+    <div class="muted">Da spenti non se ne conquistano di nuovi. Quelli già conquistati restano salvati e tornano quando li riattivi.</div>`);
 function followRule(key) {
-  net.on(`settings/${key}`, value => { rules[key] = value === true; if (key === 'beta') $('betaBtn').hidden = !rules.beta; render(); }, () => { rules.denied[key] = true; render(); });
+  net.on(`settings/${key}`, value => { rules[key] = value === true; if (key === 'beta') $('betaBtn').hidden = !rules.beta; if (key === 'trophies') setTrophies(rules.trophies); render(); }, () => { rules.denied[key] = true; render(); });
 }
 let betaFollowed = false;
 const betaHTML = () => `<h2>Versione beta</h2><p>SETTEH™ è completo, ma lo stiamo ancora provando: regole e carte possono cambiare e qualcosa può non funzionare.</p>
@@ -668,8 +709,9 @@ function renderAdmin() {
   if (!adminOpen) return;
   const playing = tables.filter(t => t.status === 'playing' && t.live).length;
   $('adminSummary').textContent = `${list.filter(u => u.online).length} online, ${playing} ${playing === 1 ? 'partita' : 'partite'} in corso, ${waiting} in attesa`;
-  const tabs = [['users', `Utenti (${list.length})`], ['tables', `Partite (${tables.length})`],
-    ['rules', 'Regole'], ['stats', 'Statistiche'], ['errors', `Errori (${Object.keys(insight.errors).length})`], ['feedback', `Pareri (${Object.keys(insight.feedback).length})`]];
+  const tabs = [['users', `Utenti (${list.length})`], ['rules', 'Regole'], ['tables', `Partite (${tables.length})`], ['stats', 'Statistiche'],
+    ['feedback', `Pareri (${Object.keys(insight.feedback).length})`],
+    ['errors', `Errori (${Object.keys(insight.errors).length})`]]; // Errori resta sempre l'ultima: le schede nuove vanno prima
   patch($('adminTabs'), JSON.stringify([panel.tab, tabs]), () => tabs.map(([id, text]) =>
     `<button data-act="adminTab" data-tab="${id}" aria-pressed="${id === panel.tab}">${text}</button>`).join(''));
   patch($('adminBody'), INSIGHTS[panel.tab] ? JSON.stringify([panel.tab, panel.stats, insight.n, insight.denied]) : JSON.stringify([panel, list, tables, people.seen, rules]), () =>
@@ -707,6 +749,7 @@ async function changeName() {
   if (old !== nameKey(name) && old !== nameKey(net.login)) patch[`names/${old}`] = null; // quello di prima torna libero
   await net.update(patch).catch(failed);
   net.name = name;
+  rename(name);
   $('modal').hidden = true;
   if (pub?.status === 'lobby') await session.send('join', { name }); // in sala lo vedono subito tutti
   render();
@@ -742,15 +785,70 @@ function setAccess(value) {
   stopCalls?.();
   invites?.keep(null);
   calls = [];
-  if (value !== 'ok') return session ? leaveLocal() : render();
+  if (value !== 'ok') {
+    forgetOffline().catch(console.warn);
+    return session ? leaveLocal() : render();
+  }
   invites = new Invites(net, inviteEnded);
   stopCalls = watchCalls(net, list => { calls = list; render(); });
   startUsage(net, () => [matchMedia('(pointer: coarse)').matches ? 'tel' : 'pc', isApp() ? 'app' : 'web', `carte_${deck()}`]);
-  if (!betaFollowed) { betaFollowed = true; followRule('beta'); }
+  if (!betaFollowed) { betaFollowed = true; followRule('beta'); followRule('trophies'); }
+  loadTrophies(net).then(() => render());
   net.get(`feedback/${uid}`).then(v => { opinion = v; paintThumb(); }).catch(() => {});
   render();
   resume().catch(e => toast(e.message));
+  if (identity() || isApp()) setTimeout(keepOffline, 4000); // prima il gioco, poi i file per giocare senza rete
 }
+
+// ------------------------------------------------------------------ senza rete
+
+// Tiene pronti, e aggiornati alla versione in uso, i file per giocare offline.
+async function keepOffline(told) {
+  if (offline || access !== 'ok' || !canSave()) return;
+  const task = saveOffline(net.name, isAdmin, deck());
+  paintOffline();
+  try {
+    if (await task && told) toast('Fatto: ora puoi giocare anche senza rete.', true);
+  } catch (e) {
+    console.warn('File offline non salvati', e);
+    if (told) toast(/versione|browser/.test(e.message) ? e.message : 'Non sono riuscito a scaricare tutto. Riprova.');
+  }
+  paintOffline();
+}
+
+function paintOffline() {
+  const box = $('offlinePick');
+  if (!box) return;
+  const ready = offline || isSaved(deck());
+  box.innerHTML = `<span>Gioco offline</span>${ready ? '<b>Pronto: puoi giocare contro i bot anche senza rete.</b>'
+    : !canSave() ? '<b>Questo browser non lo permette.</b>'
+      : isSaving() ? '<b>Sto scaricando…</b>' : '<button type="button" class="btn small" data-act="saveOffline">Scarica (circa 1,5 MB)</button>'}`;
+}
+
+function openOffline() {
+  offline = true;
+  net = offlineNet(identity().name);
+  uid = net.uid;
+  unlockReserved(identity().vip);
+  document.documentElement.classList.add('offline');
+  loadOffline();
+  document.querySelectorAll('#home [data-act=signOut], #thumbBtn').forEach(b => { b.disabled = true; b.title = 'Serve la rete'; });
+  document.querySelectorAll('[data-act=install]').forEach(b => { b.hidden = true; });
+  access = 'ok';
+  render();
+  resume().catch(e => toast(e.message));
+}
+
+// L'avviso quando la rete manca o torna: si cambia modalità solo quando lo decide chi gioca.
+function paintNet() {
+  const text = offline ? netBack && 'Sei di nuovo in rete.' : !navigator.onLine && identity() && 'Non c’è rete.';
+  const on = !!text && (!session || pub?.status === 'lobby');
+  $('netBar').hidden = !on;
+  if (on) patch($('netBar'), text, () => `<b>${text}</b><button class="btn small" data-act="reload">${offline ? 'Torna online' : 'Gioca offline'}</button>`);
+}
+const checkNet = async () => { if (offline) netBack = await reachable(); paintNet(); };
+for (const type of ['online', 'offline']) addEventListener(type, checkNet);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && offline) checkNet(); });
 
 // Segna chi è collegato e quando è passato l'ultima volta.
 function notePresence() {
@@ -830,7 +928,9 @@ function renderGame() {
   markAims();
   $('ootBadge').textContent = p.oot ? '⚡ già usata in questo giro' : '⚡ fuori turno: una per giro';
   renderLog();
+  paintChat(chat && !(session instanceof TestBench) ? listeners() : [], session.online || {});
   renderReveal();
+  if (!(session instanceof TestBench)) awardWin(pub, uid);
   renderEnd();
   effects.update(pub, uid, priv?.hand, {
     card: name => cardHTML('action', ACTION_CARDS.find(c => c.name === name)?.key),
@@ -1045,6 +1145,7 @@ function markAims() {
     slot.classList.toggle('todo', !ui.target);
   }
   for (const b of document.querySelectorAll('#game [data-needs="target"]')) b.disabled = !ui.target;
+  markTalkers();
 }
 
 // ------------------------------------------------------------------ moduli delle azioni
@@ -1413,10 +1514,30 @@ const HANDLERS = {
   home: () => leaveLocal(),
   askQuit: () => {
     if (pub.status === 'finished' || session instanceof TestBench) return leaveLocal();
+    const alone = pub.seats.every(u => u === uid || pub.players[u].bot || pub.players[u].left);
     const effect = me().role === 'super' ? 'Il Mercato torna a giocare da solo.'
       : me().bankrupt ? '' : 'Esci dal gioco come in bancarotta: le tue carte si scartano e i tuoi Setteh™ tornano al Mercato.';
-    openModal(`<h2>Lasci la partita?</h2><p>${pub.seats.every(u => u === uid || pub.players[u].bot || pub.players[u].left) ? 'Con te ci sono solo bot: la partita si chiude.' : `${effect} Gli altri continuano e tu non potrai rientrare.`}</p>
-      <div class="row ask"><button class="btn danger" data-act="quit">Lascia la partita</button></div>`);
+    const pause = alone ? '' : session.hostUid === uid ? 'La ospiti tu: finché non rientri si fermano tutti.' : 'Gli altri continuano: se tocca a te, dopo 3 minuti possono saltarti il turno.';
+    openModal(`<h2>Esci dalla partita</h2><div class="leave-ways">
+      <div><p><b>La riprendi più tardi</b> dal menù, da questo dispositivo${offline ? '' : ' ed entro un mese'}. ${pause}</p><button class="btn primary" data-act="suspend">Sospendi</button></div>
+      <div><p><b>La lasci per sempre.</b> ${alone ? 'Con te ci sono solo bot: la partita viene cancellata.' : `${effect} Gli altri continuano e tu non potrai rientrare.`}</p><button class="btn danger" data-act="quit">Lascia la partita</button></div></div>`);
+  },
+  suspend: () => {
+    $('modal').hidden = true;
+    if (pub?.status !== 'playing' || session instanceof TestBench) return;
+    paused = { code: pub.code };
+    store.setItem('setteh.paused', pub.code);
+    leaveLocal();
+    toast('Partita sospesa: la ritrovi qui, in «Riprendi partita».', true);
+  },
+  resumePaused: () => {
+    $('modal').hidden = true;
+    modalOnClose = null;
+    return guarded(async () => {
+      await checkPaused();
+      if (!paused) { render(); throw new Error('Quella partita non c’è più.'); }
+      await enter(paused.code);
+    });
   },
   quit: async () => {
     $('modal').hidden = true;
@@ -1443,23 +1564,26 @@ const HANDLERS = {
       <div class="name-pick"><label for="nameInput">Il tuo nome</label>
         <input id="nameInput" maxlength="16" autocomplete="off" spellcheck="false" value="${esc(net.name)}">
         <button class="btn small" data-act="saveName">Salva</button></div>
-      <p class="muted name-note">È quello che vedono gli altri. Per accedere usi sempre <b>${esc(net.login)}</b>.</p>
+      <p class="muted name-note">È quello che vedono gli altri. ${offline ? 'Senza rete non si può cambiare.' : `Per accedere usi sempre <b>${esc(net.login)}</b>.`}</p>
       <div class="holds-pick" role="group" aria-label="Mano che tiene le carte"></div>
-      <div class="holds-pick deck-pick" role="group" aria-label="Aspetto delle carte"></div></div>`);
+      <div class="holds-pick deck-pick" role="group" aria-label="Aspetto delle carte"></div>
+      <div id="offlinePick" class="holds-pick offline-pick"></div></div>`);
     paintHolds();
     paintDeck();
+    paintOffline();
+    if (offline) document.querySelectorAll('.name-pick :is(input, button), .options [data-deck][aria-pressed=false]').forEach(b => { b.disabled = true; b.title = 'Serve la rete'; });
   },
   saveName: () => guarded(changeName),
   tutorial: () => openTutorial(),
-  tutorBegin: el => guarded(async () => { const seven = !!el.dataset.seven, powers = seven && await powersOn(); tutorStep(t => t.begin(seven, powers)); }),
+  tutorBegin: el => guarded(async () => { const seven = !!el.dataset.seven, powers = seven && await powersOn(); tutorStep(t => t.begin(seven, powers)); award('t3'); }),
   setRule: el => guarded(() => net.update({ [`settings/${el.dataset.key}`]: !rules[el.dataset.key] }).catch(e => { console.warn(e); throw new Error('Non salvato: prima ripubblica le regole di Firebase.'); })),
   tutorNext: () => tutorStep(t => t.go(t.at + 1)),
   tutorBack: () => tutorStep(t => t.go(t.at - 1)),
   tutorEnd: () => leaveLocal(),
   tutorSolo: () => { leaveLocal(); return create(3); },
-  acceptCall: () => guarded(async () => {
+  acceptCall: async () => await freeSeat('unirti a un’altra') && guarded(async () => {
     const call = currentCall();
-    if (!call) return;
+    if (!call) throw new Error('L’invito non è più valido.');
     calls = calls.filter(c => c !== call);
     try { await joinOther(call.code); } catch (e) { refuseCall(net, call).catch(() => {}); throw e; }
     dropCall(net, call).catch(() => {});
@@ -1474,6 +1598,8 @@ const HANDLERS = {
     refuseCall(net, call).catch(e => console.warn('Rifiuto non inviato', e));
   },
   uninvite: el => { invites.end(el.dataset.uid); },
+  trophies: () => { trophyRoom = true; note('trofei'); },
+  closeTrophies: () => { trophyRoom = false; },
   gallery: () => { gallery = 'action'; note('galleria'); },
   galleryTab: el => { gallery = el.dataset.tab; },
   closeGallery: () => { gallery = null; },
@@ -1483,8 +1609,10 @@ const HANDLERS = {
     return guarded(async () => { await session.send('figure', { figure: id }); setFigure(id); });
   },
   holds: el => setHolds(el.dataset.holds),
-  deck: el => setDeck(el.dataset.deck),
-  swapDeck,
+  deck: el => { if (offline) return el.dataset.deck === deck() || toast('Gli altri aspetti si scaricano solo con la rete.'); setDeck(el.dataset.deck); paintOffline(); if (identity()) keepOffline(); },
+  swapDeck: () => { if (offline) return toast('Gli altri aspetti si scaricano solo con la rete.'); swapDeck(); if (identity()) keepOffline(); },
+  saveOffline: () => keepOffline(true),
+  reload: () => location.reload(),
   radio: openRadio,
   swapHands: () => { setHolds(holds() === 'destra' ? 'sinistra' : 'destra'); effects.placeHands(); },
   deckInfo: el => el.dataset.kind === 'action' && myDraw() ? act('draw') : toast(el.dataset.kind === 'action' ? 'Peschi da qui alla fine del tuo turno, fino ad avere 3 carte.' : 'Le leggi escono a inizio giro o con le carte che ne girano una.'),
@@ -1500,10 +1628,15 @@ const HANDLERS = {
   toggleLog: () => {
     const game = $('game').classList;
     if (narrow()) game.toggle('open');
-    else game.toggle('log-closed', !game.contains('bench-open') && !game.contains('log-closed'));
-    game.remove('bench-open');
+    else game.toggle('log-closed', !game.contains('bench-open') && !game.contains('chat-open') && !game.contains('log-closed'));
+    game.remove('bench-open', 'chat-open');
+    markTalkers();
     $('log').scrollTop = $('log').scrollHeight;
   },
+  toggleChat: () => {
+    if (openTalk() && !narrow()) $('chatInput').focus(); // sul telefono la tastiera coprirebbe i messaggi
+  },
+  talkTo: el => { if (openTalk(el.dataset.uid) && !narrow()) $('chatInput').focus(); },
   toggleBench: () => { $('game').classList.remove('open'); $('game').classList.toggle('bench-open'); },
   test: () => openBench(),
   bench: el => guarded(async () => benchCommand(el.dataset.cmd, el)),
@@ -1521,10 +1654,10 @@ const HANDLERS = {
   removeUser: el => sure(el, () => {
     const id = el.dataset.uid;
     const mine = [people.users[id]?.name, people.users[id]?.nick].filter(Boolean);
-    return net.update({ [`users/${id}`]: null, [`approved/${id}`]: null, [`blocked/${id}`]: null, [`seen/${id}`]: null }).then(() => { net.update({ [`feedback/${id}`]: null }).catch(() => {}); net.update(Object.fromEntries(mine.map(n => [`names/${nameKey(n)}`, null]))).catch(() => {}); });
+    return net.update({ [`users/${id}`]: null, [`approved/${id}`]: null, [`blocked/${id}`]: null, [`seen/${id}`]: null }).then(() => { net.update({ [`feedback/${id}`]: null }).catch(() => {}); net.update({ [`trophies/${id}`]: null }).catch(() => {}); net.update(Object.fromEntries(mine.map(n => [`names/${nameKey(n)}`, null]))).catch(() => {}); });
   }),
   closeTable: el => sure(el, () => net.update({ [`games/${el.dataset.code}`]: null, [`tables/${el.dataset.code}`]: null })),
-  signOut: async () => { session?.close(); stopOnline?.(); await net.signOut(); location.href = location.pathname; },
+  signOut: async () => { session?.close(); stopOnline?.(); await net.signOut(); forgetTrophies(); await forgetOffline().catch(console.warn); location.href = location.pathname; },
 };
 
 function aimAt(el) {
@@ -1535,7 +1668,13 @@ function aimAt(el) {
   effects.pointAt(spot);
   return true;
 }
-document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('.prow.aim') && aimAt(e.target)) e.preventDefault(); });
+// Toccare un giocatore a sinistra apre la chat privata con quella persona.
+function talkAt(el) {
+  const row = !$('game').classList.contains('aiming') && el.closest('#players .prow.talk');
+  if (row) HANDLERS.talkTo(row);
+  return !!row;
+}
+document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('.prow.aim, .prow.talk') && (aimAt(e.target) || talkAt(e.target))) e.preventDefault(); });
 
 document.addEventListener('click', e => {
   const btn = e.target.closest('button[data-act], button[data-form]');
@@ -1548,7 +1687,7 @@ document.addEventListener('click', e => {
     if (h) { Promise.resolve(h(btn)).then(() => render()); }
     return;
   }
-  if (aimAt(e.target)) return;
+  if (aimAt(e.target) || talkAt(e.target)) return;
   const card = e.target.closest('.card.clickable[data-card]');
   if (card) {
     const inHand = !!card.closest('#hand'); // prima di ridisegnare: dopo, questa carta non è più nella pagina
@@ -1564,7 +1703,49 @@ document.addEventListener('change', e => { const key = e.target.dataset?.filter;
 
 const CODE = /^[A-HJ-NP-Z2-9]{5}$/;
 
-const create = bots => guarded(async () => {
+// ------------------------------------------------------------------ la partita sospesa: una sola per volta
+
+function forgetPaused() { paused = null; store.removeItem('setteh.paused'); }
+
+// Nel frattempo può essere stata chiusa, o finita: se è finita si rientra per vedere com'è andata.
+async function checkPaused() {
+  const code = store.getItem('setteh.paused');
+  paused = null;
+  if (!CODE.test(code || '')) return;
+  const saved = JSON.parse(await net.get(`games/${code}/pub`) || 'null');
+  const seat = saved?.players[uid];
+  if (seat && !seat.left) paused = { code, over: saved.status === 'finished' };
+  else if (!saved || seat) forgetPaused(); // di un altro utente dello stesso dispositivo: resta sua
+}
+
+// Prima di cominciare o raggiungere un'altra partita: quella sospesa si riprende o si lascia. Dice se si può andare avanti.
+async function freeSeat(what) {
+  if (!paused) return true;
+  await checkPaused().catch(() => {});
+  if (!paused || paused.over) { forgetPaused(); return true; }
+  const go = await new Promise(resolve => {
+    openModal(`<h2>Hai una partita sospesa</h2><p>Se ne può tenere una sola: per ${what} devi lasciarla, e non potrai più riprenderla.</p>
+      <div class="row ask"><button class="btn primary" data-act="resumePaused">Riprendi quella</button><button id="dropPaused" class="btn danger">Lasciala</button></div>`, () => resolve(false));
+    $('dropPaused').onclick = () => { $('modal').hidden = true; modalOnClose = null; resolve(true); };
+  });
+  return go && guarded(dropPaused);
+}
+
+// Si esce come con «Lascia la partita», senza riaprire il tavolo.
+async function dropPaused() {
+  const { code } = paused;
+  const quiet = new Session(net, code, { onChange() {}, onGone() {}, onError: console.warn });
+  const until = async ok => { for (let i = 0; i < 30 && !ok(); i++) await new Promise(r => setTimeout(r, 100)); };
+  try {
+    await quiet.open();
+    await until(() => quiet.pub && (quiet.hostUid === uid ? quiet.host : quiet.hostOnline));
+    if (quiet.pub && (quiet.hostUid === uid || quiet.hostOnline)) await quiet.quit(); // senza chi ospita nessuno può registrare l'uscita
+    if (store.getItem('setteh.hosted') === code) store.removeItem('setteh.hosted');
+  } catch (e) { console.warn('Uscita non registrata', e); } finally { quiet.close(); }
+  forgetPaused();
+}
+
+const create = async bots => await freeSeat('crearne un’altra') && guarded(async () => {
   const code = await createGame(net, net.name, myFigure(), bots);
   // La partita precedente creata da qui non serve più: non resta nel database.
   const old = store.getItem('setteh.hosted');
@@ -1575,6 +1756,7 @@ const create = bots => guarded(async () => {
   }
   store.setItem('setteh.hosted', code);
   await enter(code);
+  award('t2');
 });
 $('createBtn').onclick = () => create(0);
 
@@ -1606,6 +1788,21 @@ $('leaveBtn').onclick = async () => {
   const done = await guarded(() => session.leave());
   if (done && session) leaveLocal();
   leaving = false;
+};
+// Le persone con cui parlare: non i bot né chi ha lasciato la partita.
+const listeners = () => pub.seats.filter(u => u !== uid && !pub.players[u].bot && !pub.players[u].left).map(u => ({ uid: u, name: pub.players[u].name }));
+$('chatForm').onsubmit = async e => {
+  e.preventDefault();
+  const input = $('chatInput'), to = recipient(), text = input.value;
+  if (!chat || !text.trim()) return;
+  input.value = '';
+  try {
+    const sent = await chat.send(text, to ? [to] : listeners().map(p => p.uid), !!to);
+    if (sent) addMessage(sent, uid, pname);
+  } catch (err) {
+    input.value ||= text;
+    toast(/attimo/.test(err.message) ? err.message : isAdmin ? 'Messaggio non inviato: vanno ripubblicate le regole di Firebase.' : 'Messaggio non inviato. Riprova.');
+  }
 };
 $('inviteBtn').onclick = () => openInvite($('inviteForm').hidden);
 document.addEventListener('pointerdown', e => { if (!e.target.closest('.code-row')) openInvite(false); });
@@ -1676,11 +1873,13 @@ if (CODE.test(linked)) {
 
 // Chi è già in una partita la riprende, chi arriva da un link d'invito entra subito in quella sala.
 async function resume() {
-  const code = [linked, store.getItem('setteh.game')].find(c => CODE.test(c || ''));
+  const guest = offline ? '' : linked;
+  const code = [guest, store.getItem('setteh.game')].find(c => CODE.test(c || ''));
   const saved = code && await net.get(`games/${code}/pub`);
   const seat = saved && JSON.parse(saved).players[uid];
+  if (!(seat && !seat.left && code === store.getItem('setteh.game'))) await checkPaused().then(() => render());
   if (seat && !seat.left) await enter(code);
-  else if (!seat && !session && CODE.test(linked)) await guarded(() => joinOther(linked));
+  else if (!seat && !session && CODE.test(guest) && await freeSeat('unirti a un’altra')) await guarded(() => joinOther(guest));
 }
 
 let signingUp = false;
@@ -1719,9 +1918,14 @@ $('loginForm').onsubmit = async e => {
 paintInstall();
 $('loginBtn').disabled = true;
 try {
-  net = await connect();
-  if (net.uid) await openAccount();
-  else render();
+  const link = connect();
+  link.catch(() => {}); // l'errore, se c'è, lo mostra la riga qui sotto
+  if (identity() && !await reachable()) openOffline();
+  else {
+    net = await link;
+    if (net.uid) await openAccount();
+    else render();
+  }
   $('loginBtn').disabled = false;
 } catch (e) {
   console.error(e);

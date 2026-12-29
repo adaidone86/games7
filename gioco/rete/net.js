@@ -96,10 +96,18 @@ async function firebaseNet(config) {
   };
 }
 
-function localNet() {
-  const PREFIX = 'setteh.db/';
+// Senza rete: tutto resta su questo dispositivo, che ospita la partita contro i bot. Si scrivono solo le partite.
+export function offlineNet(name) {
+  const net = localNet('setteh.senzarete/', 'io');
+  const { update } = net;
+  net.update = patch => update(Object.fromEntries(Object.entries(patch).filter(([path]) => path.startsWith('games/'))));
+  net.name = net.login = name;
+  return net;
+}
+
+function localNet(PREFIX = 'setteh.db/', owner = null) {
   // Account finti per le prove: la password non viene controllata né salvata, il primo iscritto è amministratore.
-  let uid = sessionStorage.getItem('setteh.uid');
+  let uid = owner ?? sessionStorage.getItem('setteh.uid');
   let username = null;
   const enter = id => { uid = id; sessionStorage.setItem('setteh.uid', id); };
   const find = name => Object.entries(read('users') || {}).find(([, u]) => u.name.toLowerCase() === name.toLowerCase());
@@ -182,6 +190,6 @@ function localNet() {
       return () => { removeEventListener('pagehide', off); removeEventListener('pageshow', on); off(); };
     },
   };
-  if (uid && !read(`users/${uid}`)) uid = null; // identità rimasta da dati cancellati
+  if (!owner && uid && !read(`users/${uid}`)) uid = null; // identità rimasta da dati cancellati
   return net;
 }

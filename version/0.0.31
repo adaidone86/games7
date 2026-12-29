@@ -1,0 +1,46 @@
+📦 Versione 0.0.31
+
+📅 29 dicembre 2026
+
+✈️ GIOCO OFFLINE
+   • Si gioca anche senza rete, per esempio in aereo, contro
+     i bot. Funzionano anche il Tutorial e Tutte le carte
+   • Nell'app installata si prepara da solo; dal browser si
+     scarica in Opzioni, «Gioco offline»
+   • Sul dispositivo vanno solo i file necessari: niente
+     musica, e solo le carte dell'aspetto scelto
+   • Senza rete inviti, codici e tutto ciò che è online sono
+     disattivati
+   • Una partita offline si può chiudere e riprendere
+
+💬 CHAT
+   • «Chat», in alto, è quella di tutti i giocatori
+   • Toccando un giocatore a sinistra si apre la chat privata
+     con quella persona: la leggete solo voi due
+   • Chi parla ha un fumetto sopra la testa; un numero rosso
+     dice quanti messaggi restano da leggere
+   • I messaggi non vengono salvati: spariscono alla fine
+     della partita, o ricaricando la pagina
+
+🏆 TROFEI
+   • Nuova sezione nel menù, con nove trofei da conquistare
+     tra inviti, tutorial e vittorie
+   • L'amministratore la attiva o la spegne tra le Regole
+   • L'invito vale solo se viene accettato, il tutorial solo
+     senza usare mai «Salta»
+   • Valgono anche giocando offline: si salvano al ritorno
+     della rete
+
+🧪 TEST DELLE CARTE
+   • Nuove animazioni: i nove avvisi dei trofei
+   • Il Banco di prova si apre con tutte le sezioni chiuse
+
+⚙️ AMMINISTRAZIONE
+   • «Regole» è la seconda scheda ed «Errori» sempre l'ultima
+
+⏸️ SOSPENDERE UNA PARTITA
+   • «Esci» ora permette di sospendere la partita, e nel menù
+     compare «Riprendi partita»
+   • Se ne tiene una sola per volta: prima di crearne o
+     raggiungerne un'altra il gioco lo chiede
+   • Vale anche offline contro i bot

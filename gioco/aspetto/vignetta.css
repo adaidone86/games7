@@ -56,8 +56,8 @@ input, select { background: #fff; border: 2px solid var(--ink); border-radius: 4
 .brand { font-weight: 900; font-size: 1.6rem; color: #fffdf6; }
 .brand small, .ticker dt { color: #d8cdb5; }
 #game .ticker .btn { background: none; color: #fffdf6; border-color: #fffdf6; }
-@media (min-width: 1200px) and (min-height: 560px) { #game:not(.log-closed, .bench-open) .log-toggle.btn { background: #fffdf6; color: var(--ink); } }
-#game.open .log-toggle.btn, #game.bench-open .bench-toggle.btn, #game .ticker .btn:hover { background: #fffdf6; color: var(--ink); }
+@media (min-width: 1200px) and (min-height: 560px) { #game:not(.log-closed, .bench-open, .chat-open) .log-toggle.btn { background: #fffdf6; color: var(--ink); } }
+#game.open .log-toggle.btn, #game.bench-open .bench-toggle.btn, #game .chat-toggle.on.btn, #game .ticker .btn:hover { background: #fffdf6; color: var(--ink); }
 .die { background: #fffdf6; color: var(--ink); }
 .toast { border: 2.5px solid var(--ink); border-radius: var(--wobble); }
 .toast.ok { background: var(--sun); color: var(--ink); box-shadow: none; }

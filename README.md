@@ -47,6 +47,24 @@ In **Amministrazione** il pulsante **Test delle carte** apre una partita finta c
 
 Per pubblicarlo su GitHub Pages: **Settings → Pages → Deploy from a branch**.
 
+## Trofei
+
+L'elenco è in `gioco/giocatore/trofei.js`. Su Firebase ogni utente ha solo `trophies/{uid}/{t1…t40}`, con l'ora della conquista: meno di 300 byte con i nove attuali. Si attivano in **Amministrazione → Regole**.
+
+Per aggiungerne uno: una riga in `TROPHIES` con un numero nuovo, e `award('t10')` dove si conquista. Fino a `t40` non serve ripubblicare le regole.
+
+## Chat
+
+I messaggi passano da `games/{codice}/chat/{chi legge}`, una copia per destinatario, e chi li riceve li cancella subito: nel database non resta nulla e nemmeno chi ospita o l'amministratore può leggerli dal gioco. Se nessuno li ritira li cancella dopo un minuto chi li ha scritti.
+
+## Giocare senza rete
+
+`sw.js` e `gioco/webapp/offline.js` permettono di giocare contro i bot senza rete. L'app installata scarica da sola circa 1,5 MB; dal browser si fa in **Opzioni → Gioco offline**. La musica resta fuori.
+
+- Può farlo solo chi è già entrato da quel dispositivo ed era approvato. Chi viene bloccato perde la copia al primo collegamento.
+- Le partite offline restano sul dispositivo e non entrano nelle statistiche.
+- Un file nuovo del gioco entra da solo nella copia se è un modulo, uno stile o un'immagine citata in uno stile; gli altri vanno aggiunti in `offline.js`.
+
 ## Messaggi per email
 
 Chi tocca il timbro BETA può scrivere un messaggio, che arriva per email con [EmailJS](https://www.emailjs.com).

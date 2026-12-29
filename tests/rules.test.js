@@ -290,3 +290,45 @@ test('inviti: li manda chi gioca a chi può giocare, e li legge solo chi li rice
   no(canWrite(db, 'anna', { 'invites/anna/bruno/no': true }), 'rifiutare un invito che non c\'è');
   for (const uid of ['anna', 'bruno']) yes(canWrite(sent, uid, { 'invites/anna/bruno': null }), `${uid} lo toglie`);
 });
+
+test('chat: scrive chi è al tavolo, legge solo il destinatario', () => {
+  const table = structuredClone(db);
+  table.approved.dora = true;
+  table.games.ABCDE.hands.capo = 'mano';
+  const say = (from, to, extra = {}) => ({ [`${g}/chat/${to}/x`]: { uid: from, text: 'ciao', priv: true, at: NOW, ...extra } });
+  yes(canWrite(table, 'bruno', say('bruno', 'capo')), 'scrivere a uno');
+  yes(canWrite(table, 'bruno', { ...say('bruno', 'capo'), ...say('bruno', 'anna') }), 'scrivere a tutti');
+  no(canWrite(table, 'bruno', say('capo', 'anna')), 'scrivere a nome di un altro');
+  no(canWrite(table, 'dora', say('dora', 'anna')), 'scrivere da fuori');
+  no(canWrite(table, 'bruno', say('bruno', 'dora')), 'scrivere a chi non è al tavolo');
+  no(canWrite(table, 'cattivo', say('cattivo', 'anna')), 'scrivere da bloccati');
+  no(canWrite(table, 'bruno', say('bruno', 'anna', { text: 'x'.repeat(201) })), 'messaggio troppo lungo');
+  no(canWrite(table, 'bruno', say('bruno', 'anna', { foto: 'x' })), 'altri campi');
+  table.games.ABCDE.chat = { capo: { x: { uid: 'bruno', text: 'segreto', priv: true, at: NOW } } };
+  yes(canRead(table, 'capo', `${g}/chat/capo`), 'leggere i propri');
+  for (const uid of ['anna', 'bruno', 'dora', 'cattivo', null]) no(canRead(table, uid, `${g}/chat/capo`), `${uid} legge quelli di un altro`);
+  no(canRead(table, 'anna', `${g}/chat`), 'chi ospita legge tutta la chat');
+  for (const uid of ['capo', 'bruno']) yes(canWrite(table, uid, { [`${g}/chat/capo/x`]: null }), `${uid} lo cancella`);
+  no(canWrite(table, 'bruno', { [`${g}/chat/capo/x`]: { uid: 'bruno', text: 'altro', priv: true, at: NOW } }), 'riscriverlo dopo');
+});
+
+test('trofei: ognuno scrive i suoi, una volta sola e solo se sono attivi', () => {
+  const on = structuredClone(db);
+  on.settings = { trophies: true };
+  const win = (uid, id, at = NOW) => ({ [`trophies/${uid}/${id}`]: at });
+  no(canWrite(db, 'anna', win('anna', 't1')), 'con i trofei spenti');
+  yes(canWrite(on, 'anna', win('anna', 't1')), 'conquistarne uno');
+  yes(canWrite(on, 'anna', win('anna', 't40')), 'quelli futuri');
+  for (const id of ['t0', 't41', 'x', 't1a']) no(canWrite(on, 'anna', win('anna', id)), `nome ${id}`);
+  no(canWrite(on, 'anna', win('bruno', 't1')), 'per un altro');
+  no(canWrite(on, 'anna', win('anna', 't1', 'testo lungo')), 'altro al posto dell’ora');
+  no(canWrite(on, 'cattivo', win('cattivo', 't1')), 'da bloccati');
+  on.trophies = { anna: { t1: 5 } };
+  no(canWrite(on, 'anna', win('anna', 't1')), 'riscriverlo');
+  no(canWrite(on, 'anna', { 'trophies/anna/t1': null }), 'cancellarlo');
+  yes(canWrite(on, 'capo', { 'trophies/anna': null }), 'l’amministratore rimuove l’utente');
+  yes(canRead(on, 'anna', 'trophies/anna'), 'leggere i propri');
+  no(canRead(on, 'bruno', 'trophies/anna'), 'leggere quelli di un altro');
+  yes(canWrite(on, 'capo', { 'settings/trophies': false }), 'spegnerli');
+  no(canWrite(on, 'anna', { 'settings/trophies': false }), 'spegnerli senza essere amministratore');
+});

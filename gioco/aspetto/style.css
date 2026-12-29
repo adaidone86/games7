@@ -233,7 +233,7 @@ button.holds { min-height: 44px; padding: 6px 16px; }
 .name-note { margin: -12px 0 0; text-align: center; font-size: .8125rem; }
 
 /* dove il foglio arriva al bordo, l'intestazione gli lascia l'angolo */
-@media (max-width: 1150px) { :is(#gallery, #admin) .section-head { padding-right: 74px; } }
+@media (max-width: 1150px) { :is(#gallery, #trophies, #admin) .section-head { padding-right: 74px; } }
 @media (max-width: 899px) { #game .ticker { gap: 8px; } #game .ticker .btn { padding-inline: 10px; } #game .ticker dl { gap: 10px; } }
 @media (max-width: 720px) { #game.testing .brand small { display: none; } }
 /* sul telefono in orizzontale il pulsante Chiudi sta in alto, accanto al titolo */

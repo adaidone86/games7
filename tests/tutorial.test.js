@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Tutorial } from '../gioco/tutorial/tutorial.js';
+import { trophyFor } from '../gioco/giocatore/trofei.js';
 
 const open = (seven, powers) => {
   const t = new Tutorial('Anna', { now: () => Date.now(), onChange() {}, figure: 'cambiale-f' });
@@ -46,6 +47,7 @@ for (const [seven, powers] of [[false], [true], [true, true]]) {
       if (t.step.end) break;
       t.go(t.at + 1);
     }
+    assert.ok(!t.skipped, 'fatto tutto: vale il trofeo');
     assert.equal(t.s.giro, 4);
     assert.equal(t.s.market.basePrice, powers ? 2 : 5);
     assert.equal(t.steps.some(p => /TorOrso/.test(p.title)), !!powers);
@@ -53,9 +55,11 @@ for (const [seven, powers] of [[false], [true], [true, true]]) {
   test(`percorso ${name}: si può saltare tutto e tornare all'inizio`, () => {
     const t = open(seven, powers);
     while (!t.step.end) { t.go(t.at + 1); assert.equal(t.s.pending, null, t.step.title); }
+    assert.ok(t.skipped, 'con un salto il trofeo non vale');
     while (t.at >= 0) t.go(t.at - 1);
     assert.equal(t.s.giro, 3);
     t.begin(!seven);
+    assert.ok(!t.skipped, 'ricominciando si può conquistare');
     assert.equal(t.s.seats.length, seven ? 4 : 7);
   });
   test(`percorso ${name}: si salta anche una mossa lasciata a metà`, async () => {
@@ -68,3 +72,14 @@ for (const [seven, powers] of [[false], [true], [true, true]]) {
     if (!seven) assert.ok(card(t, 'querela'));
   });
 }
+
+test('trofei: ogni vittoria ne dà uno solo', () => {
+  const game = (rivals, role = 'cap', winner = 'io') => ({ status: 'finished', winner, seats: ['io', ...rivals.map((_, i) => `r${i}`)],
+    players: { io: { role }, ...Object.fromEntries(rivals.map((bot, i) => [`r${i}`, { role: 'cap', bot }])) } });
+  assert.equal(trophyFor(game([true, true]), 'io'), 't6', 'soli bot');
+  assert.equal(trophyFor(game([false, undefined]), 'io'), 't7', 'sole persone');
+  assert.equal(trophyFor(game([true, false]), 'io'), 't8', 'persone e bot');
+  for (const rivals of [[true, true], [false, false], [true, false]]) assert.equal(trophyFor(game(rivals, 'super'), 'io'), 't9', 'da Mercato conta solo quello');
+  assert.equal(trophyFor(game([true], 'cap', 'r0'), 'io'), null, 'chi perde');
+  assert.equal(trophyFor({ ...game([true]), status: 'playing' }, 'io'), null, 'partita in corso');
+});

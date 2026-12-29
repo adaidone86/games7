@@ -4,6 +4,7 @@
 // Si usa al posto di Session, quindi il tavolo non sa di essere in prova.
 import * as E from '../motore/engine.js';
 import { ACTION_CARDS, MARKET_CARDS, MARKET_BY_KEY } from '../motore/cards.js';
+import { TROPHIES } from '../giocatore/trofei.js';
 import { KEEPERS, nameOf, ROSTER } from '../personaggi/roster.js';
 
 const { tools } = E;
@@ -292,14 +293,15 @@ export const ANIMATIONS = {
   marketUp: 'Mercato felice', marketDown: 'Mercato triste', marketWorried: 'Mercato che trema', marketTurn: 'Turno del Mercato', marketBankrupt: 'Bancarotta di un capitalista', marketLaugh: 'Usucapione per abbandono', 
   vaultChief: 'Esce il Capo della MasSETTEria', vaultTake: 'Riceve una moneta', vaultFill: 'Incassa nel forziere', vaultEmpty: 'Consegna il Tesoro', vaultFull: 'Forziere colmo',
   castIdle: 'In attesa', castTurn: 'Di turno', castJoy: 'Esulta', castAnger: 'Si arrabbia', castRuin: 'Fallisce', castWin: 'Festeggia',
+  ...Object.fromEntries(TROPHIES.map(t => [`trophy_${t.id}`, t.name])),
 };
 const fxButton = ([id, text]) => `<button class="btn small" data-act="bench" data-cmd="fx" data-fx="${id}">${text}</button>`;
-const groupOf = id => (id.startsWith('cast') ? 'cast' : id.startsWith('vault') ? 'vault' : id.startsWith('market') || ['price', 'news'].includes(id) ? 'market' : 'player');
+const groupOf = id => (id.startsWith('trophy') ? 'trophy' : id.startsWith('cast') ? 'cast' : id.startsWith('vault') ? 'vault' : id.startsWith('market') || ['price', 'news'].includes(id) ? 'market' : 'player');
 const fxButtons = group => `<div class="row">${Object.entries(ANIMATIONS).filter(([id]) => groupOf(id) === group).map(fxButton).join('')}</div>`;
 
 export function benchHTML() {
   return `<div class="section-head"><h2>Banco di prova</h2>${button('exit', 'Esci dal test')}</div>
-    <details open><summary>Carta e giocatore</summary>
+    <details><summary>Carta e giocatore</summary>
     <div class="bench-row">
       <label class="field grow"><span>Carta da provare</span><select data-bench="card">
         <optgroup label="Carte Azione">${byName(ACTION_CARDS)}</optgroup>
@@ -337,6 +339,9 @@ export function benchHTML() {
       ${fxButtons('cast')}</details>
       <details class="group"><summary>Giocatore</summary>
       ${fxButtons('player')}</details>
+    <details class="group"><summary>Trofei</summary>
+      <p class="muted">Si vede solo l'avviso: non conquisti nulla.</p>
+      ${fxButtons('trophy')}</details>
     </details>
     <div class="bench-commands">${button('undo', 'Annulla')}${button('turn', 'Dammi il turno')}${button('round', 'Prossimo giro')}${button('reset', 'Ricomincia')}</div>`;
 }
