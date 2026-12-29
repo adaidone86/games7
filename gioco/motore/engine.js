@@ -163,7 +163,7 @@ function pay(s, uid, amount, to = 'market', why) {
     const owed = amount - p.coins;
     credit(s, to, p.coins);
     p.coins = 0;
-    next(s, { op: 'caproDebt', uid, owed, to, why: why || null });
+    next(s, { op: 'caproDebt', uid, owed, to, why: why || null, by: s.culprit ?? null });
     return true;
   }
   if (p.coins < amount) {
@@ -171,6 +171,7 @@ function pay(s, uid, amount, to = 'market', why) {
     if (sale.normal) log(s, `📉 ${p.name} è in debito: vende ${sale.normal} Setteh™ al Mercato a metà prezzo, ${mon(sale.half)} l'uno.`);
     if (sale.plus) log(s, `📉 ${p.name} è in debito: vende ${sale.plus} Setteh™+ al Mercato al prezzo di mercato, ${mon(sale.full)} l'uno.`);
     p.setteh -= sale.normal + sale.plus;
+    sold(s, uid, sale.normal + sale.plus);
     p.plus -= sale.plus;
     p.coins = sale.left + amount;
   }
@@ -184,10 +185,21 @@ function pay(s, uid, amount, to = 'market', why) {
   return false;
 }
 
+// Per i trofei: quanti Setteh™ ha venduto ognuno in questa partita, e quanti altri ha mandato in bancarotta.
+function sold(s, uid, n) { s.players[uid].sold = (s.players[uid].sold || 0) + n; }
+// Quello che si paga dentro `effect` è colpa di `uid`, anche se le monete vanno al Mercato.
+function blame(s, uid, effect) {
+  s.culprit = uid;
+  try { return effect(); } finally { delete s.culprit; }
+}
+
 function bankrupt(s, uid, to, why) {
   const p = s.players[uid];
   log(s, `💥 ${p.name} non può pagare${why ? ` (${why})` : ''}: BANCAROTTA!`);
   p.fell = why; // per le statistiche
+  p.broke = true;
+  const by = typeof to === 'string' && s.players[to] ? to : s.culprit;
+  if (by && by !== uid && isCap(s, by)) s.players[by].ruined = (s.players[by].ruined || 0) + 1;
   eliminate(s, uid, to);
 }
 
@@ -483,21 +495,21 @@ const TASKS = {
   },
 
   // Un debito che le monete non coprono, con il Capro Espiatorio davanti: decide il giocatore.
-  caproDebt(s, { uid, owed, to, why }) {
+  caproDebt(s, { uid, owed, to, why, by }) {
     if (!alive(s, uid)) return;
     const p = s.players[uid];
-    if (!p.front.capro || p.coins >= owed) return void pay(s, uid, owed, to, why);
-    s.pending = { type: 'choice', kind: 'capro', uid, owed, to, why, deadline: CTX.now() + CAPRO_MS };
+    if (!p.front.capro || p.coins >= owed) return void blame(s, by, () => pay(s, uid, owed, to, why));
+    s.pending = { type: 'choice', kind: 'capro', uid, owed, to, why, by: by ?? null, deadline: CTX.now() + CAPRO_MS };
   },
 
-  caproResolve(s, { uid, owed, to, why, option }) {
+  caproResolve(s, { uid, owed, to, why, by, option }) {
     const p = s.players[uid];
     s.actionDiscard.push(p.frontCards.capro);
     delete p.frontCards.capro;
     p.front.capro = false;
     if (option === 'sell') {
       log(s, `${p.name} rinuncia al Capro Espiatorio e paga con i suoi Setteh™.`);
-      return void pay(s, uid, owed, to, why);
+      return void blame(s, by, () => pay(s, uid, owed, to, why));
     }
     log(s, `🐐 ${p.name} usa il Capro Espiatorio: ${plain(p) ? `perde ${plain(p)} Setteh™, ` : ''}il debito si azzera e riceve 4 monete.`);
     p.setteh = p.plus;
@@ -630,6 +642,7 @@ const TASKS = {
 
   esproprioResolve(s, { uid }) {
     const moved = moveSetteh(s, uid, 'market', s.dice.value);
+    sold(s, uid, moved);
     log(s, `🏛️ Esproprio: ${name(s, uid)} vende ${moved} Setteh™ al Mercato a 3 monete l'uno.`);
     receive(s, uid, moved * 3);
   },
@@ -717,6 +730,7 @@ const TASKS = {
     if (have < 1 || s.players[buyer].coins < unit) return log(s, '❌ Compravendita fallita: condizioni non più valide.');
     pay(s, buyer, unit, seller);
     moveSetteh(s, seller, buyer, 1, plus);
+    sold(s, seller, 1);
     log(s, `🤝 ${name(s, seller)} vende un Setteh™${plus ? '+' : ''} a ${name(s, buyer)} per ${mon(unit)}.`);
     if (unit > 2 && activeMarket(s) === 'nuovetasse') { pay(s, seller, 1, 'market', 'Nuove Tasse'); split(s, 'last', seller, 1); }
     if (activeMarket(s) === 'sussidi') receive(s, seller, 3, 'Sussidi al 7');
@@ -1092,6 +1106,7 @@ const COMMANDS = {
     const gain = marketSellPrice(s, plus);
     if (activeMarket(s) === 'opi' && !plus) s.turn.opiUsed = true;
     moveSetteh(s, uid, 'market', 1, plus);
+    sold(s, uid, 1);
     log(s, `💰 ${p.name} vende un Setteh™${plus ? '+' : ''} al Mercato per ${mon(gain)}.`);
     receive(s, uid, gain);
   },
@@ -1251,7 +1266,7 @@ const COMMANDS = {
     spendCard(s, uid);
     log(s, `🃏 ${name(s, uid)} gioca «${def.name}»${own ? '' : ' fuori turno ⚡'}.`);
     lay(s, uid, card);
-    applyCard(s, uid, card, k, params);
+    blame(s, uid, () => applyCard(s, uid, card, k, params));
     if (def.draws) drawAction(s, uid, 1);
   },
 
@@ -1272,7 +1287,7 @@ const COMMANDS = {
     } else if (c.kind === 'capro') {
       check(['capro', 'sell'].includes(params.option), 'Scelta non valida.');
       s.pending = null;
-      next(s, { op: 'caproResolve', uid, owed: c.owed, to: c.to, why: c.why, option: params.option });
+      next(s, { op: 'caproResolve', uid, owed: c.owed, to: c.to, why: c.why, by: c.by, option: params.option });
     } else if (c.kind === 'insider') {
       check(['play', 'bottom'].includes(params.option), 'Scelta non valida.');
       s.pending = null;
@@ -1498,10 +1513,11 @@ function applyCard(s, uid, id, k, params) {
       if (!alive(s, uid)) break;
       split(s, 'first', uid, 4);
       const unit = price(s) + 2;
-      const sold = plain(p), gain = sold * unit;
+      const n = plain(p), gain = n * unit;
       p.setteh = p.plus;
+      sold(s, uid, n);
       s.turn.traded = s.turn.uid === uid ? true : s.turn.traded;
-      log(s, `🫧 Bolla Finanziaria: ${p.name} vende ${sold} Setteh™ per ${mon(gain)}.`);
+      log(s, `🫧 Bolla Finanziaria: ${p.name} vende ${n} Setteh™ per ${mon(gain)}.`);
       receive(s, uid, gain);
       break;
     }
@@ -1598,6 +1614,7 @@ function projectPublic(s) {
     players[uid] = {
       name: p.name, figure: p.figure, role: p.role, coins: p.coins, setteh: p.setteh, plus: p.plus,
       bankrupt: p.bankrupt, left: !!p.left, bot: !!p.bot, handCount: p.hand.length, oot: p.oot, front: p.front,
+      broke: !!p.broke, sold: p.sold || 0, ruined: p.ruined || 0,
     };
   }
   let pending = null;
@@ -1621,6 +1638,7 @@ function projectPublic(s) {
     actionDeckCount: s.actionDeck.length, actionDiscard: pileOf(s, freeDiscard(s)),
     ground: (s.ground?.cards || []).map(c => ({ ...c, key: key(s, c.id) })),
     dice: s.dice, outcomes: s.outcomes || [], flow: s.flow || null, pending, log: s.log, winner: s.winner, result: s.result,
+    how: s.how === 'mercato' ? (aliveCaps(s).length ? 'egemone' : 'bancarotte') : s.how ?? null, // com'è finita
     lastActivity: s.lastActivity, afkMs: AFK_MS,
   };
 }

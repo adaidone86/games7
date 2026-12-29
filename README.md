@@ -49,7 +49,7 @@ Per pubblicarlo su GitHub Pages: **Settings → Pages → Deploy from a branch**
 
 ## Trofei
 
-L'elenco è in `gioco/giocatore/trofei.js`. Su Firebase ogni utente ha solo `trophies/{uid}/{t1…t40}`, con l'ora della conquista: meno di 300 byte con i nove attuali. Si attivano in **Amministrazione → Regole**.
+L'elenco è in `gioco/giocatore/trofei.js`. Su Firebase ogni utente ha solo `trophies/{uid}/{t1…t40}`, con l'ora della conquista: circa 600 byte con i 21 attuali. Si attivano in **Amministrazione → Regole**.
 
 Per aggiungerne uno: una riga in `TROPHIES` con un numero nuovo, e `award('t10')` dove si conquista. Fino a `t40` non serve ripubblicare le regole.
 

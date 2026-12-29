@@ -229,9 +229,9 @@ test('statistiche, errori e pareri: tutti aggiungono, solo l\'amministratore leg
   for (const uid of ['nuovo', 'cattivo']) for (const patch of [{ 'stats/games/g2': game }, { 'stats/uso/2026-12/apre': 4 }, error(5), { [`feedback/${uid}`]: opinion }]) no(canWrite(full, uid, patch), `${uid} scrive ${Object.keys(patch)[0]}`);
 });
 
-for (const path of ['settings/superPowers', 'settings/beta']) test(`${path}: lo legge chi può giocare, lo cambia solo l'amministratore`, () => {
+for (const path of ['settings/superPowers', 'settings/beta', 'settings/chat']) test(`${path}: lo legge chi può giocare, lo cambia solo l'amministratore`, () => {
   for (const uid of ['anna', 'capo']) yes(canRead(db, uid, path), `${uid} legge`);
-  for (const uid of [null, 'nuovo', 'cattivo']) no(canRead(db, uid, path), `${uid} legge`);
+  for (const uid of [null, 'nuovo', 'cattivo']) (path === 'settings/beta' ? yes : no)(canRead(db, uid, path), `${uid} legge`); // il timbro si vede già all'accesso
   for (const value of [true, false]) yes(canWrite(db, 'capo', { [path]: value }), 'l\'amministratore cambia');
   for (const uid of ['nuovo', 'anna', 'cattivo']) no(canWrite(db, uid, { [path]: true }), `${uid} cambia`);
   no(canWrite(db, 'capo', { [path]: 'si' }), 'valore inventato');
@@ -304,6 +304,8 @@ test('chat: scrive chi è al tavolo, legge solo il destinatario', () => {
   no(canWrite(table, 'cattivo', say('cattivo', 'anna')), 'scrivere da bloccati');
   no(canWrite(table, 'bruno', say('bruno', 'anna', { text: 'x'.repeat(201) })), 'messaggio troppo lungo');
   no(canWrite(table, 'bruno', say('bruno', 'anna', { foto: 'x' })), 'altri campi');
+  no(canWrite({ ...table, settings: { chat: false } }, 'bruno', say('bruno', 'capo')), 'chat spenta dall\'amministratore');
+  yes(canWrite({ ...table, settings: { chat: true } }, 'bruno', say('bruno', 'capo')), 'chat riaccesa');
   table.games.ABCDE.chat = { capo: { x: { uid: 'bruno', text: 'segreto', priv: true, at: NOW } } };
   yes(canRead(table, 'capo', `${g}/chat/capo`), 'leggere i propri');
   for (const uid of ['anna', 'bruno', 'dora', 'cattivo', null]) no(canRead(table, uid, `${g}/chat/capo`), `${uid} legge quelli di un altro`);

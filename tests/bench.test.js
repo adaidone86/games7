@@ -146,10 +146,10 @@ test('Manipolazione: escono le carte scelte, e con tre Membri della MasSETTEria 
   const b = bench();
   b.asBoss();
   const choose = (...ks) => ks.forEach((k, i) => b.edit(`rig${i}`, k));
-  const out = () => b.priv.reveal.cards.map(c => c.key).sort();
+  const out = () => b.priv.reveal.cards.map(c => c.key);
   choose('opi', 'crisi', 'opi');
   await b.send('manipulate');
-  assert.deepEqual(out(), ['crisi', 'opi', 'opi']);
+  assert.deepEqual(out(), ['opi', 'crisi', 'opi'], 'nell\'ordine scelto');
   noLostCards(b);
   b.undo();
   choose('massetteria', 'massetteria', 'massetteria');
@@ -159,8 +159,50 @@ test('Manipolazione: escono le carte scelte, e con tre Membri della MasSETTEria 
   assert.equal(b.pub.turn.actionsLeft, actionsLeft - 1);
   noLostCards(b);
   b.undo();
-  choose('massetteria', '', 'bolla');
+  choose('massetteria', '', 'opi');
   await b.send('manipulate');
   assert.equal(out().length, 3);
-  assert.ok(out().includes('massetteria'));
+  assert.equal(out()[0], 'massetteria');
+  noLostCards(b);
+});
+
+test('vendite e bancarotte causate si contano per i trofei', async () => {
+  const b = bench();
+  const p = u => b.pub.players[u];
+  await b.send('sell');
+  assert.equal(p('T1').sold, 1, 'al Mercato');
+  await b.send('trade', { target: 'T2', dir: 'sell', price: 1 });
+  await settle(b);
+  assert.equal(p('T1').sold, 2, 'a un Capitalista');
+  assert.equal(p('T2').sold, 0, 'chi compra non vende');
+
+  const poor = async (key, extra = {}) => {
+    b.prepare(key);
+    b.change(s => { Object.assign(s.players.T2, { coins: 0, setteh: 0, plus: 0 }, extra); });
+    await b.send('play', { card: b.priv.hand.find(c => c.key === key).id });
+  };
+  await poor('pubblicizzare');
+  assert.ok(p('T2').broke);
+  assert.equal(p('T1').ruined, 1, 'le monete andavano a chi ha giocato la carta');
+  await poor('crack', { setteh: 3, coins: 0 });
+  assert.equal(p('T2').broke ? 1 : 0, p('T1').ruined, 'le monete vanno al Mercato, ma la carta è sua');
+  await poor('pubblicizzare', { setteh: 2 });
+  assert.equal(p('T2').sold, 1, 'anche per debiti');
+  assert.equal(p('T1').ruined, 0);
+
+  b.prepare('pubblicizzare');
+  b.change(s => { for (const u of ['T2', 'T3']) Object.assign(s.players[u], { coins: 0, setteh: 0, plus: 0 }); });
+  await b.send('play', { card: b.priv.hand.find(c => c.key === 'pubblicizzare').id });
+  await b.send('pass');
+  await settle(b);
+  assert.equal(b.pub.how, 'ultimo');
+  assert.equal(p('T1').ruined, 2);
+
+  for (const [how, coins] of [['egemone', 14], ['bancarotte', 0]]) {
+    b.asBoss();
+    b.change(s => { for (const u of b.caps) Object.assign(s.players[u], { coins, setteh: 0, plus: 0 }); s.market.basePrice = 1; s.giro = 15; });
+    for (let i = 0; i < 8 && b.s.status === 'playing'; i++) { await settle(b); if (b.s.status === 'playing') b.nextRound(); }
+    assert.equal(b.pub.how, how);
+    assert.equal(b.pub.winner, b.pub.superUid);
+  }
 });

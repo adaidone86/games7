@@ -46,7 +46,7 @@
   /* amministrazione: scorre solo l'elenco */
   :is(#admin, #gallery) .sheet { height: 100%; max-width: 960px; grid-template-rows: auto auto auto minmax(0, 1fr); }
   #gallery .sheet { grid-template-rows: auto auto minmax(0, 1fr); }
-  :is(#admin, #gallery) .tabs { margin: 0; }
+  :is(#admin, #gallery, #trophies) .tabs { margin: 0; }
   :is(#adminBody, #galleryBody) { min-height: 0; overflow-y: auto; scrollbar-width: thin; padding-right: 10px; }
 }
 
@@ -80,7 +80,7 @@
   #home .masthead { display: flex; align-items: center; justify-content: center; gap: 14px; width: auto; }
   #home .masthead h1 { font-size: 2.25rem; line-height: 1; }
   #home .masthead p { font-size: .8125rem; margin: 0; }
-  :is(#gallery, #admin) .tabs button { min-height: 32px; padding: 4px; font-size: .8125rem; }
+  :is(#gallery, #admin, #trophies) .tabs button { min-height: 32px; padding: 4px; font-size: .8125rem; }
 
   /* accesso: etichetta e campo sulla stessa riga */
 
@@ -269,12 +269,12 @@ textarea { width: 100%; padding: 8px 10px; font: 400 1rem/1.35 var(--sans); colo
 @media (min-width: 1500px) and (min-height: 975px) { :is(#home, #lobby, #gallery, #trophies, #admin) > * { zoom: 1.28; } }
 @media (min-width: 1700px) and (min-height: 1060px) { :is(#home, #lobby, #gallery, #trophies, #admin) > * { zoom: 1.39; } }
 /* il timbro BETA sul titolo della home, acceso dall'amministratore */
-#home .masthead h1 { position: relative; width: fit-content; margin-inline: auto; }
+#home .masthead h1, #login .masthead h1 { position: relative; width: fit-content; margin-inline: auto; }
 .beta { position: absolute; left: 100%; bottom: 8%; margin-left: .1em; padding: .1em .35em .06em; font: 400 max(1.0625rem, .26em)/1.1 var(--display); letter-spacing: .06em; text-transform: uppercase; color: #fffdf6; background: #b3392a; border: 2.5px solid var(--ink); border-radius: var(--wobble); transform: rotate(-9deg); cursor: pointer; }
 .beta[hidden] { display: none; }
 .beta:hover { transform: rotate(-4deg) scale(1.06); }
 @media (max-width: 539px) { .beta { left: auto; right: 0; bottom: -.35em; } }
-@media (max-height: 499px) { #home .masthead h1 { margin-inline: 0; } .beta { position: static; vertical-align: .35em; margin-left: .3em; padding: 0 .35em; border-width: 2px; font-size: .9375rem; } }
+@media (max-height: 499px) { #home .masthead h1, #login .masthead h1 { margin-inline: 0; } .beta { position: static; vertical-align: .35em; margin-left: .3em; padding: 0 .35em; border-width: 2px; font-size: .9375rem; } }
 /* il messaggio della beta usa tutta la larghezza */
 .field:has(#mailText) { grid-column: 1 / -1; }
 

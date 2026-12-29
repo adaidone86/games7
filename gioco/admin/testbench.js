@@ -164,9 +164,11 @@ export class TestBench {
     return id;
   }
 
-  // Mette in cima al mazzo Mercato le leggi scelte per la Manipolazione.
+  // Mette in cima al mazzo Mercato le leggi scelte per la Manipolazione, nell'ordine Carta 1, 2 e 3: si pesca dal fondo.
   stack(s) {
-    s.market.deck.push(...this.rig.filter(Boolean).map(k => this.take(s, k)));
+    const chosen = this.rig.map(k => k && this.take(s, k));
+    const top = chosen.map(id => id || s.market.deck.pop()).filter(Boolean);
+    s.market.deck.push(...top.reverse());
   }
 
   give(s, uid, k) {

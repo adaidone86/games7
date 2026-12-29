@@ -38,7 +38,7 @@ import { Tutorial, coachHTML, placeCoach } from './tutorial/tutorial.js';
 import { ANIMATIONS, TestBench, benchHTML, paintBench } from './admin/testbench.js';
 import { speak, shout } from './tavolo/segreto.js';
 import { Invites, dropCall, refuseCall, watchCalls } from './rete/inviti.js';
-import { award, awardWin, forgetTrophies, loadOffline, loadTrophies, previewTrophy, setTrophies, trophiesHTML, trophiesOn, trophyCount, trophySig } from './giocatore/trofei.js';
+import { award, awardGame, awardPoke, forgetTrophies, loadOffline, loadTrophies, previewTrophy, setTrophies, trophiesHTML, trophiesOn, trophyCount, trophySig, trophyTabs } from './giocatore/trofei.js';
 import { Chat } from './rete/chat.js';
 import { addMessage, clearChat, markTalkers, openTalk, paintChat, recipient } from './tavolo/chiacchiere.js';
 import { crash, deliver, flyAway } from './giocatore/aeroplanino.js';
@@ -70,6 +70,7 @@ let offline = false;    // senza rete: solo contro i bot, tutto resta su questo 
 let netBack = false;    // la rete è tornata mentre si giocava offline
 let adminOpen = false;
 let paused = null;     // la partita sospesa da questo dispositivo: { code }
+let trophyGroup = 'passi'; // la scheda aperta
 let trophyRoom = false; // la sezione dei trofei è aperta
 let gallery = null;     // la raccolta delle carte: null = chiusa, 'action' o 'market'
 const people = { users: null, approved: {}, blocked: {}, roles: {}, online: {}, seen: {}, tables: {} };
@@ -139,7 +140,7 @@ function openSession(code) {
 function openChat(code) {
   chat?.stop();
   clearChat();
-  chat = offline ? null : new Chat(net, code, m => { if (pub?.players[m.from] && !pub.players[m.from].bot) addMessage(m, uid, pname); });
+  chat = offline ? null : new Chat(net, code, m => { if (rules.chat && pub?.players[m.from] && !pub.players[m.from].bot) addMessage(m, uid, pname); });
 }
 
 async function enter(code, { join = false } = {}) {
@@ -217,7 +218,8 @@ function renderGallery() {
 
 function renderTrophies() {
   $('trophyCount').textContent = trophyCount();
-  patch($('trophyList'), trophySig(), trophiesHTML);
+  patch($('trophyTabs'), trophyGroup + trophySig(), () => trophyTabs(trophyGroup));
+  patch($('trophyList'), trophyGroup + trophySig(), () => trophiesHTML(trophyGroup));
 }
 
 // Una carta a terra: piccola, si apre in grande con un tocco.
@@ -630,25 +632,28 @@ function tableRows(tables) {
 const DENIED = '<p class="notice">Il database non accetta ancora questi dati: ripubblica le regole di Firebase (firebase/database.rules.json).</p>';
 // Gli interruttori dell'amministratore, in settings/. Se le regole del database non sono aggiornate restano spenti.
 //   superPowers  i nuovi poteri del S.U.P.e.R. Mercato, dalle partite avviate dopo
-//   beta         il timbro BETA accanto al titolo della home
+//   beta         il timbro BETA accanto al titolo, nella home e all'accesso: lo legge anche chi non è ancora entrato
 //   trophies     la sezione Trofei; spenta, non si conquista e non si salva nulla
-const rules = { superPowers: false, beta: false, trophies: false, denied: {} };
+//   chat         la chat in partita: è l'unico acceso di partenza
+const rules = { superPowers: false, beta: false, trophies: false, chat: true, denied: {} };
 const powersOn = async () => (await net.get('settings/superPowers').catch(() => null)) === true;
 const switchHTML = (key, name, info, on = 'Attivi', off = 'Spenti') => `${rules.denied[key] ? DENIED : ''}<div class="user-row"><div><b>${name}</b><span class="state ${rules[key] ? 'ok' : ''}">${rules[key] ? on : off}</span>
     ${info}</div>
     <button class="btn small ${rules[key] ? '' : 'primary'}" data-act="setRule" data-key="${key}" ${rules.denied[key] ? 'disabled' : ''}>${rules[key] ? 'Disattiva' : 'Attiva'}</button></div>`;
 const rulesHTML = () => switchHTML('superPowers', 'Nuovi poteri del S.U.P.e.R. Mercato', `<div><b>Nuovo Prezzo di mercato</b> e <b>TorOrso</b>, solo nelle partite in 7.</div>
     <div class="muted">Vale per tutti, dalle partite avviate da ora in poi. Quelle già iniziate non cambiano. Attivi, compaiono anche nel tutorial in 7.</div>`)
-  + switchHTML('beta', 'Versione beta', `<div>Mostra a tutti il timbro <b>BETA</b> accanto al titolo, nel menù.</div>
+  + switchHTML('beta', 'Versione beta', `<div>Mostra a tutti il timbro <b>BETA</b> accanto al titolo, nel menù e nella schermata di accesso.</div>
     <div class="muted">Chi lo tocca legge che il gioco è in prova e può lasciare un parere. Cambia subito, anche per chi è già collegato.</div>`, 'Attiva', 'Spenta')
   + switchHTML('trophies', 'Trofei', `<div>Mostra a tutti la sezione <b>Trofei</b> nel menù, tra Tutorial e Tutte le carte.</div>
-    <div class="muted">Da spenti non se ne conquistano di nuovi. Quelli già conquistati restano salvati e tornano quando li riattivi.</div>`);
+    <div class="muted">Da spenti non se ne conquistano di nuovi. Quelli già conquistati restano salvati e tornano quando li riattivi.</div>`)
+  + switchHTML('chat', 'Chat', `<div>Mostra il pulsante <b>Chat</b> in partita e permette i messaggi privati.</div>
+    <div class="muted">Vale per tutti e cambia subito, anche nelle partite in corso. Da spenta nessuno può scrivere.</div>`, 'Attiva', 'Spenta');
 function followRule(key) {
-  net.on(`settings/${key}`, value => { rules[key] = value === true; if (key === 'beta') $('betaBtn').hidden = !rules.beta; if (key === 'trophies') setTrophies(rules.trophies); render(); }, () => { rules.denied[key] = true; render(); });
+  net.on(`settings/${key}`, value => { rules[key] = key === 'chat' ? value !== false : value === true; if (key === 'beta') document.querySelectorAll('.beta').forEach(b => { b.hidden = !rules.beta; }); if (key === 'trophies') setTrophies(rules.trophies); render(); }, () => { rules.denied[key] = true; render(); });
 }
-let betaFollowed = false;
+let rulesFollowed = false;
 const betaHTML = () => `<h2>Versione beta</h2><p>SETTEH™ è completo, ma lo stiamo ancora provando: regole e carte possono cambiare e qualcosa può non funzionare.</p>
-    ${mailReady() ? `<label class="field">Hai trovato un errore o hai un'idea? Scrivici<textarea id="mailText" maxlength="1500" rows="5"></textarea></label>
+    ${access !== 'ok' ? '<p>Se trovi un errore o hai un\'idea, dopo l\'accesso tocca di nuovo questo timbro.</p>' : mailReady() ? `<label class="field">Hai trovato un errore o hai un'idea? Scrivici<textarea id="mailText" maxlength="1500" rows="5"></textarea></label>
     <p class="muted">Ci arriva per email, insieme al tuo nome nel gioco.</p>
     <div class="row ask"><button class="btn primary" data-act="sendMail">Invia</button></div>`
     : isAdmin ? '<p class="notice">I messaggi per email non sono ancora attivi: mancano i codici di EmailJS in config.js.</p>' : ''}`;
@@ -792,7 +797,12 @@ function setAccess(value) {
   invites = new Invites(net, inviteEnded);
   stopCalls = watchCalls(net, list => { calls = list; render(); });
   startUsage(net, () => [matchMedia('(pointer: coarse)').matches ? 'tel' : 'pc', isApp() ? 'app' : 'web', `carte_${deck()}`]);
-  if (!betaFollowed) { betaFollowed = true; followRule('beta'); followRule('trophies'); }
+  if (!rulesFollowed) {
+    rulesFollowed = true;
+    followRule('trophies');
+    followRule('chat');
+    if (rules.denied.beta) { rules.denied.beta = false; followRule('beta'); } // con le regole vecchie si legge solo dopo l'accesso
+  }
   loadTrophies(net).then(() => render());
   net.get(`feedback/${uid}`).then(v => { opinion = v; paintThumb(); }).catch(() => {});
   render();
@@ -912,7 +922,8 @@ function renderGame() {
   const hostGone = pub.status === 'playing' && !session.hostOnline;
   $('hostBanner').hidden = !hostGone;
   $('hostBanner').textContent = hostGone ? `${pname(session.hostUid)} ospita la partita ma non è in linea: si riprende al suo rientro.` : '';
-  patch($('pendingPanel'), JSON.stringify([uid, pub.pending, pub.turn, pub.dice, priv?.react, priv?.reveal, ui.manipPick]), () => renderPending() + answerAs());
+  const lodges = lodgesOut();
+  patch($('pendingPanel'), JSON.stringify([uid, pub.pending, pub.turn, pub.dice, priv?.react, priv?.reveal, ui.manipPick, lodges]), () => renderPending() + answerAs());
   renderTurn();
   patch($('actionPanel'), JSON.stringify([pub.turn, pub.pending?.type === 'draw' ? pub.pending : !!pub.pending, p, pub.market, ui.form, priv?.futureLeft, aliveCaps()]), renderActions);
   $('actionPanel').hidden = p.bankrupt;
@@ -928,9 +939,9 @@ function renderGame() {
   markAims();
   $('ootBadge').textContent = p.oot ? '⚡ già usata in questo giro' : '⚡ fuori turno: una per giro';
   renderLog();
-  paintChat(chat && !(session instanceof TestBench) ? listeners() : [], session.online || {});
+  paintChat(chat && rules.chat && !(session instanceof TestBench) ? listeners() : [], session.online || {});
   renderReveal();
-  if (!(session instanceof TestBench)) awardWin(pub, uid);
+  if (!(session instanceof TestBench)) awardGame(pub, uid);
   renderEnd();
   effects.update(pub, uid, priv?.hand, {
     card: name => cardHTML('action', ACTION_CARDS.find(c => c.name === name)?.key),
@@ -1050,6 +1061,8 @@ function renderPending() {
       <button class="btn primary" data-act="choose" data-option="play">Giocala</button>
       <button class="btn" data-act="choose" data-option="bottom">In fondo al mazzo (+1 moneta)</button></div></div>`;
     if (pd.kind === 'manipulate') {
+      if (lodgesOut()) return `<div class="box urgent"><div class="title">Manipolazione del Mercato</div><div>Sono usciti solo Membri della MasSETTEria: si scartano e ripeschi, senza spendere un'altra azione.</div>
+        <div class="card-row lodges-out">${cardHTML('market', 'massetteria').repeat(3)}</div></div>`;
       const pick = cards.find(c => c.id === ui.manipPick);
       const lodge = c => c.key === 'massetteria'; // si vede ma non si può attivare
       const note = priv.reveal.redrawn ? 'Erano usciti solo Membri della MasSETTEria: li hai scartati e hai ripescato, senza spendere un\'altra azione.'
@@ -1060,6 +1073,20 @@ function renderPending() {
     }
   }
   return '';
+}
+
+// Tre Membri della MasSETTEria: prima si vedono uscire e finire negli scarti, poi arrivano le carte nuove.
+const LODGES_MS = 3000;
+let lodgeShow = null; // { of, until }: le carte nuove che aspettano
+function lodgesOut() {
+  const r = pub?.pending?.kind === 'manipulate' && pub.pending.uid === uid ? priv?.reveal : null;
+  if (!r?.redrawn) { lodgeShow = null; return false; }
+  const of = r.cards.map(c => c.id).join();
+  if (lodgeShow?.of !== of) {
+    lodgeShow = { of, until: performance.now() + LODGES_MS };
+    setTimeout(() => { if (pub && lodgeShow?.of === of) render(); }, LODGES_MS + 30);
+  }
+  return performance.now() < lodgeShow.until;
 }
 
 // Il debito non coperto: ogni pulsante dice come si finisce.
@@ -1557,7 +1584,7 @@ const HANDLERS = {
   kick: el => guarded(async () => session.host?.remove(el.dataset.uid)),
   admin: () => { adminOpen = true; },
   install: () => { note('installa'); return install(openModal, toast); },
-  help: () => { toggleHelp(); if (helping()) note('aiuto'); },
+  help: () => { toggleHelp(); if (helping()) { note('aiuto'); award('t20'); } },
   options: () => {
     note('opzioni');
     openModal(`<h2>Opzioni</h2><div class="options">
@@ -1599,6 +1626,7 @@ const HANDLERS = {
   },
   uninvite: el => { invites.end(el.dataset.uid); },
   trophies: () => { trophyRoom = true; note('trofei'); },
+  trophyTab: el => { trophyGroup = el.dataset.tab; },
   closeTrophies: () => { trophyRoom = false; },
   gallery: () => { gallery = 'action'; note('galleria'); },
   galleryTab: el => { gallery = el.dataset.tab; },
@@ -1794,7 +1822,7 @@ const listeners = () => pub.seats.filter(u => u !== uid && !pub.players[u].bot &
 $('chatForm').onsubmit = async e => {
   e.preventDefault();
   const input = $('chatInput'), to = recipient(), text = input.value;
-  if (!chat || !text.trim()) return;
+  if (!chat || !rules.chat || !text.trim()) return;
   input.value = '';
   try {
     const sent = await chat.send(text, to ? [to] : listeners().map(p => p.uid), !!to);
@@ -1852,7 +1880,12 @@ async function keepAwake() {
 }
 document.addEventListener('visibilitychange', keepAwake);
 document.addEventListener('click', keepAwake);
-for (const id of ['stand', 'vault']) $(id).addEventListener('click', () => pub && speak(id === 'vault' ? 'tesoriere' : pub.market.keeper, $(id), !(session instanceof TestBench)));
+for (const id of ['stand', 'vault']) $(id).addEventListener('click', () => {
+  if (!pub) return;
+  const real = !(session instanceof TestBench);
+  const who = speak(id === 'vault' ? 'tesoriere' : pub.market.keeper, $(id), real);
+  if (real) awardPoke(who);
+});
 
 // ------------------------------------------------------------------ avvio
 
@@ -1923,6 +1956,7 @@ try {
   if (identity() && !await reachable()) openOffline();
   else {
     net = await link;
+    followRule('beta');
     if (net.uid) await openAccount();
     else render();
   }

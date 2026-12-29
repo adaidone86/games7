@@ -86,6 +86,7 @@ export function speak(id, place, counted) {
   said[id] = n + 1;
   if (counted) discover(who.key, n % who.lines.length + 1);
   say(place, who.spaced ? line(who.lines, n) : who.lines[n % who.lines.length]);
+  return who.key;
 }
 
 // Krogyn quando qualcuno fallisce.

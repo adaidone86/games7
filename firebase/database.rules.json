@@ -169,7 +169,7 @@
           "$to": {
             ".read": "auth != null && !root.child('blocked/' + auth.uid).exists() && (root.child('approved/' + auth.uid).val() === true || root.child('roles/' + auth.uid).val() === 'admin') && auth.uid === $to",
             "$id": {
-              ".write": "auth != null && !root.child('blocked/' + auth.uid).exists() && (root.child('approved/' + auth.uid).val() === true || root.child('roles/' + auth.uid).val() === 'admin') && ((!data.exists() && newData.child('uid').val() === auth.uid && $to !== auth.uid && root.child('games/' + $code + '/hands/' + auth.uid).exists() && root.child('games/' + $code + '/hands/' + $to).exists()) || (!newData.exists() && (!data.exists() || auth.uid === $to || data.child('uid').val() === auth.uid)))",
+              ".write": "auth != null && !root.child('blocked/' + auth.uid).exists() && (root.child('approved/' + auth.uid).val() === true || root.child('roles/' + auth.uid).val() === 'admin') && ((!data.exists() && root.child('settings/chat').val() !== false && newData.child('uid').val() === auth.uid && $to !== auth.uid && root.child('games/' + $code + '/hands/' + auth.uid).exists() && root.child('games/' + $code + '/hands/' + $to).exists()) || (!newData.exists() && (!data.exists() || auth.uid === $to || data.child('uid').val() === auth.uid)))",
               ".validate": "newData.hasChildren(['uid', 'text', 'priv', 'at'])",
               "uid": {
                 ".validate": "newData.val() === auth.uid"
@@ -263,8 +263,13 @@
         ".write": "auth != null && root.child('roles/' + auth.uid).val() === 'admin' && !root.child('blocked/' + auth.uid).exists()",
         ".validate": "newData.isBoolean()"
       },
-      "beta": {
+      "chat": {
         ".read": "auth != null && !root.child('blocked/' + auth.uid).exists() && (root.child('approved/' + auth.uid).val() === true || root.child('roles/' + auth.uid).val() === 'admin')",
+        ".write": "auth != null && root.child('roles/' + auth.uid).val() === 'admin' && !root.child('blocked/' + auth.uid).exists()",
+        ".validate": "newData.isBoolean()"
+      },
+      "beta": {
+        ".read": true,
         ".write": "auth != null && root.child('roles/' + auth.uid).val() === 'admin' && !root.child('blocked/' + auth.uid).exists()",
         ".validate": "newData.isBoolean()"
       },
