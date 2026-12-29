@@ -296,6 +296,7 @@ export const ANIMATIONS = {
   vaultChief: 'Esce il Capo della MasSETTEria', vaultTake: 'Riceve una moneta', vaultFill: 'Incassa nel forziere', vaultEmpty: 'Consegna il Tesoro', vaultFull: 'Forziere colmo',
   castIdle: 'In attesa', castTurn: 'Di turno', castJoy: 'Esulta', castAnger: 'Si arrabbia', castRuin: 'Fallisce', castWin: 'Festeggia',
   ...Object.fromEntries(TROPHIES.map(t => [`trophy_${t.id}`, t.name])),
+  trophy_beer: 'Premio: la birra',
 };
 const fxButton = ([id, text]) => `<button class="btn small" data-act="bench" data-cmd="fx" data-fx="${id}">${text}</button>`;
 const groupOf = id => (id.startsWith('trophy') ? 'trophy' : id.startsWith('cast') ? 'cast' : id.startsWith('vault') ? 'vault' : id.startsWith('market') || ['price', 'news'].includes(id) ? 'market' : 'player');

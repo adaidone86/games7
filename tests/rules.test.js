@@ -229,7 +229,7 @@ test('statistiche, errori e pareri: tutti aggiungono, solo l\'amministratore leg
   for (const uid of ['nuovo', 'cattivo']) for (const patch of [{ 'stats/games/g2': game }, { 'stats/uso/2026-12/apre': 4 }, error(5), { [`feedback/${uid}`]: opinion }]) no(canWrite(full, uid, patch), `${uid} scrive ${Object.keys(patch)[0]}`);
 });
 
-for (const path of ['settings/superPowers', 'settings/beta', 'settings/chat']) test(`${path}: lo legge chi può giocare, lo cambia solo l'amministratore`, () => {
+for (const path of ['settings/superPowers', 'settings/beta', 'settings/beer', 'settings/trophyPage', 'settings/chat']) test(`${path}: lo legge chi può giocare, lo cambia solo l'amministratore`, () => {
   for (const uid of ['anna', 'capo']) yes(canRead(db, uid, path), `${uid} legge`);
   for (const uid of [null, 'nuovo', 'cattivo']) (path === 'settings/beta' ? yes : no)(canRead(db, uid, path), `${uid} legge`); // il timbro si vede già all'accesso
   for (const value of [true, false]) yes(canWrite(db, 'capo', { [path]: value }), 'l\'amministratore cambia');
@@ -333,4 +333,23 @@ test('trofei: ognuno scrive i suoi, una volta sola e solo se sono attivi', () =>
   no(canRead(on, 'bruno', 'trophies/anna'), 'leggere quelli di un altro');
   yes(canWrite(on, 'capo', { 'settings/trophies': false }), 'spegnerli');
   no(canWrite(on, 'anna', { 'settings/trophies': false }), 'spegnerli senza essere amministratore');
+});
+
+test('birra: ognuno segna una volta sola che l’email è partita, se il premio è attivo', () => {
+  const on = structuredClone(db);
+  on.settings = { beer: true };
+  const sent = (uid, at = NOW) => ({ [`beers/${uid}`]: at });
+  no(canWrite(db, 'anna', sent('anna')), 'con il premio spento');
+  yes(canWrite(on, 'anna', sent('anna')), 'la propria');
+  no(canWrite(on, 'anna', sent('bruno')), 'quella di un altro');
+  no(canWrite(on, 'anna', sent('anna', 5)), 'un’ora inventata');
+  for (const uid of ['nuovo', 'cattivo']) no(canWrite(on, uid, sent(uid)), uid);
+  on.beers = { anna: 5 };
+  no(canWrite(on, 'anna', sent('anna')), 'riscriverla');
+  no(canWrite(on, 'anna', { 'beers/anna': null }), 'cancellarla');
+  yes(canWrite(on, 'capo', { 'beers/anna': null }), 'l’amministratore rimuove l’utente');
+  yes(canRead(on, 'anna', 'beers/anna'), 'leggere la propria');
+  no(canRead(on, 'bruno', 'beers/anna'), 'leggere quella di un altro');
+  yes(canRead(on, 'capo', 'beers'), 'l’amministratore vede a chi è partita');
+  no(canRead(on, 'anna', 'beers'), 'leggerle tutte');
 });

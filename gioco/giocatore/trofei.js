@@ -132,10 +132,46 @@ export const trophyTabs = open => Object.entries(GROUPS).map(([id, name]) => {
   const all = TROPHIES.filter(t => t.group === id);
   return `<button data-act="trophyTab" data-tab="${id}" aria-pressed="${id === open}">${name} ${all.filter(t => mine.won[t.id]).length}/${all.length}</button>`;
 }).join('');
-export const trophiesHTML = group => TROPHIES.filter(t => t.group === group).map(t => {
-  const at = mine.won[t.id];
-  return `<li class="trophy ${at ? 'won' : ''}">${cup(t)}<div><b>${t.name}</b><span>${t.text}</span><small>${at ? `✓ ${day(at)}` : 'Da conquistare'}</small></div></li>`;
-}).join('');
+// In fondo a ogni scheda, quello che nessuno sa cos'è: si scopre con tutti gli altri, e se la birra è attiva. Non si salva e non si conta.
+const SECRET = { cup: '#3a342c', sign: `<text x="32" y="33" text-anchor="middle" font-family="Londrina Solid" font-weight="900" font-size="29" fill="#fffdf6">?</text>` };
+export function secretHTML(open, won = mine.won) {
+  const all = hasAll(won);
+  if (all && open) return `<li class="trophy secret won">${MUG}<div><b>Una birra vera!</b><span>Hai tutti i trofei: tocca qui per sapere come averla.</span></div><button class="cover" data-act="beer" aria-label="Una birra vera: come averla"></button></li>`;
+  return `<li class="trophy secret">${cup(SECRET)}<div><b>???</b><span>${all ? 'Li hai conquistati tutti. Cosa nasconde? Lo saprai presto…' : 'Nessuno sa cosa sia. Si svela solo a chi conquista tutti gli altri trofei.'}</span></div></li>`;
+}
+// La pagina nuova, in prova: prima l'elenco di ciò che manca, senza disegni; la seconda pagina nasce con il primo trofeo.
+export const SAMPLES = { miei: 'I miei', 0: 'Nessuno', 6: '6 trofei', 14: '14 trofei', 22: 'Tutti' }; // per vederla a ogni punto senza vincere davvero
+export function newTrophies(tab, sample, beer) {
+  const won = sample === 'miei' ? mine.won : Object.fromEntries(TROPHIES.slice(0, sample).map((t, i) => [t.id, Date.now() - (30 - i) * 864e5]));
+  const got = TROPHIES.filter(t => won[t.id]).sort((a, b) => won[b.id] - won[a.id]), missing = TROPHIES.filter(t => !won[t.id]);
+  const open = hasAll(won) && beer, second = tab === 'presi' && got.length > 0;
+  const button = (id, name, n) => `<button data-act="trophyPage" data-tab="${id}" aria-pressed="${(id === 'presi') === second}">${name} (${n})</button>`;
+  return {
+    count: `${got.length} su ${TROPHIES.length}`,
+    tabs: button('mancano', 'Da scoprire', missing.length) + (got.length ? button('presi', 'Conquistati', got.length) : ''),
+    look: second ? '' : 'hunt',
+    list: second ? got.map(t => card(t, won[t.id])).join('') + secretHTML(open, won)
+      : missing.map(t => `<li><b>${t.name}</b><span>${t.text}</span></li>`).join('') + (open ? '<li class="done"><b>Non manca più nulla</b><span>Li hai trovati tutti: sono nell’altra pagina.</span></li>' : secretHTML(false, won)),
+  };
+}
+const card = (t, at) => `<li class="trophy ${at ? 'won' : ''}">${cup(t)}<div><b>${t.name}</b><span>${t.text}</span><small>${at ? `✓ ${day(at)}` : 'Da conquistare'}</small></div></li>`;
+export const trophiesHTML = group => TROPHIES.filter(t => t.group === group).map(t => card(t, mine.won[t.id])).join('');
+
+// Il premio per chi li ha tutti: una birra vera. La accende l'amministratore, dopo l'uscita ufficiale.
+export const hasAll = won => TROPHIES.every(t => won?.[t.id]);
+export const champion = () => trophiesOn() && hasAll(mine.won) && !mine.queue.length; // salvati davvero, non solo su questo dispositivo
+export const lastWon = won => Math.max(...TROPHIES.map(t => won[t.id]));
+const MUG = `<svg viewBox="0 0 120 130" aria-hidden="true">
+  <path d="M84 50H98Q110 50 110 63V84Q110 98 96 98H84" fill="none" stroke="${INK}" stroke-width="9"/>
+  <path d="M20 36H86L82 120H24Z" fill="#fffdf6"/><g class="beer"><path d="M20 36H86L82 120H24Z" fill="#e9b84a"/><circle cx="36" cy="104" r="3" fill="#fffdf6"/><circle cx="70" cy="96" r="2.500" fill="#fffdf6"/><circle cx="66" cy="110" r="2" fill="#fffdf6"/></g>
+  <path d="M20 36H86L82 120H24Z" fill="none" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M36 56L69 54L70 64L56 104L43 104L56 66L37 67Z" fill="${INK}"/>
+  <path class="foam" d="M16 40C6 30 14 16 26 20C28 6 48 4 54 13C64 4 80 8 80 20C94 18 98 34 88 41C84 48 76 44 72 41C70 52 60 52 58 42C48 47 30 47 26 41C22 46 18 44 16 40Z" fill="#fffdf6" stroke="${INK}" stroke-width="4.500" stroke-linejoin="round"/></svg>`;
+export const beerHTML = (name, at) => `<div class="beer-prize">${MUG}
+  <h2>Hai vinto una birra!</h2><p><b>${name}</b>, hai conquistato tutti i ${TROPHIES.length} trofei.</p><p>Gli sviluppatori, Giuseppe e Antonino Daidone, ti contatteranno per offrirti una birra in un giorno prestabilito.</p>
+  <p class="muted">Sei nell'elenco dei vincitori dal ${day(at)}: ricevono un'email con il tuo nome.</p></div>`;
+export const myDates = () => { const all = TROPHIES.map(t => mine.won[t.id]); return [Math.min(...all), Math.max(...all)]; };
+export const myBeer = name => beerHTML(name, hasAll(mine.won) ? lastWon(mine.won) : Date.now());
 
 // L'avviso scende dall'alto, uno alla volta, senza bloccare il gioco.
 const SHOWN = 4500;

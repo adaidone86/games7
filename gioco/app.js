@@ -38,7 +38,7 @@ import { Tutorial, coachHTML, placeCoach } from './tutorial/tutorial.js';
 import { ANIMATIONS, TestBench, benchHTML, paintBench } from './admin/testbench.js';
 import { speak, shout } from './tavolo/segreto.js';
 import { Invites, dropCall, refuseCall, watchCalls } from './rete/inviti.js';
-import { award, awardGame, awardOffline, awardPoke, forgetTrophies, loadOffline, loadTrophies, previewTrophy, setTrophies, trophiesHTML, trophiesOn, trophyCount, trophySig, trophyTabs } from './giocatore/trofei.js';
+import { award, awardGame, awardOffline, awardPoke, beerHTML, champion, forgetTrophies, hasAll, lastWon, loadOffline, loadTrophies, myBeer, myDates, newTrophies, previewTrophy, SAMPLES, secretHTML, setTrophies, TROPHIES, trophiesHTML, trophiesOn, trophyCount, trophySig, trophyTabs } from './giocatore/trofei.js';
 import { Chat } from './rete/chat.js';
 import { addMessage, clearChat, markTalkers, openTalk, paintChat, recipient } from './tavolo/chiacchiere.js';
 import { crash, deliver, flyAway } from './giocatore/aeroplanino.js';
@@ -77,7 +77,7 @@ let trophyGroup = 'passi'; // la scheda aperta
 let trophyRoom = false; // la sezione dei trofei è aperta
 let gallery = null;     // la raccolta delle carte: null = chiusa, 'action' o 'market'
 const people = { users: null, approved: {}, blocked: {}, roles: {}, online: {}, seen: {}, tables: {} };
-const panel = { tab: 'users', stats: { sub: 'partite', period: 'sempre', n: '', who: 'persone' } };
+const panel = { tab: 'users', champs: null, champsDenied: false, stats: { sub: 'partite', period: 'sempre', n: '', who: 'persone' } };
 // Statistiche, errori e pareri: `n` cambia a ogni lettura e fa ridisegnare la scheda.
 const insight = { n: 0, games: null, uso: {}, errors: {}, feedback: {}, denied: false };
 let stopOnline = null;
@@ -219,10 +219,26 @@ function renderGallery() {
   });
 }
 
+// La pagina Trofei nuova: la accende un amministratore per tutti (settings/trophyPage). Solo gli amministratori la provano con trofei finti.
+const newPage = () => rules.trophyPage;
+const trophyTry = { tab: 'mancano', sample: 'miei' };
+function renderNewTrophies() {
+  const { tab } = trophyTry, sample = isAdmin ? trophyTry.sample : 'miei', beer = rules.beer && (sample !== 'miei' || champion());
+  const page = newTrophies(tab, sample, beer), sig = JSON.stringify(['nuova', tab, sample, beer]) + trophySig();
+  $('trophyCount').textContent = page.count;
+  patch($('trophyTabs'), sig, () => page.tabs);
+  patch($('trophyList'), sig, () => page.list);
+  $('trophyList').className = `trophies pages ${page.look}`;
+  patch($('trophyTry'), sig, () => `Prova con <select data-trophies aria-label="Trofei con cui provare la pagina">${Object.entries(SAMPLES).map(([id, name]) => `<option value="${id}" ${id === sample ? 'selected' : ''}>${name}</option>`).join('')}</select>`);
+}
 function renderTrophies() {
+  $('trophyTry').hidden = !newPage() || !isAdmin;
+  $('beerBtn').hidden = !(rules.beer && champion());
+  if (newPage()) return renderNewTrophies();
+  $('trophyList').className = 'trophies';
   $('trophyCount').textContent = trophyCount();
   patch($('trophyTabs'), trophyGroup + trophySig(), () => trophyTabs(trophyGroup));
-  patch($('trophyList'), trophyGroup + trophySig(), () => trophiesHTML(trophyGroup));
+  patch($('trophyList'), trophyGroup + trophySig() + rules.beer, () => trophiesHTML(trophyGroup) + secretHTML(rules.beer && champion()));
 }
 
 // Una carta a terra: piccola, si apre in grande con un tocco.
@@ -273,6 +289,7 @@ function render(force) {
     if (adminOpen) return show('admin');
   }
   if (!pub) {
+    if (rules.beer) setTimeout(offerBeer, 600);
     if (gallery) { renderGallery(); return show('gallery'); }
     if (trophyRoom && trophiesOn()) { renderTrophies(); return show('trophies'); }
     $('resumeBtn').hidden = !paused;
@@ -494,6 +511,7 @@ async function playFx(name, key) {
     if (session) render();
     return;
   }
+  if (name === 'trophy_beer') { play('sevenUp'); return openModal(beerHTML(esc(net.name), Date.now())); }
   if (name.startsWith('trophy')) return previewTrophy(name.split('_')[1]);
   if (name.startsWith('cast')) return demoMood(name.slice(4).toLowerCase());
   if (name.startsWith('cheque')) return demoCheques(name === 'chequesLost');
@@ -634,13 +652,60 @@ function tableRows(tables) {
   }).join('') || '<p class="muted">Nessuna partita aperta.</p>';
 }
 
+// Chi ha tutti i trofei, dal primo che ci è riuscito. Si legge quando si apre la scheda Regole.
+// Chi ha tutti i trofei, dal primo che ci è riuscito, e a chi è già partita l'email della birra.
+async function loadChamps() {
+  if (!adminOpen || (panel.champs && !['rules', 'beers'].includes(panel.tab))) return;
+  let denied = false;
+  const [all, sent] = await Promise.all(['trophies', 'beers'].map(node => desk().get(node).catch(() => { denied = true; return null; })));
+  panel.champsDenied = denied;
+  if (all || !panel.champs) panel.champs = Object.entries(all || {}).filter(([, won]) => hasAll(won)).map(([id, won]) =>
+    ({ id, last: lastWon(won), first: Math.min(...TROPHIES.map(t => won[t.id])), mailed: sent?.[id] || null })).sort((a, b) => a.last - b.last);
+  render();
+}
+const champRows = () => `${panel.champsDenied ? DENIED : ''}${rules.beer ? '' : '<p class="notice">Birra in premio è spenta: chi è qui ha tutti i trofei, ma non ha ancora visto il messaggio e l\'email non è partita.</p>'}`
+  + (panel.champs === null ? '<p class="muted">Sto leggendo…</p>' : panel.champs.map(({ id, first, last, mailed }, i) => {
+    const quick = last - first < 36e5; // ventidue trofei in meno di un'ora non si vincono giocando
+    return `<div class="user-row"><div><b>${i + 1}. ${esc(userName(id))}</b>${quick ? '<span class="state">Da controllare</span>' : ''}
+    <div>Ultimo trofeo: <b>${when(last)}</b> · Primo trofeo: ${when(first)}</div>
+    <div class="muted">${mailed ? `Email partita: ${when(mailed)}` : 'Email non ancora partita'}${quick ? '. Tutti i trofei in meno di un\'ora: prima di offrire conviene controllare.' : ''}</div></div></div>`;
+  }).join('') || '<p class="muted">Per ora nessuno ha conquistato tutti i trofei.</p>');
+// La birra si annuncia da sola una volta per dispositivo, mai durante una partita; poi resta nella sezione Trofei.
+// Chi ha creato il gioco lo sa per email, una volta sola per giocatore: beers/{uid} ricorda che è già partita.
+let beerMail = false;
+async function tellBeer() {
+  if (beerMail || !rules.beer || !champion() || session || offline || !mailReady()) return;
+  beerMail = true;
+  try {
+    if (await net.get(`beers/${uid}`)) return; // già avvisati: per questa visita basta così
+    const [first, last] = myDates().map(t => new Date(t).toLocaleString('it-IT', { dateStyle: 'long', timeStyle: 'short' }));
+    await sendMail({
+      nome: `${net.name}, che ha vinto una birra`,
+      messaggio: `BIRRA VINTA! ${net.name}${net.login !== net.name ? ` (username ${net.login})` : ''} ha conquistato tutti i ${TROPHIES.length} trofei.\n\nPrimo trofeo: ${first}\nUltimo trofeo: ${last}\n\nSe le due date sono vicinissime, prima di offrire conviene controllare.`,
+      versione: VERSION, dispositivo: 'messaggio automatico',
+    });
+    await net.update({ [`beers/${uid}`]: net.stamp() });
+  } catch (e) {
+    console.warn('Email della birra non partita', e);
+    setTimeout(() => { beerMail = false; tellBeer(); }, 60_000);
+  }
+}
+function offerBeer() {
+  tellBeer();
+  if (!rules.beer || !champion() || session || !['home', 'trophies'].includes(shownScreen) || localStorage.getItem('setteh.birra') === uid) return;
+  if (!$('trophyPop').hidden || !$('modal').hidden) return void setTimeout(offerBeer, 1500);
+  localStorage.setItem('setteh.birra', uid);
+  HANDLERS.beer();
+}
 const DENIED = '<p class="notice">Il database non accetta ancora questi dati: ripubblica le regole di Firebase (firebase/database.rules.json).</p>';
 // Gli interruttori dell'amministratore, in settings/. Se le regole del database non sono aggiornate restano spenti.
 //   superPowers  i nuovi poteri del S.U.P.e.R. Mercato, dalle partite avviate dopo
 //   beta         il timbro BETA accanto al titolo, nella home e all'accesso: lo legge anche chi non è ancora entrato
 //   trophies     la sezione Trofei; spenta, non si conquista e non si salva nulla
+//   trophyPage   la pagina Trofei in due parti, al posto di quella a schede
+//   beer         il premio per chi ha tutti i trofei: si accende dopo l'uscita ufficiale
 //   chat         la chat in partita: è l'unico acceso di partenza
-const rules = { superPowers: false, beta: false, trophies: false, chat: true, denied: {} };
+const rules = { superPowers: false, beta: false, trophies: false, trophyPage: localStorage.getItem('setteh.pagina') === '1', beer: false, chat: true, denied: {} };
 const powersOn = async () => (await net.get('settings/superPowers').catch(() => null)) === true;
 const switchHTML = (key, name, info, on = 'Attivi', off = 'Spenti') => `${rules.denied[key] ? DENIED : ''}<div class="user-row"><div><b>${name}</b><span class="state ${rules[key] ? 'ok' : ''}">${rules[key] ? on : off}</span>
     ${info}</div>
@@ -656,11 +721,16 @@ const rulesHTML = () => switchHTML('superPowers', 'Nuovi poteri del S.U.P.e.R. M
     <div class="muted">Chi lo tocca legge che il gioco è in prova e può lasciare un parere. Cambia subito, anche per chi è già collegato.</div>`, 'Attiva', 'Spenta')
   + switchHTML('trophies', 'Trofei', `<div>Mostra a tutti la sezione <b>Trofei</b> nel menù, tra Tutorial e Tutte le carte.</div>
     <div class="muted">Da spenti non se ne conquistano di nuovi. Quelli già conquistati restano salvati e tornano quando li riattivi.</div>`)
+  + switchHTML('trophyPage', 'Nuova pagina Trofei', `<div>Un elenco dei trofei da scoprire, senza disegni, e una seconda pagina con quelli conquistati.</div>
+    <div class="muted">Vale per tutti. Solo gli amministratori vedono in alto «Prova con», per guardarla con più o meno trofei.${rules.trophies ? '' : ' Serve la sezione Trofei attiva.'}</div>`, 'Attiva', 'Spenta')
+  + switchHTML('beer', 'Birra in premio', `<div>Chi ha tutti i ${TROPHIES.length} trofei vede il messaggio che ha vinto <b>una birra</b> offerta da voi, e a voi arriva un'email.</div>
+    <div class="muted">Da attivare dopo l'uscita ufficiale.${rules.trophies ? '' : ' Serve anche la sezione Trofei attiva.'} Chi ha già vinto è nella scheda Vincitori.</div>`, 'Attiva', 'Spenta')
   + switchHTML('chat', 'Chat', `<div>Mostra il pulsante <b>Chat</b> in partita e permette i messaggi privati.</div>
     <div class="muted">Vale per tutti e cambia subito, anche nelle partite in corso. Da spenta nessuno può scrivere.</div>`, 'Attiva', 'Spenta')
   + offlineRow(offline);
 function followRule(key) {
-  desk().on(`settings/${key}`, value => { rules[key] = key === 'chat' ? value !== false : value === true; if (key === 'beta') { paintBeta(); localStorage.setItem('setteh.beta', rules.beta ? '1' : ''); } if (key === 'trophies') setTrophies(rules.trophies); render(); }, () => { rules.denied[key] = true; render(); });
+  desk().on(`settings/${key}`, value => { rules[key] = key === 'chat' ? value !== false : value === true; if (key === 'beta') { paintBeta(); localStorage.setItem('setteh.beta', rules.beta ? '1' : ''); } if (key === 'trophies') setTrophies(rules.trophies); if (key === 'trophyPage') localStorage.setItem('setteh.pagina', rules.trophyPage ? '1' : ''); // serve anche senza rete
+    render(); }, () => { rules.denied[key] = true; render(); });
 }
 let rulesFollowed = false;
 const noNet = () => (offline || !navigator.onLine ? 'disabled title="Serve la rete"' : '');
@@ -727,12 +797,13 @@ function renderAdmin() {
   const playing = tables.filter(t => t.status === 'playing' && t.live).length;
   $('adminSummary').textContent = `${list.filter(u => u.online).length} online, ${playing} ${playing === 1 ? 'partita' : 'partite'} in corso, ${waiting} in attesa`;
   const tabs = [['users', `Utenti (${list.length})`], ['rules', 'Regole'], ['tables', `Partite (${tables.length})`], ['stats', 'Statistiche'],
+    ['beers', `Vincitori${panel.champs ? ` (${panel.champs.length})` : ''}`],
     ['feedback', `Pareri (${Object.keys(insight.feedback).length})`],
     ['errors', `Errori (${Object.keys(insight.errors).length})`]]; // Errori resta sempre l'ultima: le schede nuove vanno prima
   patch($('adminTabs'), JSON.stringify([panel.tab, tabs]), () => tabs.map(([id, text]) =>
     `<button data-act="adminTab" data-tab="${id}" aria-pressed="${id === panel.tab}">${text}</button>`).join(''));
   patch($('adminBody'), INSIGHTS[panel.tab] ? JSON.stringify([panel.tab, panel.stats, insight.n, insight.denied]) : JSON.stringify([panel, list, tables, people.seen, rules]), () =>
-    (INSIGHTS[panel.tab] ? insight.denied ? DENIED : INSIGHTS[panel.tab]() : panel.tab === 'rules' ? rulesHTML() : panel.tab === 'users' ? userRows(list, tables) : tableRows(tables)));
+    (INSIGHTS[panel.tab] ? insight.denied ? DENIED : INSIGHTS[panel.tab]() : panel.tab === 'rules' ? rulesHTML() : panel.tab === 'beers' ? champRows() : panel.tab === 'users' ? userRows(list, tables) : tableRows(tables)));
 }
 
 // L'amministratore vede gli iscritti in tempo reale, anche durante una partita.
@@ -812,6 +883,8 @@ function setAccess(value) {
   if (!rulesFollowed) {
     rulesFollowed = true;
     followRule('trophies');
+    followRule('beer');
+    followRule('trophyPage');
     followRule('chat');
     if (rules.denied.beta) { rules.denied.beta = false; followRule('beta'); } // con le regole vecchie si legge solo dopo l'accesso
   }
@@ -904,7 +977,7 @@ const openDesk = () => opening ??= (async () => {
   adminNet = real;
   isAdmin = true;
   watchPeople();
-  for (const key of ['beta', 'trophies', 'chat']) followRule(key);
+  for (const key of ['beta', 'trophies', 'trophyPage', 'beer', 'chat']) followRule(key);
 })().finally(() => { if (!adminNet) opening = null; });
 function paintForced() {
   const mine = forced() && netUp;
@@ -1646,7 +1719,7 @@ const HANDLERS = {
   },
   addBot: () => guarded(() => session.send('addBot', { figure: $('botSelect').value || undefined })),
   kick: el => guarded(async () => session.host?.remove(el.dataset.uid)),
-  admin: () => { adminOpen = true; },
+  admin: () => { adminOpen = true; loadChamps(); },
   install: () => { note('installa'); return install(openModal, toast); },
   help: () => { toggleHelp(); if (helping()) { note('aiuto'); award('t20'); } },
   options: () => {
@@ -1690,6 +1763,7 @@ const HANDLERS = {
   },
   uninvite: el => { invites.end(el.dataset.uid); },
   trophies: () => { trophyRoom = true; note('trofei'); },
+  trophyPage: el => { trophyTry.tab = el.dataset.tab; },
   trophyTab: el => { trophyGroup = el.dataset.tab; },
   closeTrophies: () => { trophyRoom = false; },
   gallery: () => { gallery = 'action'; note('galleria'); },
@@ -1740,7 +1814,8 @@ const HANDLERS = {
   toggleBench: () => { $('game').classList.remove('open'); $('game').classList.toggle('bench-open'); },
   test: () => openBench(),
   bench: el => guarded(async () => benchCommand(el.dataset.cmd, el)),
-  adminTab: el => { panel.tab = el.dataset.tab; if (panel.tab === 'stats') loadStats(); },
+  adminTab: el => { panel.tab = el.dataset.tab; if (panel.tab === 'stats') loadStats(); loadChamps(); },
+  beer: () => { play('sevenUp'); openModal(myBeer(esc(net.name))); },
   statsTab: el => { panel.stats.sub = el.dataset.tab; },
   fixError: el => guarded(() => desk().update({ [`errors/${el.dataset.id}`]: null })),
   dropFeedback: el => sure(el, () => desk().update({ [`feedback/${el.dataset.id}`]: null })),
@@ -1754,7 +1829,7 @@ const HANDLERS = {
   removeUser: el => sure(el, () => {
     const id = el.dataset.uid;
     const mine = [people.users[id]?.name, people.users[id]?.nick].filter(Boolean);
-    return desk().update({ [`users/${id}`]: null, [`approved/${id}`]: null, [`blocked/${id}`]: null, [`seen/${id}`]: null }).then(() => { desk().update({ [`feedback/${id}`]: null }).catch(() => {}); desk().update({ [`trophies/${id}`]: null }).catch(() => {}); desk().update(Object.fromEntries(mine.map(n => [`names/${nameKey(n)}`, null]))).catch(() => {}); });
+    return desk().update({ [`users/${id}`]: null, [`approved/${id}`]: null, [`blocked/${id}`]: null, [`seen/${id}`]: null }).then(() => { desk().update({ [`feedback/${id}`]: null }).catch(() => {}); for (const node of ['trophies', 'beers']) desk().update({ [`${node}/${id}`]: null }).catch(() => {}); desk().update(Object.fromEntries(mine.map(n => [`names/${nameKey(n)}`, null]))).catch(() => {}); });
   }),
   closeTable: el => sure(el, () => desk().update({ [`games/${el.dataset.code}`]: null, [`tables/${el.dataset.code}`]: null })),
   signOut: async () => { session?.close(); stopOnline?.(); await net.signOut(); forgetTrophies(); await forgetOffline().catch(console.warn); location.href = location.pathname; },
@@ -1799,6 +1874,7 @@ document.addEventListener('click', e => {
   }
 });
 
+document.addEventListener('change', e => { if ('trophies' in (e.target.dataset ?? {})) { trophyTry.sample = e.target.value; render(); } });
 document.addEventListener('change', e => { const key = e.target.dataset?.filter; if (key) { panel.stats[key] = e.target.value; render(); } });
 
 const CODE = /^[A-HJ-NP-Z2-9]{5}$/;

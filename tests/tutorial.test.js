@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Tutorial } from '../gioco/tutorial/tutorial.js';
-import { TROPHIES, GROUPS, trophiesIn, trophyFor, wayFor } from '../gioco/giocatore/trofei.js';
+import { TROPHIES, GROUPS, hasAll, lastWon, trophiesIn, trophyFor, wayFor } from '../gioco/giocatore/trofei.js';
 
 const open = (seven, powers) => {
   const t = new Tutorial('Anna', { now: () => Date.now(), onChange() {}, figure: 'cambiale-f' });
@@ -94,5 +94,7 @@ test('trofei: come si vince e cosa succede in partita', () => {
   assert.deepEqual(trophiesIn(pub('monete', { role: 'super', coins: 777, sold: 7, ruined: 1 }), 'io'), ['t15', 't18', 't19', 't21']);
   assert.deepEqual(trophiesIn({ ...pub(null, { role: 'super' }), status: 'lobby' }, 'io'), []);
   assert.equal(new Set(TROPHIES.map(t => t.id)).size, TROPHIES.length);
+  const won = Object.fromEntries(TROPHIES.map((t, i) => [t.id, 100 + i]));
+  assert.deepEqual([hasAll(won), hasAll({ ...won, t1: undefined }), hasAll(null), lastWon(won)], [true, false, false, 99 + TROPHIES.length], 'la birra è per chi li ha tutti');
   for (const t of TROPHIES) assert.ok(GROUPS[t.group] && /^t([1-9]|[1-3][0-9]|40)$/.test(t.id), t.id);
 });

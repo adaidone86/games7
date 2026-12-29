@@ -51,6 +51,10 @@ Per pubblicarlo su GitHub Pages: **Settings → Pages → Deploy from a branch**
 
 L'elenco è in `gioco/giocatore/trofei.js`. Su Firebase ogni utente ha solo `trophies/{uid}/{t1…t40}`, con l'ora della conquista: circa 600 byte con i 22 attuali. Si attivano in **Amministrazione → Regole**.
 
+In prova c'è una pagina nuova (`newTrophies`), che un amministratore accende per tutti da **Regole → Nuova pagina Trofei** (`settings/trophyPage`). «Prova con», per vederla con trofei finti, lo vedono solo gli amministratori.
+
+In fondo c'è un trofeo misterioso (`secretHTML`), che non si salva e non si conta. Chi li ha tutti vince una birra vera: il messaggio compare solo se è attiva **Birra in premio** (`settings/beer`), da accendere dopo l'uscita ufficiale. Chi li ha tutti è in **Amministrazione → Vincitori**, con le date e l'email partita. Alla prima apparizione parte anche un'email, con lo stesso modello EmailJS della beta; `beers/{uid}` ricorda che è già partita.
+
 Per aggiungerne uno: una riga in `TROPHIES` con un numero nuovo, e `award('t10')` dove si conquista. Fino a `t40` non serve ripubblicare le regole.
 
 ## Chat

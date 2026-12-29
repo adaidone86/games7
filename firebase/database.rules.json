@@ -241,6 +241,14 @@
         }
       }
     },
+    "beers": {
+      ".read": "auth != null && root.child('roles/' + auth.uid).val() === 'admin' && !root.child('blocked/' + auth.uid).exists()",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && !root.child('blocked/' + auth.uid).exists() && ((auth.uid === $uid && (root.child('approved/' + auth.uid).val() === true || root.child('roles/' + auth.uid).val() === 'admin') && !data.exists() && root.child('settings/beer').val() === true) || (root.child('roles/' + auth.uid).val() === 'admin' && !newData.exists()))",
+        ".validate": "newData.val() === now"
+      }
+    },
     "trophies": {
       ".read": "auth != null && root.child('roles/' + auth.uid).val() === 'admin' && !root.child('blocked/' + auth.uid).exists()",
       "$uid": {
@@ -259,6 +267,16 @@
         ".validate": "newData.isBoolean()"
       },
       "trophies": {
+        ".read": "auth != null && !root.child('blocked/' + auth.uid).exists() && (root.child('approved/' + auth.uid).val() === true || root.child('roles/' + auth.uid).val() === 'admin')",
+        ".write": "auth != null && root.child('roles/' + auth.uid).val() === 'admin' && !root.child('blocked/' + auth.uid).exists()",
+        ".validate": "newData.isBoolean()"
+      },
+      "trophyPage": {
+        ".read": "auth != null && !root.child('blocked/' + auth.uid).exists() && (root.child('approved/' + auth.uid).val() === true || root.child('roles/' + auth.uid).val() === 'admin')",
+        ".write": "auth != null && root.child('roles/' + auth.uid).val() === 'admin' && !root.child('blocked/' + auth.uid).exists()",
+        ".validate": "newData.isBoolean()"
+      },
+      "beer": {
         ".read": "auth != null && !root.child('blocked/' + auth.uid).exists() && (root.child('approved/' + auth.uid).val() === true || root.child('roles/' + auth.uid).val() === 'admin')",
         ".write": "auth != null && root.child('roles/' + auth.uid).val() === 'admin' && !root.child('blocked/' + auth.uid).exists()",
         ".validate": "newData.isBoolean()"
