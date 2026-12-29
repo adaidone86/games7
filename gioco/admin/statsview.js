@@ -73,7 +73,7 @@ function useHTML(d, uso) {
     + talkers.filter(s => s.lines.length > 1 && found(s, 1)).map(s => bars(`Dove si fermano: ${s.name}`, s.lines.map((text, i) => [`${i + 1}. ${text}`, found(s, i + 1), `${found(s, i + 1)} (${pct(found(s, i + 1), found(s, 1))})`, text]), { of: found(s, 1) })).join('');
   return `<div class="tiles-row">${tile('Visite', num(v('apre')))}${tile('Da telefono', pct(v('tel'), v('tel') + v('pc')))}${tile('Con l\'app', pct(v('app'), v('app') + v('web')))}${tile('Contro i bot', num(d.solo), 'partite da soli')}</div>
     <div class="stat-grid">${group('Sezioni aperte', [['regolamento', 'Regolamento'], ['galleria', 'Tutte le carte'], ['trofei', 'Trofei'], ['aiuto', 'Aiuto acceso'], ['opzioni', 'Opzioni'], ['novita', 'Novità delle versioni'], ['installa', 'Installa l\'app']].sort((a, b) => v(b[0]) - v(a[0])))}
-    ${group('Aspetto delle carte', [['carte_gioco', 'Del gioco'], ['carte_originali', 'Originali'], ['carte_inchiostro', 'Inchiostro']], 'Quello scelto a ogni visita.')}
+    ${group('Aspetto delle carte', [['carte_gioco', 'Inchiostro 1'], ['carte_inchiostro', 'Inchiostro 2'], ['carte_originali', 'Prototipo 1'], ['carte_originali2', 'Prototipo 2']], 'Quello scelto a ogni visita.')}
     ${bars('Personaggi più scelti', share(Object.fromEntries(sorted(d.figures).slice(0, 8).map(([k, n]) => [nameOf(k), n])), Object.values(d.figures).reduce((a, b) => a + b, 0)))}
     ${funnel(6, 'Tutorial da 2 a 6', false)}${funnel(7, 'Tutorial in 7', true)}${secrets}</div>`;
 }

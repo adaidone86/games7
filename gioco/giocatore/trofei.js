@@ -34,7 +34,7 @@ export const TROPHIES = [
   { id: 't19', group: 'partita', name: 'Svendita', text: 'Vendi almeno 7 Setteh™ in una partita', cup: SAND, sign: line('M17 22L29 10H45V26L33 38Z', '#fffdf6') + `<circle cx="40" cy="15" r="2.4" fill="${INK}"/>` + small('7', 32, 24, 16) },
   { id: 't21', group: 'partita', name: 'Gli Scoppioni lo hanno scoppiato', text: 'Manda in bancarotta un altro Capitalista', cup: SAND, sign: line('M32 8L35.500 16L44 12L41 20L49 24L40 27L42 35L33.500 30L26 37L25 28L15 27L23 21.500L18 13L28 16Z', '#fffdf6') + small('7', 32, 23, 13) },
   { id: 't22', group: 'partita', name: 'Modalità aereo', text: 'Finisci una partita offline con l’app installata', cup: SAND, sign: line('M32 9L35 13V20L48 27V30L35 26.5V32L39 35V37L32 35.5L25 37V35L29 32V26.5L16 30V27L29 20V13Z', '#fffdf6') },
-  { id: 't20', group: 'passi', name: 'Ma sei serio?', text: 'Attiva l’Aiuto per la prima volta', cup: SAND, sign: text('?', 29) },
+  { id: 't20', group: 'passi', name: 'Ma Sei Retard?', text: 'Attiva l’Aiuto per la prima volta', cup: SAND, sign: text('?', 29) },
 ];
 export const GROUPS = { passi: 'Primi passi', partita: 'In partita', vittorie: 'Vittorie' };
 

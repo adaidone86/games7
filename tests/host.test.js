@@ -272,8 +272,9 @@ test('i personaggi riservati: si scelgono, non capitano mai per caso', async () 
 
 test('ogni carta ha il suo disegno', async () => {
   const { existsSync } = await import('node:fs');
+  for (const f of ['retro-azione', 'retro-mercato', 'retro-mercato-mazzo']) assert.ok(existsSync(new URL(`../gioco/carte/originali2/${f}.webp`, import.meta.url)), `manca ${f}`);
   const { ACTION_CARDS, MARKET_CARDS } = await import('../gioco/motore/cards.js');
-  for (const { key } of [...ACTION_CARDS, ...MARKET_CARDS]) for (const f of [`gioco/carte/${key}.webp`, `gioco/carte/originali/${key}.webp`, `gioco/carte/inchiostro/${key}.webp`]) assert.ok(existsSync(new URL(`../${f}`, import.meta.url)), `manca ${f}`);
+  for (const { key } of [...ACTION_CARDS, ...MARKET_CARDS]) for (const f of [`gioco/carte/${key}.webp`, `gioco/carte/originali/${key}.webp`, `gioco/carte/originali2/${key}.webp`, `gioco/carte/inchiostro/${key}.webp`]) assert.ok(existsSync(new URL(`../${f}`, import.meta.url)), `manca ${f}`);
 });
 
 test('il Mercato: lo fa uno dei tre, mai chi è già al tavolo', async () => {

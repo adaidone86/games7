@@ -923,7 +923,7 @@ function paintOffline() {
   const ready = offline || isSaved(deck());
   box.innerHTML = `<span>Gioco offline</span>${ready ? '<b>Pronto: puoi giocare contro i bot anche senza rete.</b>'
     : !canSave() ? '<b>Questo browser non lo permette.</b>'
-      : isSaving() ? `<b>${identity() ? 'Aggiorno le carte per giocare senza rete…' : 'Sto scaricando…'}</b>` : `<button type="button" class="btn small" data-act="saveOffline">Scarica (circa ${{ gioco: '1,5', inchiostro: '2', originali: '2,8' }[deck()]} MB)</button>`}`;
+      : isSaving() ? `<b>${identity() ? 'Aggiorno le carte per giocare senza rete…' : 'Sto scaricando…'}</b>` : `<button type="button" class="btn small" data-act="saveOffline">Scarica (circa ${{ gioco: '1,5', inchiostro: '2', originali: '2,8', originali2: '4,5' }[deck()]} MB)</button>`}`;
 }
 
 function openOffline() {

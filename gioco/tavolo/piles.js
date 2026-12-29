@@ -25,8 +25,14 @@ function stack(kind, n, faceUp) {
     return body + under + top('#fffdf6', `<path d="M11 ${y - 40}H53L55.2 ${y - 29}H8.8Z" fill="var(--fam)" ${INK} stroke-width="1.6"/>`);
   }
   const [back, ink] = kind === 'action' ? ['#17130f', '#8fb573'] : ['#8fb573', '#17130f'];
-  return body + top(back, `<path d="M14.5 ${y - 36.5}H49.5L56 ${y - 3.5}H8Z" fill="none" stroke="${ink}" stroke-width="1.3"/>
-    <text class="back-name" x="32" y="${y - 14}" text-anchor="middle" textLength="${kind === 'action' ? 36 : 40}" lengthAdjust="spacingAndGlyphs" fill="${ink}">${kind === 'action' ? 'AZIONE' : 'MERCATO'}</text>`);
+  const name = kind === 'action' ? 'AZIONE' : 'MERCATO';
+  const classic = top(back, `<path d="M14.5 ${y - 36.5}H49.5L56 ${y - 3.5}H8Z" fill="none" stroke="${ink}" stroke-width="1.3"/>
+    <text class="back-name" x="32" y="${y - 14}" text-anchor="middle" textLength="${kind === 'action' ? 36 : 40}" lengthAdjust="spacingAndGlyphs" fill="${ink}">${name}</text>`);
+  // il retro del Prototipo 2: si vede solo con quell'aspetto (vignetta.css)
+  const printed = top('#17130f', `<path d="M14.5 ${y - 37}H49.5L56.5 ${y - 3}H7.5Z" fill="none" stroke="#fffdf6" stroke-width="1.2"/>
+    <ellipse cx="32" cy="${y - 24.5}" rx="11.5" ry="9.5" fill="#fffdf6"/><text class="back-name" x="32" y="${y - 18.5}" text-anchor="middle" fill="#17130f">7</text>
+    <text class="back-name small" x="32" y="${y - 5.5}" text-anchor="middle" textLength="${kind === 'action' ? 26 : 32}" lengthAdjust="spacingAndGlyphs" fill="#fffdf6">${name}</text>`);
+  return `${body}<g class="retro-gioco">${classic}</g><g class="retro-stampa">${printed}</g>`;
 }
 
 const svg = inner => `<svg viewBox="0 0 64 76" aria-hidden="true">${inner}</svg>`;

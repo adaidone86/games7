@@ -22,7 +22,7 @@ export const isSaving = () => !!working;
 const write = value => { mine = value; localStorage.setItem(KEY, JSON.stringify(value)); };
 export function rename(name) { if (mine) write({ ...mine, name }); }
 
-const cssImages = (css, base) => [...css.matchAll(/url\("?([^)"]+)"?\)/g)].map(m => m[1]).filter(u => !u.startsWith('data:') && !u.startsWith('#')).map(u => new URL(u, base).href);
+const cssImages = (css, base) => [...css.matchAll(/url\(["']?([^)"']+)["']?\)/g)].map(m => m[1]).filter(u => !u.startsWith('data:') && !u.startsWith('#')).map(u => new URL(u, base).href);
 // Dei caratteri bastano le lettere latine.
 const latin = css => css.split('/* ').filter(part => part.startsWith('latin */')).flatMap(part => cssImages(part, page));
 
@@ -48,7 +48,8 @@ async function download(deck) {
   const files = new Set([
     ...Object.values(imports), document.querySelector('script[type=module][src]').src, document.querySelector('link[rel=icon]').href,
     ...[...ACTION_CARDS, ...MARKET_CARDS].map(c => `gioco/carte/${folder}${c.key}.webp?v=${version}`),
-    'LICENSE', 'RINGRAZIAMENTI', ...extra,
+    ...(deck === 'originali2' ? ACTION_CARDS.map(c => `gioco/carte/inchiostro/${c.key}.webp?v=${version}`) : []), // in mano ha i disegni a inchiostro
+    'LICENSE', 'RINGRAZIAMENTI', ...extra.filter(u => deck === 'originali2' || !u.includes('/originali2/')), // i retri servono solo al Prototipo 2
   ].map(u => new URL(u, page).href));
   const list = [...files];
   await Promise.all(Array.from({ length: 6 }, async () => { while (list.length) await store(box, list.pop()); }));

@@ -1,5 +1,8 @@
 /* SETTEH™ © 2026 Giuseppe e Antonino Daidone. Tutti i diritti riservati: vedi LICENSE. */
 /* Aspetto del gioco: tutto a inchiostro come i personaggi, carta avorio e verde riservato al denaro. */
+/* Il "!" di Londrina Solid sembra una I: questo carattere contiene solo un "!" più chiaro e vale per tutti i titoli. */
+@font-face { font-family: 'Esclamativo'; font-weight: 400; unicode-range: U+21; src: url(data:font/woff;base64,d09GRk9UVE8AAAJsAAkAAAAAAogAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAABDRkYgAAACBAAAAF0AAABdtMk7eU9TLzIAAAFAAAAALgAAAGBFZUOEY21hcAAAAcwAAAApAAAANAAMAHRoZWFkAAAA4AAAADYAAAA2LptjmmhoZWEAAAEYAAAAHgAAACQEWAFcaG10eAAAAmQAAAAIAAAACALGAC1tYXhwAAABOAAAAAYAAAAGAAJQAG5hbWUAAAFwAAAAWgAAAGytn+NQcG9zdAAAAfgAAAAMAAAAIAADAAAAAQAAAAEAACupsLJfDzz1AAMD6AAAAADnWY/1AAAAAOdZj/UALQAAAKUC0AAAAAMAAgAAAAAAAHicY2BkYGBu+W/BwMD4hUEXCJcyAEVQABMAYNkDtwAAAABQAAACAAB4nGNgZkxmnMDAysDCQBgwInPsgQBIKTIoMrf8t2BgYG5hOIGmXoGBAQDQQAVuAAB4nC2IWwqAIAAExxIigj766AydoBt4AW8gIhIYgo/On0YDu+wOIDkRdATL152Bqb0RIedmdrZ/D6wcKttgblOuJ2rnazAJRcYSMNwthYuHiMbhqZ9PLw6OD3QAAHicY2BgYGJgYGAGYhEgyQimWRgUgDQLEIL4iv//Q8j/D8B8BgBP9wZ9AAAAeJxjYGbACwAAfQAEAQAEAQABAQEMRXNjbGFtYXRpdm8AAQEBD7iL9zn5ZAW2D4voErkRAAAAAAAAAgACAQEEKviIDvdm0/dGFc0GpviyBfsMBvcL/SkVrHGlampxcWpqpXGsrKWlrB4OAAAAAfQAAADSAC0=) format('woff'); }
+@font-face { font-family: 'Esclamativo'; font-weight: 900; unicode-range: U+21; src: url(data:font/woff;base64,d09GRk9UVE8AAAJsAAkAAAAAAogAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAABDRkYgAAACBAAAAF0AAABdUKs75U9TLzIAAAFAAAAALgAAAGBFZUOeY21hcAAAAcwAAAApAAAANAAMAHRoZWFkAAAA4AAAADYAAAA2Ls9jmmhoZWEAAAEYAAAAHgAAACQEjAFcaG10eAAAAmQAAAAIAAAACAL6AC1tYXhwAAABOAAAAAYAAAAGAAJQAG5hbWUAAAFwAAAAWgAAAGytn+NQcG9zdAAAAfgAAAAMAAAAIAADAAAAAQAAAAEAAPKtr6ZfDzz1AAMD6AAAAADnWY/1AAAAAOdZj/UALQAAANkC0AAAAAMAAgAAAAAAAHicY2BkYGBu+W/BwMD4hUEXCG8yAEVQABMAZLUD6wAAAABQAAACAAB4nGNgZqxlnMDAysDCQBgwInPsgQBIKTIoMrf8t2BgYG5hOIGmXoGBAQDZsgWIAAB4nC2IWwqAIAAExxIigj766AydoBt4AW8gIhIYgo/On0YDu+wOIDkRdATL152Bqb0RIedmdrZ/D6wcKttgblOuJ2rnazAJRcYSMNwthYuHiMbhqZ9PLw6OD3QAAHicY2BgYGJgYGAGYhEgyQimWRgUgDQLEIL4iv//Q8j/D8B8BgBP9wZ9AAAAeJxjYGbACwAAfQAEAQAEAQABAQEMRXNjbGFtYXRpdm8AAQEBD7iL9235ZAW2D4voErkRAAAAAAAAAgACAQEEKviIDvea4Pd0FecGs/iEBftABvc8/RIVuGawXl5mZl5esGa4uLCwuB4OAAAAAfQAAAEGAC0=) format('woff'); }
 :root {
   --paper: #efe7d4;
   --sheet: #fffdf6;
@@ -14,7 +17,7 @@
   --ivory: #fffdf6;
   --red: #b23a26;
   --wood: #17130f;
-  --display: 'Londrina Solid', 'Arial Narrow', Impact, sans-serif;
+  --display: 'Esclamativo', 'Londrina Solid', 'Arial Narrow', Impact, sans-serif;
   --line: 3px solid var(--ink);
   --wobble: 14px 5px 16px 6px / 6px 16px 5px 14px;
   color-scheme: light;
@@ -263,34 +266,65 @@ html[data-cards="inchiostro"] .newspaper .masthead-line { color: var(--ink); }
 
 /* carte originali: l'immagine intera copre nome e testo, che restano per chi usa un lettore di schermo */
 .card-rule { display: none; }
-html[data-cards="originali"] :is(.card[data-key]:not(.legge), .newspaper) { background: #fff var(--orig) 50% 50% / 100% 100% no-repeat; }
-html[data-cards="originali"] :is(.card[data-key]:not(.legge), .newspaper) > * { opacity: 0; }
-html[data-cards="originali"] .card[data-key]:not(.legge)::before { visibility: hidden; }
-html[data-cards="originali"] .card[data-key]:not(.legge, .selected) { border-radius: 5px; box-shadow: 0 0 0 1px var(--ink), 3px 4px 0 rgb(23 19 15 / .32); }
-html[data-cards="originali"] .newspaper { aspect-ratio: 2.54; min-height: 0; border-width: 2px; border-radius: 4px; overflow: hidden; }
-html[data-cards="originali"] .gallery .card { aspect-ratio: .716; min-height: 0; }
-html[data-cards="originali"] .gallery.market { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
-html[data-cards="originali"] .gallery .newspaper > * { display: none; }
-html[data-cards="originali"] .scene .newspaper { width: min(620px, 88vw); }
-html[data-cards="originali"] .scene .card { width: 230px; min-height: 0; aspect-ratio: .716; }
+html[data-cards="originali2"] :is(.card[data-key], .newspaper) { --orig: var(--orig2) !important; }
+/* in mano e a terra la carta da stampare sarebbe illeggibile: solo il nome su fascia nera e il disegno pulito */
+html[data-cards="originali2"] :is(.hand, .ground) .card[data-key] { --art: var(--ink-art) !important; --fam: var(--ink); --on: #fffdf6; }
+html[data-cards="originali2"] .hand .card[data-key]:not(.selected) { outline: 1.5px solid #fffdf6; }
+/* il Prototipo 2 ha anche i suoi retri: carta in 3D, mazzi sul tavolo e mazzo mescolato */
+.retro-stampa, html[data-cards="originali2"] .retro-gioco { display: none; }
+html[data-cards="originali2"] .retro-stampa { display: inline; }
+.back-name.small { font-size: 9px; }
+html[data-cards="originali2"] .card3d .back:is(.action, .market) { border: 0; outline: 0; background: #17130f url('../carte/originali2/retro-azione.webp') 50% 50% / 100% 100% no-repeat; }
+html[data-cards="originali2"] .card3d .back.market { background-image: url('../carte/originali2/retro-mercato.webp'); }
+html[data-cards="originali2"] .card3d .back:is(.action, .market) > * { visibility: hidden; }
+html[data-cards="originali2"] .riffle .dorso::before { inset: 0; border-radius: 7px; background: #17130f url('../carte/originali2/retro-azione.webp') 50% 50% / 100% 100% no-repeat; }
+html[data-cards="originali2"] .riffle.market .dorso::before { background-image: url('../carte/originali2/retro-mercato-mazzo.webp'); }
+html[data-cards="originali2"] .riffle .dorso span { visibility: hidden; }
+html[data-cards^="originali"] :is(.card[data-key]:not(.legge, :where([data-cards="originali2"] :is(.hand, .ground) .card)), .newspaper) { background: #fff var(--orig) 50% 50% / 100% 100% no-repeat; }
+html[data-cards^="originali"] :is(.card[data-key]:not(.legge, :where([data-cards="originali2"] :is(.hand, .ground) .card)), .newspaper) > * { opacity: 0; }
+html[data-cards^="originali"] .card[data-key]:not(.legge, :where([data-cards="originali2"] :is(.hand, .ground) .card))::before { visibility: hidden; }
+html[data-cards^="originali"] .card[data-key]:not(.legge, :where([data-cards="originali2"] :is(.hand, .ground) .card), .selected) { border-radius: 5px; box-shadow: 0 0 0 1px var(--ink), 3px 4px 0 rgb(23 19 15 / .32); }
+html[data-cards^="originali"] .newspaper { aspect-ratio: 2.54; min-height: 0; border-width: 2px; border-radius: 4px; overflow: hidden; }
+html[data-cards^="originali"] .gallery .card { aspect-ratio: .716; min-height: 0; }
+html[data-cards^="originali"] .gallery.market { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+html[data-cards^="originali"] .gallery .newspaper > * { display: none; }
+html[data-cards^="originali"] .scene .newspaper { width: min(620px, 88vw); }
+html[data-cards^="originali"] .scene .card { width: 230px; min-height: 0; aspect-ratio: .716; }
 /* quando si sceglie una legge: l'originale sopra, la regola in uso sotto */
-html[data-cards="originali"] .pending .card.legge::before { flex: none; aspect-ratio: 2.54; min-height: 0; margin: 0; padding: 0; background: #fff var(--orig) 50% 50% / 100% 100% no-repeat; }
-html[data-cards="originali"] .card-view { grid-template-rows: 1fr auto auto auto; }
-html[data-cards="originali"] .card-view:not(.law) { --ch: min(72dvh, 620px, 118vw); }
-html[data-cards="originali"] .card-view.law { --ch: min(52dvh, 300px, 35vw); }
-html[data-cards="originali"] .law .card3d { aspect-ratio: 2.54; }
-html[data-cards="originali"] .card3d :is(.card, .newspaper, .card-side) { border-radius: 6px; }
-html[data-cards="originali"] .card3d .card { box-shadow: none; }
-html[data-cards="originali"] .card-rule { display: block; max-width: 640px; padding: 8px 14px; color: var(--ink); background: #fffdf6; border: 2.5px solid var(--ink); border-radius: var(--wobble); font-size: .9375rem; line-height: 1.35; text-align: center; }
+html[data-cards^="originali"] .pending .card.legge::before { flex: none; aspect-ratio: 2.54; min-height: 0; margin: 0; padding: 0; background: #fff var(--orig) 50% 50% / 100% 100% no-repeat; }
+html[data-cards^="originali"] .card-view { grid-template-rows: 1fr auto auto auto; }
+html[data-cards^="originali"] .card-view:not(.law) { --ch: min(72dvh, 620px, 118vw); }
+html[data-cards^="originali"] .card-view.law { --ch: min(52dvh, 300px, 35vw); }
+html[data-cards^="originali"] .law .card3d { aspect-ratio: 2.54; }
+html[data-cards^="originali"] .card3d :is(.card, .newspaper, .card-side) { border-radius: 6px; }
+html[data-cards^="originali"] .card3d .card { box-shadow: none; }
+html[data-cards^="originali"] .card-rule { display: block; max-width: 640px; padding: 8px 14px; color: var(--ink); background: #fffdf6; border: 2.5px solid var(--ink); border-radius: var(--wobble); font-size: .9375rem; line-height: 1.35; text-align: center; }
+/* le nuove hanno già le regole in uso: si ripetono solo sul telefono, dove la carta è piccola */
+@media (min-height: 560px) { html[data-cards="originali2"] .card-rule { display: none; } }
 @media (max-height: 559px) {
-  html[data-cards="originali"] .card-view { grid-template: none; }
-  html[data-cards="originali"] .card-view:not(.law) { --ch: 92dvh; }
-  html[data-cards="originali"] .card-view:not(.law) .card-rule { position: absolute; left: 12px; top: 16px; width: calc(50vw - 46dvh * .716 - 28px); font-size: .8125rem; }
-  html[data-cards="originali"] .scene .card { width: 150px; }
+  html[data-cards^="originali"] .card-view { grid-template: none; }
+  html[data-cards^="originali"] .card-view:not(.law) { --ch: 92dvh; }
+  html[data-cards^="originali"] .card-view:not(.law) .card-rule { position: absolute; left: 12px; top: 16px; width: calc(50vw - 46dvh * .716 - 28px); font-size: .8125rem; }
+  html[data-cards^="originali"] .scene .card { width: 150px; }
 }
 #gallery .section-head .holds-pick { flex-wrap: nowrap; }
 #gallery .section-head .holds-pick > span { width: auto; }
 #gallery .section-head button.holds { min-height: 36px; padding-block: 2px; }
+@media (max-width: 760px) and (orientation: portrait) {
+  #gallery .section-head .deck-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  #gallery .section-head .deck-pick button { justify-content: center; padding-inline: 8px; white-space: nowrap; }
+}
+/* sul telefono di traverso i quattro aspetti stanno su una riga */
+@media (max-height: 559px) and (min-width: 560px) {
+  .options .deck-pick { flex-wrap: nowrap; gap: 2px; }
+  .options.options .holds-pick > span, .options .name-pick label { flex: none; width: 164px; font-size: .8125rem; }
+  .options .deck-pick button { flex: none; padding-inline: 7px; font-size: .8125rem; }
+  #gallery .section-head { gap: 8px; }
+  #gallery .section-head .deck-pick { gap: 0; }
+  #gallery .section-head .deck-pick > span { display: none; }
+  #gallery .section-head :is(h2, .deck-pick button) { white-space: nowrap; }
+  #gallery .section-head .deck-pick button { padding-inline: 7px; font-size: .8125rem; }
+}
 
 /* carte Azione: nome, disegno, descrizione in fondo; sotto, al centro, i simboli */
 .card { --mk: 24px; }
