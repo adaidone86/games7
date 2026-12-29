@@ -330,6 +330,18 @@ test('Capo della MasSETTEria: dà il Tesoro, torna nel mazzo e se ne pesca un\'a
   const left = b.s.actionDeck.length;
   b.change(s => b.give(s, 'T1', 'capo'));
   assert.deepEqual([P(b).T1.coins, b.s.market.tesoro, P(b).T1.hand.length, inDeck(), b.s.actionDeck.length], [26, 0, 1, 1, left - 1]);
+  // rimescola anche gli scarti: quelli a terra nel turno in corso solo quando il turno finisce
+  b.change(s => {
+    s.actionDiscard = s.actionDeck.filter(id => s.cards[id] !== 'capo').slice(0, 9);
+    s.actionDeck = s.actionDeck.filter(id => !s.actionDiscard.includes(id));
+    s.ground = { cards: [{ id: s.actionDiscard[0], uid: 'T1' }], over: false };
+  });
+  const all = b.s.actionDeck.length + b.s.actionDiscard.length;
+  b.change(s => b.give(s, 'T1', 'capo'));
+  assert.deepEqual([b.s.actionDiscard.length, b.s.actionDeck.length, inDeck()], [1, all - 2, 1]);
+  b.change(s => { s.ground.over = true; b.give(s, 'T1', 'capo'); });
+  assert.deepEqual([b.s.actionDiscard.length, b.s.actionDeck.length, inDeck()], [0, all - 2, 1]);
+  b.change(s => { s.players.T1.hand.splice(1); });
   // unica carta rimasta: non si pesca all'infinito
   b.change(s => { s.actionDiscard = []; s.actionDeck = s.actionDeck.filter(id => s.cards[id] === 'capo'); E.withCtx(b.ctx, () => E.tools.drawAction(s, 'T1', 3)); });
   assert.deepEqual([P(b).T1.hand.length, inDeck()], [1, 1]);

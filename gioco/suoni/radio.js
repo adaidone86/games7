@@ -1,6 +1,7 @@
 // SETTEH™ © 2026 Giuseppe e Antonino Daidone. Tutti i diritti riservati: vedi LICENSE.
 // La radiolina anni '80, l'unico comando dell'audio: cambia la canzone, la accende, la spegne, regola i volumi di musica
-// ed effetti e silenzia tutto. Si apre dal pulsante in alto a destra in ogni schermata; in quella di accesso il pulsante attiva e disattiva soltanto l'audio. Le stazioni sono i brani della cartella music (musica.js).
+// ed effetti e silenzia tutto. Si apre dal pulsante in alto a destra in partita, nel tutorial e nel Test; nelle altre schermate al suo posto
+// c'è una cassa, che attiva e disattiva soltanto l'audio. Le stazioni sono i brani della cartella di quel momento: menù, partita o ringraziamenti (musica.js).
 import { onMusic, radio, radioVolume, refreshSongs, tune, turnRadio } from './musica.js';
 import { isMuted, onVolume, play, setMuted, setSoundLevel, soundLevel } from './suoni.js';
 
@@ -12,6 +13,10 @@ const cone = '<svg class="cone" viewBox="0 0 80 80" aria-hidden="true"><circle c
 const scale = `<svg viewBox="0 0 200 26" preserveAspectRatio="none" aria-hidden="true"><path d="${Array.from({ length: 41 }, (_, i) => `M${i * 5} 26v-${i % 5 ? 5 : 10}`).join('')}"/></svg>
   <span aria-hidden="true">${[88, 92, 96, 100, 104, 108].map(n => `<i>${n}</i>`).join('')}</span>`;
 
+// I due disegni del pulsante: la radio, e la cassa dove l'audio si accende e si spegne soltanto.
+const RADIO = '<svg viewBox="0 0 30 24" width="28" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8L22 1.5"/><rect x="2" y="8" width="26" height="14.5" rx="2.5"/><circle cx="9" cy="15.3" r="3.6"/><path d="M16.5 12.500h8M16.5 18h1.500m2.5 0h1.500m2.5 0h.1"/><path class="cross" d="M3 22L27 2" stroke-width="3"/></svg>';
+const SPEAKER = '<svg viewBox="2 3 21 18" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><g class="waves"><path d="M15.5 9q2 3 0 6"/><path d="M18.5 6.5q4 5.5 0 11"/></g><path class="cross" d="M15.5 9.5l5 5m0-5l-5 5"/></svg>';
+
 export function closeRadio() {
   if (!box) return;
   box.remove(); box = null;
@@ -20,8 +25,30 @@ export function closeRadio() {
 
 export function limitRadio(yes) {
   onlyMute = yes;
-  document.querySelectorAll('.radio-toggle').forEach(el => (yes ? el.removeAttribute('aria-expanded') : el.setAttribute('aria-expanded', String(!!box))));
+  document.querySelectorAll('.radio-toggle').forEach(el => {
+    if (el.classList.toggle('speaker', yes) !== (el.dataset.icon === 'cassa') || !el.dataset.icon) {
+      el.dataset.icon = yes ? 'cassa' : 'radio';
+      el.innerHTML = yes ? SPEAKER : RADIO;
+    }
+    if (yes) el.removeAttribute('aria-expanded'); else el.setAttribute('aria-expanded', String(!!box));
+  });
   paint();
+}
+
+// La cassa dei Ringraziamenti: lì c'è solo la musica, quindi mostra e accende quella anche se era spenta dalla radio.
+export function musicButton() {
+  const el = document.createElement('button');
+  el.type = 'button';
+  el.className = 'btn radio-toggle speaker';
+  el.dataset.icon = 'cassa';
+  el.dataset.music = '';
+  el.innerHTML = SPEAKER;
+  el.onclick = () => {
+    if (radio().on) return setMuted(true);
+    setMuted(false);
+    if (!radio().on) turnRadio(true);
+  };
+  return el;
 }
 
 export function openRadio(button) {
@@ -52,6 +79,7 @@ export function openRadio(button) {
   const go = i => {
     const { songs } = radio();
     play('tune');
+    if (!songs.length) return;
     tune(songs[(i + songs.length) % songs.length].id);
   };
   dial.addEventListener('input', () => go(Number(dial.value)));
@@ -74,11 +102,18 @@ function toggleSilence() {
 
 function paint() {
   const { on, at, songs, volume } = radio();
-  document.querySelectorAll('.radio-toggle').forEach(el => { el.classList.toggle('on', on); el.classList.toggle('off', silent()); el.title = onlyMute ? (silent() ? 'Riattiva l\'audio' : 'Disattiva l\'audio') : on ? `Radio: ${songs[at].name}` : 'Radio spenta'; el.setAttribute('aria-label', onlyMute ? el.title : 'Radio'); });
+  const name = songs[at]?.name ?? 'Nessuna canzone';
+  document.querySelectorAll('.radio-toggle').forEach(el => {
+    const music = 'music' in el.dataset, off = music ? !on : silent();
+    el.classList.toggle('on', on);
+    el.classList.toggle('off', off);
+    el.title = music || onlyMute ? `${off ? 'Riattiva' : 'Disattiva'} ${music ? 'la musica' : 'l\'audio'}` : on ? `Radio: ${name}` : 'Radio spenta';
+    el.setAttribute('aria-label', music || onlyMute ? el.title : 'Radio');
+  });
   if (!box) return;
   box.classList.toggle('on', on);
   const text = box.querySelector('.radio-show span');
-  const title = on ? songs[at].name : 'Spenta';
+  const title = on ? name : 'Spenta';
   if (text.textContent !== title) {
     text.textContent = title;
     text.className = '';
@@ -86,7 +121,7 @@ function paint() {
     if (extra > 0) { text.style.setProperty('--extra', `${-extra - 6}px`); text.className = 'long'; } // i titoli lunghi scorrono
   }
   const [dial, level, effects] = box.querySelectorAll('input');
-  dial.max = songs.length - 1;
+  dial.max = Math.max(0, songs.length - 1);
   dial.value = at;
   dial.setAttribute('aria-valuetext', title);
   for (const [bar, value] of [[level, volume], [effects, soundLevel()]]) { bar.value = value; bar.style.setProperty('--at', `${value}%`); }
@@ -100,10 +135,7 @@ let wide = innerWidth;
 addEventListener('resize', () => { if (innerWidth !== wide) closeRadio(); wide = innerWidth; });
 
 export function startRadio() {
-  document.querySelectorAll('.radio-toggle').forEach(el => {
-    el.innerHTML = '<svg viewBox="0 0 30 24" width="28" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8L22 1.5"/><rect x="2" y="8" width="26" height="14.5" rx="2.5"/><circle cx="9" cy="15.3" r="3.6"/><path d="M16.5 12.500h8M16.5 18h1.500m2.5 0h1.500m2.5 0h.1"/><path class="cross" d="M3 22L27 2" stroke-width="3"/></svg>';
-  });
   onMusic(paint);
   onVolume(paint);
-  paint();
+  limitRadio(onlyMute);
 }

@@ -1,10 +1,10 @@
 // SETTEH™ © 2026 Giuseppe e Antonino Daidone. Tutti i diritti riservati: vedi LICENSE.
 // Giocare senza rete, contro i bot. Sul dispositivo si salva solo il minimo: il programma, i caratteri e le carte
-// dell'aspetto scelto. Restano fuori la musica, gli altri aspetti e le novità delle versioni passate.
+// dell'aspetto scelto. Restano fuori la musica, gli altri aspetti e le novità delle versioni.
 // I file li ripesca sw.js. Può giocare chi è già entrato con la rete da questo dispositivo ed era approvato.
 import { ACTION_CARDS, MARKET_CARDS } from '../motore/cards.js';
 
-const KEY = 'setteh.offline'; // { name, vip, version, deck }
+const KEY = 'setteh.offline'; // { name, version, deck }
 const BOX = 'setteh-offline-';
 const page = document.baseURI.split(/[?#]/)[0];
 const version = document.getElementById('version').textContent;
@@ -48,7 +48,7 @@ async function download(deck) {
   const files = new Set([
     ...Object.values(imports), document.querySelector('script[type=module][src]').src, document.querySelector('link[rel=icon]').href,
     ...[...ACTION_CARDS, ...MARKET_CARDS].map(c => `gioco/carte/${folder}${c.key}.webp?v=${version}`),
-    `version/${version}`, 'LICENSE', 'RINGRAZIAMENTI', ...extra,
+    'LICENSE', 'RINGRAZIAMENTI', ...extra,
   ].map(u => new URL(u, page).href));
   const list = [...files];
   await Promise.all(Array.from({ length: 6 }, async () => { while (list.length) await store(box, list.pop()); }));
@@ -56,7 +56,7 @@ async function download(deck) {
 }
 
 // Scarica i file, o li aggiorna. Se qualcosa va storto resta valida la copia di prima.
-export function saveOffline(name, vip, deck) {
+export function saveOffline(name, deck) {
   if (!possible) return Promise.reject(new Error('Questo browser non permette di giocare offline.'));
   return working ??= (async () => {
     try {
@@ -65,7 +65,7 @@ export function saveOffline(name, vip, deck) {
       await navigator.serviceWorker.register(new URL('sw.js', page).href);
       await navigator.serviceWorker.ready;
       navigator.storage?.persist?.().catch(() => {}); // che il telefono non li cancelli per fare spazio
-      write({ name, vip, version, deck });
+      write({ name, version, deck });
       return !had;
     } finally { working = null; }
   })();

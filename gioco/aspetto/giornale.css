@@ -18,6 +18,11 @@
 .mini-paper { animation: spunta 4.2s ease-in-out infinite; }
 .fresh .mini-paper { animation-duration: 2.4s; }
 .mini-paper:hover, .footer:has(.version:is(:hover, :focus-visible)) .mini-paper { animation: none; }
+/* senza rete: strappato in due, e non si apre */
+.version.torn ~ .paper-slot .mini-paper.torn-half { translate: 0 0; visibility: visible; animation: none; cursor: not-allowed; }
+.torn-half::after { content: ''; position: absolute; inset: -2.5px -2.5px 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M52 0 43 13 58 27 42 43 57 59 44 77 55 100' fill='none' stroke='%2317130f' stroke-width='4' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") 0 0 / 100% 100%; }
+.torn-half.torn-left { clip-path: polygon(-10% -10%, 52% -10%, 52% 0%, 43% 13%, 58% 27%, 42% 43%, 57% 59%, 44% 77%, 55% 100%, -10% 100%); transform: translate(-5px, 14px) rotate(-11deg); }
+.torn-half.torn-right { clip-path: polygon(52% -10%, 115% -10%, 115% 100%, 55% 100%, 44% 77%, 57% 59%, 42% 43%, 58% 27%, 43% 13%, 52% 0%); transform: translate(5px, 8px) rotate(9deg); }
 @keyframes spunta { 0%, 55%, 100% { transform: translateY(24px) rotate(-4deg); } 68%, 84% { transform: translateY(8px) rotate(3deg); } 76% { transform: translateY(10px) rotate(-3deg); } }
 @media (max-width: 899px), (max-height: 559px) { .paper-slot { scale: .72; transform-origin: 50% 100%; } }
 

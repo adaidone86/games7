@@ -15,7 +15,7 @@ const man = (x, k) => `<g transform="translate(${x} 23) scale(${k})">${line('M-1
 const SAND = '#ecd9a0', GREEN = '#8fb573', RED = '#d9634f';
 export const TROPHIES = [
   { id: 't1', group: 'passi', name: 'Ufficio assunzioni', text: 'Invita una persona che accetta', cup: SAND, sign: line('M20 21L45 11L37 34L31 26Z', '#fffdf6') + line('M31 26L45 11') },
-  { id: 't2', group: 'passi', name: 'Imprenditore', text: 'Crea una partita', cup: SAND, sign: line('M32 13V33M22 23H42', 'none', 6) },
+  { id: 't2', group: 'passi', name: 'Imprenditore', text: 'Crea una partita e avviala', cup: SAND, sign: line('M32 13V33M22 23H42', 'none', 6) },
   { id: 't3', group: 'passi', name: 'Stagista', text: 'Avvia il tutorial', cup: SAND, sign: line('M23 23V30Q32 36 41 30V23', '#fffdf6') + line('M32 12L48 19.500L32 27L16 19.500Z', INK) },
   { id: 't4', group: 'passi', name: 'Laurea breve', text: 'Finisci il tutorial da 2 a 6 giocatori, senza saltare passi', cup: SAND, sign: text('2-6', 20) },
   { id: 't5', group: 'passi', name: 'Master in Mercato', text: 'Finisci il tutorial in 7 giocatori, senza saltare passi', cup: SAND, sign: text('7', 28) },
@@ -33,6 +33,7 @@ export const TROPHIES = [
   { id: 't18', group: 'partita', name: 'Slot machine?', text: 'Accumula 777 monete', cup: SAND, sign: line('M16 13H48V32H16Z', '#fffdf6') + line('M27 13V32M37 13V32', 'none', 2) + small('7', 21.500, 22.500, 15) + small('7', 32, 22.500, 15) + small('7', 42.500, 22.500, 15) },
   { id: 't19', group: 'partita', name: 'Svendita', text: 'Vendi almeno 7 Setteh™ in una partita', cup: SAND, sign: line('M17 22L29 10H45V26L33 38Z', '#fffdf6') + `<circle cx="40" cy="15" r="2.4" fill="${INK}"/>` + small('7', 32, 24, 16) },
   { id: 't21', group: 'partita', name: 'Gli Scoppioni lo hanno scoppiato', text: 'Manda in bancarotta un altro Capitalista', cup: SAND, sign: line('M32 8L35.500 16L44 12L41 20L49 24L40 27L42 35L33.500 30L26 37L25 28L15 27L23 21.500L18 13L28 16Z', '#fffdf6') + small('7', 32, 23, 13) },
+  { id: 't22', group: 'partita', name: 'Modalità aereo', text: 'Finisci una partita offline, vinta o persa', cup: SAND, sign: line('M32 9L35 13V20L48 27V30L35 26.5V32L39 35V37L32 35.5L25 37V35L29 32V26.5L16 30V27L29 20V13Z', '#fffdf6') },
   { id: 't20', group: 'passi', name: 'Ma sei serio?', text: 'Attiva l’Aiuto per la prima volta', cup: SAND, sign: text('?', 29) },
 ];
 export const GROUPS = { passi: 'Primi passi', partita: 'In partita', vittorie: 'Vittorie' };
@@ -110,6 +111,11 @@ export function trophiesIn(pub, uid) {
 }
 export function awardGame(pub, uid) {
   for (const id of [...trophiesIn(pub, uid), trophyFor(pub, uid), wayFor(pub, uid)]) if (id) award(id);
+}
+// Senza rete conta arrivare in fondo, anche perdendo: chi se ne va prima non lo prende.
+export function awardOffline(pub, uid) {
+  const p = pub.players?.[uid];
+  if (p && !p.left && (pub.status === 'finished' || p.broke)) award('t22');
 }
 // Toccando il Mercato in partita.
 export function awardPoke(who) {

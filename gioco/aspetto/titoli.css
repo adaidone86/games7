@@ -15,7 +15,9 @@
 .credits .crawl p + h2 { margin-top: 2.4em; }
 
 .credits-nav { position: absolute; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); display: flex; gap: 10px; }
-.credits-nav .btn { min-width: 108px; }
+.credits-nav .btn:not(.radio-toggle) { min-width: 108px; }
+.credits-nav .radio-toggle { width: 58px; background: #8fb573; }
+.credits-nav .radio-toggle svg { width: 30px; height: 26px; }
 @media (max-width: 539px) { .credits .crawl { font-size: 1.3125rem; } .credits .crawl h2 { font-size: 1.75em; } }
 
 /* chi ha chiesto meno animazioni legge una pagina ferma */

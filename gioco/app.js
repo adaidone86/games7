@@ -14,7 +14,7 @@ import { demoCheques, resetCheques, updateCheques } from './tavolo/cheques.js';
 import { save, VERSION } from './admin/stats.js';
 import { note, report, startUsage } from './admin/usage.js';
 import { errorsHTML, feedbackHTML, statsHTML } from './admin/statsview.js';
-import { closePaper, openPaper, startPaper, warmPaper } from './giocatore/giornale.js';
+import { closePaper, openPaper, startPaper, tearPaper, warmPaper } from './giocatore/giornale.js';
 import { holds, setHolds, paintHolds } from './giocatore/holds.js';
 import { art, deck, setDeck, swapDeck, paintDeck } from './carte/deck.js';
 import { followPrice, marketHTML } from './tavolo/tycoon.js';
@@ -29,7 +29,7 @@ import * as moods from './personaggi/moods.js';
 import { FIGURES, figureOf, nameOf } from './personaggi/roster.js';
 import { characterOf } from './bot/characters.js';
 import { myFigure, setFigure, pickerHTML, unlockReserved } from './personaggi/picker.js';
-import { musicFor, startMusic } from './suoni/musica.js';
+import { musicFor, startMusic, noMusic } from './suoni/musica.js';
 import { closeRadio, limitRadio, openRadio, startRadio } from './suoni/radio.js';
 import { play, startSounds } from './suoni/suoni.js';
 import { helping, refreshHelp, startHelp, toggleHelp } from './aiuto/aiuto.js';
@@ -38,7 +38,7 @@ import { Tutorial, coachHTML, placeCoach } from './tutorial/tutorial.js';
 import { ANIMATIONS, TestBench, benchHTML, paintBench } from './admin/testbench.js';
 import { speak, shout } from './tavolo/segreto.js';
 import { Invites, dropCall, refuseCall, watchCalls } from './rete/inviti.js';
-import { award, awardGame, awardPoke, forgetTrophies, loadOffline, loadTrophies, previewTrophy, setTrophies, trophiesHTML, trophiesOn, trophyCount, trophySig, trophyTabs } from './giocatore/trofei.js';
+import { award, awardGame, awardOffline, awardPoke, forgetTrophies, loadOffline, loadTrophies, previewTrophy, setTrophies, trophiesHTML, trophiesOn, trophyCount, trophySig, trophyTabs } from './giocatore/trofei.js';
 import { Chat } from './rete/chat.js';
 import { addMessage, clearChat, markTalkers, openTalk, paintChat, recipient } from './tavolo/chiacchiere.js';
 import { crash, deliver, flyAway } from './giocatore/aeroplanino.js';
@@ -66,8 +66,11 @@ let busy = false;
 let leaving = false;
 let access = null;      // null = non collegato, 'waiting', 'blocked', 'ok'
 let isAdmin = false;
+let adminNet = null;     // solo con l'offline scelto dall'amministratore: Amministrazione resta collegata a internet
+const desk = () => adminNet ?? net;
+let online = null;       // il collegamento a internet, uno solo; se fallisce si può riprovare
+const goOnline = () => (online ??= connect().catch(e => { online = null; throw e; }));
 let offline = false;    // senza rete: solo contro i bot, tutto resta su questo dispositivo
-let netBack = false;    // la rete è tornata mentre si giocava offline
 let adminOpen = false;
 let paused = null;     // la partita sospesa da questo dispositivo: { code }
 let trophyGroup = 'passi'; // la scheda aperta
@@ -244,16 +247,17 @@ let shownScreen = null;
 function show(screen) {
   for (const s of ['login', 'waiting', 'home', 'trophies', 'gallery', 'admin', 'lobby', 'game']) $(s).hidden = s !== screen;
   const label = document.querySelector('.version'); // il giornale si legge solo dal menù
-  label.disabled = screen !== 'home';
-  label.title = label.disabled ? '' : 'Vedi le novità di questa versione';
+  label.disabled = screen !== 'home' || offline;
+  label.classList.toggle('torn', offline && screen === 'home'); // le notizie si scaricano: senza rete resta un giornale strappato
+  label.title = !label.disabled ? 'Vedi le novità di questa versione' : screen === 'home' ? 'Le novità si leggono solo con la rete' : '';
   if (label.disabled) closePaper();
   else warmNotes();
   atTable(screen === 'game');
-  if (!offline) musicFor(screen === 'game' ? 'game' : 'menu'); // la musica non è tra i file salvati
+  musicFor(screen === 'game' ? 'partita' : 'menu');
   if (screen !== shownScreen) closeRadio();
   shownScreen = screen;
-  limitRadio(screen === 'login' || offline);
-  paintNet();
+  limitRadio(screen !== 'game' || offline); // la radio solo al tavolo, altrove la cassa
+  checkNet();
 }
 
 function render(force) {
@@ -262,7 +266,8 @@ function render(force) {
   if (force) document.querySelectorAll('[data-sig]').forEach(el => delete el.dataset.sig);
   if (!access) return show('login');
   if (access !== 'ok') { show('waiting'); return renderWaiting(); }
-  if (isAdmin) {
+  if (offline && !(isAdmin && netUp)) { if (paintForced()) return show('admin'); }
+  else if (isAdmin) {
     renderAdmin();
     $('testBtn').hidden = !!session; // non durante una partita
     if (adminOpen) return show('admin');
@@ -640,6 +645,11 @@ const powersOn = async () => (await net.get('settings/superPowers').catch(() => 
 const switchHTML = (key, name, info, on = 'Attivi', off = 'Spenti') => `${rules.denied[key] ? DENIED : ''}<div class="user-row"><div><b>${name}</b><span class="state ${rules[key] ? 'ok' : ''}">${rules[key] ? on : off}</span>
     ${info}</div>
     <button class="btn small ${rules[key] ? '' : 'primary'}" data-act="setRule" data-key="${key}" ${rules.denied[key] ? 'disabled' : ''}>${rules[key] ? 'Disattiva' : 'Attiva'}</button></div>`;
+// Questa vale solo per chi la accende, e si spegne da qui: con la modalità accesa l'Amministrazione mostra soltanto questa riga.
+const offlineRow = on => `<div class="user-row"><div><b>Modalità offline</b><span class="state ${on ? 'ok' : ''}">${on ? 'Attiva' : 'Spenta'}</span>
+    <div>Prova il gioco come se mancasse la rete: solo contro i bot.</div>
+    <div class="muted">Vale solo per te, su questo dispositivo. ${on ? 'Amministrazione resta collegata a internet.' : 'Per spegnerla torna qui, da Amministrazione, o chiudi il gioco.'}</div></div>
+    <button class="btn small ${on ? '' : 'primary'}" data-act="${on ? 'backOnline' : 'tryOffline'}">${on ? 'Disattiva' : 'Attiva'}</button></div>`;
 const rulesHTML = () => switchHTML('superPowers', 'Nuovi poteri del S.U.P.e.R. Mercato', `<div><b>Nuovo Prezzo di mercato</b> e <b>TorOrso</b>, solo nelle partite in 7.</div>
     <div class="muted">Vale per tutti, dalle partite avviate da ora in poi. Quelle già iniziate non cambiano. Attivi, compaiono anche nel tutorial in 7.</div>`)
   + switchHTML('beta', 'Versione beta', `<div>Mostra a tutti il timbro <b>BETA</b> accanto al titolo, nel menù e nella schermata di accesso.</div>
@@ -647,15 +657,17 @@ const rulesHTML = () => switchHTML('superPowers', 'Nuovi poteri del S.U.P.e.R. M
   + switchHTML('trophies', 'Trofei', `<div>Mostra a tutti la sezione <b>Trofei</b> nel menù, tra Tutorial e Tutte le carte.</div>
     <div class="muted">Da spenti non se ne conquistano di nuovi. Quelli già conquistati restano salvati e tornano quando li riattivi.</div>`)
   + switchHTML('chat', 'Chat', `<div>Mostra il pulsante <b>Chat</b> in partita e permette i messaggi privati.</div>
-    <div class="muted">Vale per tutti e cambia subito, anche nelle partite in corso. Da spenta nessuno può scrivere.</div>`, 'Attiva', 'Spenta');
+    <div class="muted">Vale per tutti e cambia subito, anche nelle partite in corso. Da spenta nessuno può scrivere.</div>`, 'Attiva', 'Spenta')
+  + offlineRow(offline);
 function followRule(key) {
-  net.on(`settings/${key}`, value => { rules[key] = key === 'chat' ? value !== false : value === true; if (key === 'beta') document.querySelectorAll('.beta').forEach(b => { b.hidden = !rules.beta; }); if (key === 'trophies') setTrophies(rules.trophies); render(); }, () => { rules.denied[key] = true; render(); });
+  desk().on(`settings/${key}`, value => { rules[key] = key === 'chat' ? value !== false : value === true; if (key === 'beta') { paintBeta(); localStorage.setItem('setteh.beta', rules.beta ? '1' : ''); } if (key === 'trophies') setTrophies(rules.trophies); render(); }, () => { rules.denied[key] = true; render(); });
 }
 let rulesFollowed = false;
+const noNet = () => (offline || !navigator.onLine ? 'disabled title="Serve la rete"' : '');
 const betaHTML = () => `<h2>Versione beta</h2><p>SETTEH™ è completo, ma lo stiamo ancora provando: regole e carte possono cambiare e qualcosa può non funzionare.</p>
-    ${access !== 'ok' ? '<p>Se trovi un errore o hai un\'idea, dopo l\'accesso tocca di nuovo questo timbro.</p>' : mailReady() ? `<label class="field">Hai trovato un errore o hai un'idea? Scrivici<textarea id="mailText" maxlength="1500" rows="5"></textarea></label>
-    <p class="muted">Ci arriva per email, insieme al tuo nome nel gioco.</p>
-    <div class="row ask"><button class="btn primary" data-act="sendMail">Invia</button></div>`
+    ${access !== 'ok' ? '<p>Se trovi un errore o hai un\'idea, dopo l\'accesso tocca di nuovo questo timbro.</p>' : mailReady() ? `<label class="field">Hai trovato un errore o hai un'idea? Scrivici<textarea id="mailText" maxlength="1500" rows="5" ${noNet()}></textarea></label>
+    <p class="muted">${noNet() ? 'Senza rete non si può inviare: riprova quando sei di nuovo online.' : 'Ci arriva per email, insieme al tuo nome nel gioco.'}</p>
+    <div class="row ask"><button class="btn primary" data-act="sendMail" ${noNet()}>Invia</button></div>`
     : isAdmin ? '<p class="notice">I messaggi per email non sono ancora attivi: mancano i codici di EmailJS in config.js.</p>' : ''}`;
 const mailBeta = () => guarded(async () => {
   const messaggio = $('mailText').value.trim();
@@ -675,10 +687,10 @@ const denied = () => { insight.denied = true; render(); };
 const KEEP_GAMES = 500;
 async function loadStats() {
   try {
-    const [games, uso] = [await net.get('stats/games') || {}, await net.get('stats/uso') || {}];
+    const [games, uso] = [await desk().get('stats/games') || {}, await desk().get('stats/uso') || {}];
     const ids = Object.keys(games).sort();
     const old = ids.splice(0, Math.max(0, ids.length - KEEP_GAMES));
-    if (old.length) net.update(Object.fromEntries(old.map(id => [`stats/games/${id}`, null]))).catch(console.warn);
+    if (old.length) desk().update(Object.fromEntries(old.map(id => [`stats/games/${id}`, null]))).catch(console.warn);
     Object.assign(insight, { n: insight.n + 1, games: ids.map(id => ({ ...JSON.parse(games[id].info), at: games[id].at })), uso, denied: false });
     render();
   } catch (e) { console.warn(e); denied(); }
@@ -686,17 +698,17 @@ async function loadStats() {
 
 // Prenota gli username di tutti: chi non è più rientrato non deve trovare il suo nome preso da un altro.
 async function keepNames() {
-  const [users, names] = [await net.get('users') || {}, await net.get('names') || {}];
+  const [users, names] = [await desk().get('users') || {}, await desk().get('names') || {}];
   const missing = Object.entries(users).filter(([, u]) => !names[nameKey(u.name)]);
-  if (missing.length) await net.update(Object.fromEntries(missing.map(([id, u]) => [`names/${nameKey(u.name)}`, id])));
+  if (missing.length) await desk().update(Object.fromEntries(missing.map(([id, u]) => [`names/${nameKey(u.name)}`, id])));
 }
 
 // Nel database resta l'essenziale: via le partite finite da un'ora, quelle ferme da un mese e il vecchio registro delle attività.
 async function tidy() {
-  const tables = await net.get('tables') || {};
-  const age = t => net.now() - t.at;
+  const tables = await desk().get('tables') || {};
+  const age = t => desk().now() - t.at;
   const gone = Object.entries(tables).filter(([, t]) => age(t) > (JSON.parse(t.info).status === 'finished' ? 3600_000 : 30 * 86400_000)).map(([code]) => code);
-  await net.update(Object.fromEntries(['log', ...gone.flatMap(c => [`games/${c}`, `tables/${c}`])].map(path => [path, null])));
+  await desk().update(Object.fromEntries(['log', ...gone.flatMap(c => [`games/${c}`, `tables/${c}`])].map(path => [path, null])));
 }
 
 function renderAdmin() {
@@ -726,7 +738,7 @@ function renderAdmin() {
 // L'amministratore vede gli iscritti in tempo reale, anche durante una partita.
 function watchPeople() {
   for (const key of Object.keys(people)) {
-    net.on(key, value => {
+    desk().on(key, value => {
       if (key === 'users' && people.users) {
         for (const id of Object.keys(value || {})) if (!people.users[id]) toast(`${value[id].name} chiede di entrare: approvalo in Amministrazione.`, true);
       }
@@ -734,7 +746,7 @@ function watchPeople() {
       render();
     }, () => toast('Non riesco a leggere i dati di amministrazione.'));
   }
-  for (const key of ['errors', 'feedback']) net.on(key, value => { insight[key] = value || {}; insight.n++; render(); }, denied);
+  for (const key of ['errors', 'feedback']) desk().on(key, value => { insight[key] = value || {}; insight.n++; render(); }, denied);
   followRule('superPowers');
   keepNames().catch(() => {}); // finché le regole non sono ripubblicate viene rifiutato
   tidy().catch(e => console.warn('Pulizia non riuscita', e));
@@ -815,14 +827,16 @@ function setAccess(value) {
 // Tiene pronti, e aggiornati alla versione in uso, i file per giocare offline.
 async function keepOffline(told) {
   if (offline || access !== 'ok' || !canSave()) return;
-  const task = saveOffline(net.name, isAdmin, deck());
+  const task = saveOffline(net.name, deck());
   paintOffline();
   try {
     if (await task && told) toast('Fatto: ora puoi giocare anche senza rete.', true);
   } catch (e) {
     console.warn('File offline non salvati', e);
     if (told) toast(/versione|browser/.test(e.message) ? e.message : 'Non sono riuscito a scaricare tutto. Riprova.');
+    return paintOffline();
   }
+  if (identity() && !isSaved(deck())) return keepOffline(); // nel frattempo è stato scelto un altro aspetto
   paintOffline();
 }
 
@@ -832,33 +846,83 @@ function paintOffline() {
   const ready = offline || isSaved(deck());
   box.innerHTML = `<span>Gioco offline</span>${ready ? '<b>Pronto: puoi giocare contro i bot anche senza rete.</b>'
     : !canSave() ? '<b>Questo browser non lo permette.</b>'
-      : isSaving() ? '<b>Sto scaricando…</b>' : '<button type="button" class="btn small" data-act="saveOffline">Scarica (circa 1,5 MB)</button>'}`;
+      : isSaving() ? `<b>${identity() ? 'Aggiorno le carte per giocare senza rete…' : 'Sto scaricando…'}</b>` : `<button type="button" class="btn small" data-act="saveOffline">Scarica (circa ${{ gioco: '1,5', inchiostro: '2', originali: '2,8' }[deck()]} MB)</button>`}`;
 }
 
 function openOffline() {
   offline = true;
+  noMusic();
+  tearPaper();
   net = offlineNet(identity().name);
   uid = net.uid;
-  unlockReserved(identity().vip);
+  unlockReserved(false); // senza rete niente di riservato agli amministratori
   document.documentElement.classList.add('offline');
   loadOffline();
+  rules.beta = !!localStorage.getItem('setteh.beta'); // com'era l'ultima volta con la rete
+  paintBeta();
   document.querySelectorAll('#home [data-act=signOut], #thumbBtn').forEach(b => { b.disabled = true; b.title = 'Serve la rete'; });
   document.querySelectorAll('[data-act=install]').forEach(b => { b.hidden = true; });
   access = 'ok';
   render();
+  followForced();
   resume().catch(e => toast(e.message));
 }
 
-// L'avviso quando la rete manca o torna: si cambia modalità solo quando lo decide chi gioca.
-function paintNet() {
-  const text = offline ? netBack && 'Sei di nuovo in rete.' : !navigator.onLine && identity() && 'Non c’è rete.';
-  const on = !!text && (!session || pub?.status === 'lobby');
-  $('netBar').hidden = !on;
-  if (on) patch($('netBar'), text, () => `<b>${text}</b><button class="btn small" data-act="reload">${offline ? 'Torna online' : 'Gioca offline'}</button>`);
+// Quando la rete manca o torna si passa da soli all'altra modalità, ricaricando la pagina. Mai durante una partita o con
+// un riquadro aperto: si aspetta il menù. Online si passa anche dalla sala d'attesa, che senza rete non serve.
+const FORCED = 'setteh.offline.scelto'; // l'amministratore ha scelto Offline: vale finché non torna online lui o chiude il gioco
+const forced = () => !!sessionStorage.getItem(FORCED);
+const canSwitch = () => !forced() && !!identity() && $('modal').hidden && (offline ? !session && shownScreen === 'home' : !session || pub?.status === 'lobby');
+let switching = false;
+async function checkNet() {
+  if (switching || document.hidden || !canSwitch() || (!offline && navigator.onLine)) return;
+  switching = true;
+  await new Promise(r => setTimeout(r, offline ? 0 : 2500)); // un'interruzione di un attimo non conta
+  if (await reachable() === offline && canSwitch()) {
+    sessionStorage.setItem('setteh.passaggio', '1');
+    location.reload();
+  } else switching = false;
 }
-const checkNet = async () => { if (offline) netBack = await reachable(); paintNet(); };
-for (const type of ['online', 'offline']) addEventListener(type, checkNet);
-document.addEventListener('visibilitychange', () => { if (!document.hidden && offline) checkNet(); });
+function tellSwitch() {
+  if (!sessionStorage.getItem('setteh.passaggio')) return;
+  sessionStorage.removeItem('setteh.passaggio');
+  toast(offline ? forced() ? 'Modalità offline: si spegne da Amministrazione.' : 'Non c’è rete: ora giochi offline, contro i bot.' : 'Sei di nuovo online.', true);
+}
+// Offline scelto dall'amministratore: finché la rete c'è davvero Amministrazione funziona per intero, con un collegamento suo.
+// Se l'accesso non si riesce a leggere resta la sola riga per spegnerlo (paintForced).
+let netUp = false;
+async function followForced() {
+  if (!offline || !forced() || document.hidden) return;
+  const up = await reachable();
+  if (up && !adminNet) await openDesk().catch(e => console.warn('Amministrazione non collegata', e));
+  if (up !== netUp) { netUp = up; render(); }
+}
+let opening = null;
+const openDesk = () => opening ??= (async () => {
+  const real = await goOnline();
+  if (!real.uid || await real.get(`roles/${real.uid}`) !== 'admin') return;
+  adminNet = real;
+  isAdmin = true;
+  watchPeople();
+  for (const key of ['beta', 'trophies', 'chat']) followRule(key);
+})().finally(() => { if (!adminNet) opening = null; });
+function paintForced() {
+  const mine = forced() && netUp;
+  document.querySelectorAll('.admin-btn').forEach(b => { b.hidden = !mine; b.textContent = 'Amministrazione'; });
+  if (!mine || session) adminOpen = false;
+  if (!adminOpen) return false;
+  $('testBtn').hidden = true;
+  $('adminSummary').textContent = 'Stai provando il gioco offline.';
+  patch($('adminTabs'), 'offline', () => '<button aria-pressed="true">Regole</button>');
+  patch($('adminBody'), 'offline', () => offlineRow(true));
+  return true;
+}
+const watchNet = () => { checkNet(); followForced(); };
+for (const type of ['online', 'offline']) addEventListener(type, watchNet);
+document.addEventListener('visibilitychange', watchNet);
+setInterval(watchNet, 10_000);
+
+function paintBeta() { document.querySelectorAll('.beta').forEach(b => { b.hidden = !rules.beta; }); }
 
 // Segna chi è collegato e quando è passato l'ultima volta.
 function notePresence() {
@@ -898,7 +962,7 @@ function renderGame() {
   if (bench) paintBench($('benchPanel'), session, esc);
   const p = me();
   const isSuper = p.role === 'super';
-  $('gameCode').textContent = pub.code;
+  $('gameCode').textContent = offline ? 'Offline' : pub.code;
   $('statGiro').textContent = pub.giro || '–';
   $('statPrice').textContent = pub.market.price ?? '–';
   $('statTesoro').textContent = pub.market.tesoro;
@@ -941,7 +1005,7 @@ function renderGame() {
   renderLog();
   paintChat(chat && rules.chat && !(session instanceof TestBench) ? listeners() : [], session.online || {});
   renderReveal();
-  if (!(session instanceof TestBench)) awardGame(pub, uid);
+  if (!(session instanceof TestBench)) { awardGame(pub, uid); if (offline) awardOffline(pub, uid); }
   renderEnd();
   effects.update(pub, uid, priv?.hand, {
     card: name => cardHTML('action', ACTION_CARDS.find(c => c.name === name)?.key),
@@ -1603,7 +1667,7 @@ const HANDLERS = {
   saveName: () => guarded(changeName),
   tutorial: () => openTutorial(),
   tutorBegin: el => guarded(async () => { const seven = !!el.dataset.seven, powers = seven && await powersOn(); tutorStep(t => t.begin(seven, powers)); award('t3'); }),
-  setRule: el => guarded(() => net.update({ [`settings/${el.dataset.key}`]: !rules[el.dataset.key] }).catch(e => { console.warn(e); throw new Error('Non salvato: prima ripubblica le regole di Firebase.'); })),
+  setRule: el => guarded(() => desk().update({ [`settings/${el.dataset.key}`]: !rules[el.dataset.key] }).catch(e => { console.warn(e); throw new Error('Non salvato: prima ripubblica le regole di Firebase.'); })),
   tutorNext: () => tutorStep(t => t.go(t.at + 1)),
   tutorBack: () => tutorStep(t => t.go(t.at - 1)),
   tutorEnd: () => leaveLocal(),
@@ -1640,7 +1704,15 @@ const HANDLERS = {
   deck: el => { if (offline) return el.dataset.deck === deck() || toast('Gli altri aspetti si scaricano solo con la rete.'); setDeck(el.dataset.deck); paintOffline(); if (identity()) keepOffline(); },
   swapDeck: () => { if (offline) return toast('Gli altri aspetti si scaricano solo con la rete.'); swapDeck(); if (identity()) keepOffline(); },
   saveOffline: () => keepOffline(true),
-  reload: () => location.reload(),
+  tryOffline: async () => {
+    if (!isAdmin || session) return;
+    if (!identity()) { toast('Preparo i file per giocare senza rete…', true); await keepOffline(); }
+    if (!identity()) return toast(canSave() ? 'Non sono riuscito a scaricare i file. Riprova.' : 'Questo browser non permette di giocare offline.');
+    sessionStorage.setItem(FORCED, '1');
+    sessionStorage.setItem('setteh.passaggio', '1');
+    location.reload();
+  },
+  backOnline: () => { sessionStorage.removeItem(FORCED); sessionStorage.setItem('setteh.passaggio', '1'); location.reload(); },
   radio: openRadio,
   swapHands: () => { setHolds(holds() === 'destra' ? 'sinistra' : 'destra'); effects.placeHands(); },
   deckInfo: el => el.dataset.kind === 'action' && myDraw() ? act('draw') : toast(el.dataset.kind === 'action' ? 'Peschi da qui alla fine del tuo turno, fino ad avere 3 carte.' : 'Le leggi escono a inizio giro o con le carte che ne girano una.'),
@@ -1670,21 +1742,21 @@ const HANDLERS = {
   bench: el => guarded(async () => benchCommand(el.dataset.cmd, el)),
   adminTab: el => { panel.tab = el.dataset.tab; if (panel.tab === 'stats') loadStats(); },
   statsTab: el => { panel.stats.sub = el.dataset.tab; },
-  fixError: el => guarded(() => net.update({ [`errors/${el.dataset.id}`]: null })),
-  dropFeedback: el => sure(el, () => net.update({ [`feedback/${el.dataset.id}`]: null })),
+  fixError: el => guarded(() => desk().update({ [`errors/${el.dataset.id}`]: null })),
+  dropFeedback: el => sure(el, () => desk().update({ [`feedback/${el.dataset.id}`]: null })),
   opinion: () => askOpinion(),
   thumb: el => { thumb = +el.dataset.vote; document.querySelectorAll('.thumbs button').forEach(b => b.setAttribute('aria-pressed', String(b === el))); },
   sendOpinion,
   closeAdmin: () => { adminOpen = false; },
-  approve: el => guarded(() => net.update({ [`approved/${el.dataset.uid}`]: true })),
-  block: el => guarded(() => net.update({ [`blocked/${el.dataset.uid}`]: true })),
-  unblock: el => guarded(() => net.update({ [`blocked/${el.dataset.uid}`]: null })),
+  approve: el => guarded(() => desk().update({ [`approved/${el.dataset.uid}`]: true })),
+  block: el => guarded(() => desk().update({ [`blocked/${el.dataset.uid}`]: true })),
+  unblock: el => guarded(() => desk().update({ [`blocked/${el.dataset.uid}`]: null })),
   removeUser: el => sure(el, () => {
     const id = el.dataset.uid;
     const mine = [people.users[id]?.name, people.users[id]?.nick].filter(Boolean);
-    return net.update({ [`users/${id}`]: null, [`approved/${id}`]: null, [`blocked/${id}`]: null, [`seen/${id}`]: null }).then(() => { net.update({ [`feedback/${id}`]: null }).catch(() => {}); net.update({ [`trophies/${id}`]: null }).catch(() => {}); net.update(Object.fromEntries(mine.map(n => [`names/${nameKey(n)}`, null]))).catch(() => {}); });
+    return desk().update({ [`users/${id}`]: null, [`approved/${id}`]: null, [`blocked/${id}`]: null, [`seen/${id}`]: null }).then(() => { desk().update({ [`feedback/${id}`]: null }).catch(() => {}); desk().update({ [`trophies/${id}`]: null }).catch(() => {}); desk().update(Object.fromEntries(mine.map(n => [`names/${nameKey(n)}`, null]))).catch(() => {}); });
   }),
-  closeTable: el => sure(el, () => net.update({ [`games/${el.dataset.code}`]: null, [`tables/${el.dataset.code}`]: null })),
+  closeTable: el => sure(el, () => desk().update({ [`games/${el.dataset.code}`]: null, [`tables/${el.dataset.code}`]: null })),
   signOut: async () => { session?.close(); stopOnline?.(); await net.signOut(); forgetTrophies(); await forgetOffline().catch(console.warn); location.href = location.pathname; },
 };
 
@@ -1784,7 +1856,6 @@ const create = async bots => await freeSeat('crearne un’altra') && guarded(asy
   }
   store.setItem('setteh.hosted', code);
   await enter(code);
-  award('t2');
 });
 $('createBtn').onclick = () => create(0);
 
@@ -1810,6 +1881,7 @@ $('codeInput').addEventListener('keydown', e => { if (e.key === 'Enter') $('join
 $('startBtn').onclick = () => guarded(async () => {
   const seven = !$('superPick').hidden;
   await session.send('start', { superUid: seven ? $('superSelect').value : null, powers: seven && await powersOn() });
+  award('t2'); // conta la partita avviata, non la sala d'attesa aperta
 });
 $('leaveBtn').onclick = async () => {
   leaving = true;
@@ -1951,9 +2023,9 @@ $('loginForm').onsubmit = async e => {
 paintInstall();
 $('loginBtn').disabled = true;
 try {
-  const link = connect();
+  const link = goOnline();
   link.catch(() => {}); // l'errore, se c'è, lo mostra la riga qui sotto
-  if (identity() && !await reachable()) openOffline();
+  if (identity() && (forced() || !await reachable())) openOffline();
   else {
     net = await link;
     followRule('beta');
@@ -1961,6 +2033,7 @@ try {
     else render();
   }
   $('loginBtn').disabled = false;
+  tellSwitch();
 } catch (e) {
   console.error(e);
   show('login');

@@ -79,20 +79,14 @@ test('ha scoperto tutto solo chi ha visto ogni frase di tutti i personaggi', asy
   for (const key of Object.keys(found)) assert.equal(allFound({ ...found, [key]: found[key] - 1 }), false, key);
 });
 
-test('tutti i brani sono nella cartella music', async () => {
+test('ogni parte del gioco suona le canzoni della propria cartella', async () => {
   const { existsSync } = await import('node:fs');
-  const { SONGS } = await import('../gioco/suoni/musica.js');
-  assert.ok(SONGS.swing, 'il brano del menu');
-  for (const { file } of Object.values(SONGS)) assert.ok(existsSync(new URL(`../music/${encodeURIComponent(file)}`, import.meta.url)), file);
-});
-
-test('le canzoni nella cartella music si aggiungono da sole', async () => {
-  const { SONGS, titleOf, useFiles } = await import('../gioco/suoni/musica.js');
+  const { songs, titleOf, useFiles } = await import('../gioco/suoni/musica.js');
+  for (const where of Object.keys(songs)) assert.ok(existsSync(new URL(`../music/${where}`, import.meta.url)), where);
+  assert.deepEqual(songs, { menu: [], partita: [], ringraziamenti: [] }, 'nessun brano scritto nel codice');
   assert.equal(titleOf('[Electro Swing] Autore - Titolo [No Copyright Music].mp3'), 'Autore - Titolo');
-  const before = { ...SONGS };
-  useFiles([]); // elenco non letto: non cambia nulla
-  assert.deepEqual(SONGS, before);
-  useFiles(['Swing [No Copyright Music].mp3', 'Big Band Swing, Jazz.mp3', 'Nuova & bella.mp3', 'leggimi.txt', 'Setteh Swing - Giuseppe Daidone AI.mp3']);
-  assert.deepEqual(Object.keys(SONGS), ['bigband', 'settehswing', 'swing', 'Nuova & bella.mp3']);
-  assert.equal(SONGS['Nuova & bella.mp3'].name, 'Nuova & bella');
+  useFiles(['menu/Swing [No Copyright Music].mp3', 'partita/[Electro] Zeta.MP3', 'partita/Nuova & bella.mp3', 'partita/leggimi.txt', 'partita/vecchie/Altra.mp3', 'Fuori.mp3']);
+  assert.deepEqual(songs.menu, [{ id: 'menu/Swing [No Copyright Music].mp3', name: 'Swing' }]);
+  assert.deepEqual(songs.partita.map(s => s.name), ['Nuova & bella', 'Zeta']);
+  assert.deepEqual(songs.ringraziamenti, []);
 });

@@ -255,13 +255,16 @@ function freeDiscard(s) {
 function drawAction(s, uid, n) {
   const p = s.players[uid];
   if (!alive(s, uid)) return;
-  let chief = null; // il Capo si rimescola nel mazzo solo a fine pescata: non può uscire due volte di fila
+  const gather = () => { // gli scarti tornano nel mazzo; le carte ancora a terra nel turno restano dove sono
+    const free = freeDiscard(s);
+    s.actionDiscard = s.actionDiscard.filter(id => !free.includes(id));
+    s.actionDeck = shuffle([...s.actionDeck, ...free]);
+    return free.length;
+  };
+  let chief = null; // il Capo entra nel mazzo rimescolato solo a fine pescata: non può uscire due volte di fila
   for (let i = 0; i < n; i++) {
     if (!s.actionDeck.length) {
-      const free = freeDiscard(s);
-      if (!free.length) break;
-      s.actionDiscard = s.actionDiscard.filter(id => !free.includes(id));
-      s.actionDeck = shuffle(free);
+      if (!gather()) break;
       log(s, 'Il mazzo Azioni viene rimescolato.');
     }
     const id = s.actionDeck.pop();
@@ -271,6 +274,9 @@ function drawAction(s, uid, n) {
       chief = id;
       log(s, `👑 ${p.name} pesca il Capo della MasSETTEria e incassa il Tesoro MasSETTEonico (${mon(t)})!`);
       if (t > 0) receive(s, uid, t);
+      if (s.ground?.over) clearGround(s); // a turno finito si raccolgono anche le carte a terra
+      gather();
+      log(s, 'Il Capo e tutti gli scarti tornano nel mazzo Azioni.');
       n++;
       continue;
     }
@@ -286,7 +292,9 @@ function mustDraw(s, uid) {
 
 function refillHand(s, uid) {
   const p = s.players[uid];
-  if (alive(s, uid) && p.hand.length < HAND_SIZE) drawAction(s, uid, HAND_SIZE - p.hand.length);
+  if (!alive(s, uid) || p.hand.length >= HAND_SIZE) return;
+  if (s.ground) s.ground.over = true; // si pesca a turno finito
+  drawAction(s, uid, HAND_SIZE - p.hand.length);
 }
 
 function drawMarket(s) {

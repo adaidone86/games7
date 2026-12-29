@@ -1,9 +1,9 @@
 /* SETTEH™ © 2026 Giuseppe e Antonino Daidone. Tutti i diritti riservati: vedi LICENSE. */
 /* La radiolina anni '80, unico comando dell'audio (gioco/suoni/radio.js): in partita nella barra, altrove nell'angolo. */
 .radio-toggle.btn { display: inline-grid; place-items: center; width: 48px; padding: 0; flex: none; }
-.radio-toggle:not(.on) svg > :not(.cross) { opacity: .5; }
+.radio-toggle:not(.on, .speaker) svg > :not(.cross) { opacity: .5; }
 .radio-toggle .cross { stroke: #b23a2a; }
-.radio-toggle:not(.off) .cross { display: none; }
+.radio-toggle:not(.off) .cross, .radio-toggle.off .waves { display: none; }
 .radio-toggle.corner { position: fixed; z-index: 20; top: max(10px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); width: 62px; min-height: 50px; background: #8fb573; box-shadow: 3px 4px 0 var(--ink); }
 .radio-toggle.corner svg { width: 38px; height: 30px; }
 body:has(#game:not([hidden])) .radio-toggle.corner { display: none; }

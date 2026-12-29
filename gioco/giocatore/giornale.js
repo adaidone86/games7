@@ -248,6 +248,14 @@ function makeFold(stage, book, source, page, chapter) {
   return { set, remove, time, turnAt: tall ? B : C };
 }
 
+// Offline il giornalino nel footer è in due pezzi e non si apre.
+export function tearPaper() {
+  const left = document.querySelector('.mini-paper'), right = left.cloneNode(true);
+  left.classList.add('torn-half', 'torn-left');
+  right.classList.add('torn-half', 'torn-right');
+  left.title = right.title = 'Le novità si leggono solo con la rete';
+  left.after(right);
+}
 export function closePaper() { shut?.(); }
 
 const shell = chapters => {

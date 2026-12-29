@@ -62,9 +62,9 @@
 
 /* le mani: una regge il ventaglio, l'altra prende la carta scelta e la gioca (di base destra e sinistra) */
 .hands { --gaps: calc(max(var(--n, 1), 1) - 1); --step: min(var(--w) * var(--max), (100cqi - var(--w) - var(--side) - var(--mid, 0px) - var(--edge) * 2) / max(var(--gaps), 1)); --fan: calc(var(--w) + var(--gaps) * var(--step)); container-type: inline-size; position: relative; padding: 0 0 84px; clip-path: inset(-100vmax -100vmax 0); scroll-margin: 76px 0 240px; }
-.hand { --turn: min(9deg, var(--arc) / max(var(--gaps), 1)); display: flex; justify-content: flex-end; min-height: var(--h); padding: 0 var(--edge); }
+.hand { --turn: min(15deg, var(--arc) / max(var(--gaps), 1)); display: flex; justify-content: flex-end; min-height: var(--h); padding: 0 var(--edge); }
 .hand > p { align-self: center; }
-.hand .card { --off: calc(var(--i) - (var(--n) - 1) / 2); --lift: 0px; flex: none; width: var(--w); min-height: var(--h); z-index: 2; transform: translateY(calc(var(--off) * var(--off) * 5px - var(--lift))) rotate(calc(var(--off) * var(--turn))); transform-origin: 50% 100%; }
+.hand .card { --off: calc(var(--i) - (var(--n) - 1) / 2); --lift: 0px; flex: none; width: var(--w); min-height: var(--h); z-index: 2; transform: translateY(calc(var(--off) * var(--off) * 5px - var(--lift))) rotate(calc(var(--off) * var(--turn))); transform-origin: 50% 112%; } /* il perno è nella mano, sotto le carte */
 .hand .card + .card { margin-left: calc(var(--step) - var(--w)); }
 .hand .card.selected { --lift: 30px; z-index: 6; }
 .mano { display: block; position: absolute; width: var(--m); height: calc(var(--m) * 2.5); pointer-events: none; transform-origin: calc(var(--gx, .5) * var(--m)) calc(var(--gy, .2) * var(--m)); }
@@ -91,7 +91,7 @@
 .play.rival .mano { left: calc(56% - var(--gx, .5) * var(--m)); top: calc(3% - var(--gy, .2) * var(--m)); transform: rotate(172deg); }
 
 @media (min-width: 900px) {
-  .hand .card:hover:not(.selected) { --lift: 14px; }
+  .hand .card:hover:not(.selected) { --lift: 14px; z-index: 3; }
 }
 
 /* carte nella sinistra: tutto allo specchio */
@@ -320,7 +320,7 @@ html[data-holds="sinistra"] .hands.drawing.drawing .gioca { --x: var(--px); }
 .card-detail { align-self: end; border: 2px solid #d9b65a; border-radius: 16px; padding: 12px 16px; }
 
 /* carte dal lato della mano che le tiene; dall'altro lato monete e 7 */
-.hands { --h: clamp(106px, 19dvh, 185px); --w: calc(var(--h) * .78); --m: calc(var(--h) * 1.05); --top: clamp(18px, 5dvh, 46px); --edge: 38px; --max: .78; --arc: 22deg; --side: calc(var(--h) * .78); padding-bottom: calc(var(--h) * .2); }
+.hands { --h: clamp(106px, 19dvh, 185px); --w: calc(var(--h) * .78); --m: calc(var(--h) * 1.05); --top: clamp(18px, 5dvh, 46px); --edge: calc(var(--h) * .4); --max: .24; --arc: 44deg; --side: calc(var(--h) * .78); padding-bottom: calc(var(--h) * .2); }
 .put-down { position: absolute; top: 4px; right: 12px; }
 .loot { position: absolute; z-index: 3; top: 0; left: 2.8%; width: var(--side); height: auto; margin: 0; flex-direction: column; align-items: center; gap: clamp(0px, 1dvh, 10px); }
 html[data-holds="sinistra"] .loot { left: auto; right: 2.8%; }
@@ -419,7 +419,7 @@ html[data-holds="sinistra"] .loot { left: auto; right: 2.8%; }
   .actions .btn, .pending .btn, .card-detail .btn { min-height: 40px; padding-block: 5px; font-size: .9375rem; }
   .actions .table-hint { justify-content: flex-end; }
   .table-hint .muted { display: none; }
-  .hands { --mid: 112px; --h: clamp(92px, 28dvh, 140px); --top: 16px; --edge: 22px; --arc: 16deg; }
+  .hands { --mid: 112px; --h: clamp(92px, 28dvh, 140px); --top: 16px; --edge: calc(var(--h) * .26); --max: .19; --arc: 28deg; }
   .card-detail, .pending .box { padding: 8px 12px; gap: 6px; font-size: .9375rem; }
   .hand .cname { font-size: .6875rem; padding-inline: 3px; }
   .card-detail .title { font-size: 1.125rem; }

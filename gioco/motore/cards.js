@@ -49,7 +49,7 @@ const ACTION_CARDS = [
   { key: 'fusione', name: 'Fusione Aziendale', copies: 1,
     text: 'Tu e il Capitalista scelto con il D7 (contando da te in senso orario, 1 = tu) unite e dividete in parti uguali monete e Setteh™. Gli avanzi vanno al Mercato, i Setteh™+ restano a chi li ha.' },
   { key: 'capo', name: 'Capo della MasSETTEria', copies: 1, auto: true,
-    text: 'Si gioca da sola appena pescata: ottieni tutto il Tesoro MasSETTEonico, la rimescoli nel mazzo e peschi un\'altra carta.' },
+    text: 'Ottieni tutto il Tesoro della MasSETTEria. Si gioca appena pescata e non consuma azioni. Rimescola questa carta e tutti gli scarti nel mazzo. Pesca una carta.' },
   { key: 'capro', name: 'Capro Espiatorio', copies: 1,
     text: 'Resta davanti a te. Se non hai monete per pagare, scegli: perdi i Setteh™ ma azzeri il debito e ricevi 4 monete, oppure vendi e paghi. Poi si scarta.' },
 ];

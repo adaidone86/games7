@@ -1,0 +1,17 @@
+LE MUSICHE DI SETTEH
+
+Il gioco usa da solo le canzoni che trova in queste cartelle:
+
+  menu             accesso, menu principale e tutto cio' che non e' una partita
+  partita          durante la partita
+  ringraziamenti   mentre scorrono i Ringraziamenti
+                   (se e' vuota continua la musica del menu)
+
+Per aggiungere una canzone metti il file nella cartella, per toglierla cancellalo.
+Con piu' canzoni nella stessa cartella parte la prima in ordine alfabetico, e le altre si scelgono con la radio.
+Nella radio compare il nome del file: cio' che sta tra parentesi quadre non si vede.
+Vanno bene mp3, m4a, ogg, wav e mpeg. 
+Il file elenco.json si riscrive da solo con npm start e npm test: serve aprendo il gioco da IntelliJ,
+che non mostra le cartelle. Per aggiornarlo a mano: npm run musica.
+
+Online le canzoni nuove si sentono dopo averle pubblicate su GitHub.

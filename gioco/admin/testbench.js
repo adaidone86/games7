@@ -26,7 +26,7 @@ const HINTS = {
   paradiso: 'Dopo averla giocata premi Prossimo giro: non paghi le tasse e la carta si scarta. Senza Setteh™ non c\'è nulla da pagare e resta.',
   crack: 'Dopo averla giocata premi Prossimo giro: il prezzo crolla a 1.',
   capro: 'Dopo averla giocata porta le tue monete a 0 e premi Prossimo giro: non puoi pagare le tasse e decidi se usarla.',
-  capo: 'Si è giocata da sola appena pescata: hai incassato il Tesoro e la carta è tornata nel mazzo.',
+  capo: 'Si è giocata da sola appena pescata: hai incassato il Tesoro la carta e tutti gli scarti sono tornati nel mazzo, e ne hai pescata un\'altra.',
   insider: 'Dopo averla giocata scegli se attivare la carta vista o metterla in fondo al mazzo.',
   massetteria: 'È davanti a te. Premi Prossimo giro: versi 1 moneta sulla carta invece di pagare le tasse.',
   moda: 'Il prezzo in alto è aumentato di 1.',

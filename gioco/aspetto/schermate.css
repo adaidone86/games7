@@ -220,6 +220,7 @@
 .thumbs button[aria-pressed="true"] { border-color: var(--ink); background: #dcebd0; }
 .thumbs .thumb { width: 48px; height: 48px; }
 textarea { width: 100%; padding: 8px 10px; font: 400 1rem/1.35 var(--sans); color: var(--ink); background: var(--sheet); border: 2px solid var(--ink); border-radius: 6px; resize: none; }
+textarea:disabled { background: #ebe4d3; border-color: var(--rule); cursor: not-allowed; }
 @media (max-height: 499px) { .sheet .foot-row { margin-top: 0; } .thumb-btn { width: 32px; height: 32px; border-width: 2px; } .thumb { width: 22px; height: 22px; }
   .thumbs { margin: 4px 0; } .thumbs button { grid-auto-flow: column; justify-content: center; align-items: center; padding: 4px; } .thumbs .thumb { width: 30px; height: 30px; } textarea { height: 58px; } }
 
@@ -335,11 +336,25 @@ textarea { width: 100%; padding: 8px 10px; font: 400 1rem/1.35 var(--sans); colo
 @media (prefers-reduced-motion: reduce) { .call, .paper-plane { animation: none !important; } }
 
 /* senza rete */
-.net-bar { position: fixed; z-index: 56; left: 50%; bottom: 44px; translate: -50% 0; display: flex; align-items: center; gap: 14px; padding: 8px 14px; background: var(--sheet); border: 2.5px solid var(--ink); border-radius: var(--wobble); box-shadow: 4px 4px 0 var(--ink); white-space: nowrap; }
-.net-bar[hidden] { display: none; }
-.offline #hello::after { content: 'Offline'; display: inline-block; margin-left: 10px; padding: 2px 9px; vertical-align: middle; font-family: Archivo, sans-serif; font-weight: 700; font-size: .8125rem; line-height: 1.4; letter-spacing: 0; color: #fffdf6; background: var(--ink); border-radius: var(--wobble); }
+/* senza rete il logo si svuota e porta il timbro OFFLINE, nel menù e al tavolo */
+.offline .masthead h1, .offline .brand { color: transparent; -webkit-text-stroke: .022em var(--ink); }
+.offline .brand { -webkit-text-stroke: 1px #fffdf6; }
+.offline .brand sup { -webkit-text-stroke: 0; color: #fffdf6; }
+.offline #home .masthead h1::after, .offline #gameCode { -webkit-text-stroke: 0; color: #fffdf6; background: var(--ink); border: 2.5px solid var(--ink); border-radius: var(--wobble); text-transform: uppercase; }
+.offline #home .masthead h1::after { content: 'Offline'; position: absolute; left: 100%; bottom: 8%; margin-left: .3em; padding: .1em .35em .06em; font: 400 max(1.0625rem, .26em)/1.1 var(--display); letter-spacing: .06em; transform: rotate(-9deg); }
+.offline #gameCode { width: fit-content; padding: 2px 7px 1px; font: 400 .9375rem/1.1 var(--display); letter-spacing: .06em; color: var(--ink); background: #fffdf6; border: 0; }
+@media (max-width: 539px) { .offline #home .masthead h1::after { display: block; position: static; width: fit-content; margin: .3em auto .1em; transform: rotate(-3deg); } }
+.offline #gameCode::before { content: none; }
+@media (max-height: 499px) { .offline #home .masthead h1::after { display: inline-block; position: static; vertical-align: .35em; margin-left: .3em; padding: 0 .35em; font-size: .9375rem; } }
 .offline .ico-invita::after, .offline #thumbBtn { opacity: .35; }
+.offline .beta { -webkit-text-stroke: 0; }
+@media (min-width: 540px) and (min-height: 500px) { .offline #home .masthead h1:has(.beta:not([hidden]))::after { left: auto; right: 100%; margin: 0 .3em 0 0; transform: rotate(9deg); } }
 .offline #joinRow label { opacity: .5; }
+/* Opzioni e Tutte le carte: ciò che senza rete non si può cambiare è grigio */
+:is(#nameInput#nameInput, #codeInput#codeInput):disabled { color: var(--soft); -webkit-text-fill-color: var(--soft); opacity: .7; background: #ebe4d3; border-color: var(--rule); cursor: not-allowed; }
+#codeInput#codeInput:disabled::placeholder { color: var(--soft); -webkit-text-fill-color: var(--soft); opacity: .7; }
+.offline .deck-pick.deck-pick button { color: var(--soft); opacity: .6; cursor: not-allowed; }
+.offline .deck-pick.deck-pick button[aria-pressed=true] { background: #ebe4d3; border-color: var(--rule); }
 .offline-pick b { font-size: .9375rem; }
 
 /* trofei */

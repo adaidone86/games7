@@ -49,7 +49,7 @@ Per pubblicarlo su GitHub Pages: **Settings → Pages → Deploy from a branch**
 
 ## Trofei
 
-L'elenco è in `gioco/giocatore/trofei.js`. Su Firebase ogni utente ha solo `trophies/{uid}/{t1…t40}`, con l'ora della conquista: circa 600 byte con i 21 attuali. Si attivano in **Amministrazione → Regole**.
+L'elenco è in `gioco/giocatore/trofei.js`. Su Firebase ogni utente ha solo `trophies/{uid}/{t1…t40}`, con l'ora della conquista: circa 600 byte con i 22 attuali. Si attivano in **Amministrazione → Regole**.
 
 Per aggiungerne uno: una riga in `TROPHIES` con un numero nuovo, e `award('t10')` dove si conquista. Fino a `t40` non serve ripubblicare le regole.
 
@@ -59,7 +59,7 @@ I messaggi passano da `games/{codice}/chat/{chi legge}`, una copia per destinata
 
 ## Giocare senza rete
 
-`sw.js` e `gioco/webapp/offline.js` permettono di giocare contro i bot senza rete. L'app installata scarica da sola circa 1,5 MB; dal browser si fa in **Opzioni → Gioco offline**. La musica resta fuori.
+`sw.js` e `gioco/webapp/offline.js` permettono di giocare contro i bot senza rete. L'app installata scarica da sola circa 1,5 MB; dal browser si fa in **Opzioni → Gioco offline**. La musica resta fuori. Se la rete manca il gioco passa offline da solo, e torna online quando la rete ritorna, ma mai durante una partita. Per provarlo con la rete: **Amministrazione → Regole → Modalità offline**, che si spegne da lì.
 
 - Può farlo solo chi è già entrato da quel dispositivo ed era approvato. Chi viene bloccato perde la copia al primo collegamento.
 - Le partite offline restano sul dispositivo e non entrano nelle statistiche.
@@ -93,7 +93,7 @@ Il gioco sta in `gioco/`, una cartella per argomento.
 | `gioco/aspetto/` | Grafica e sfondo | `style.css` base comune · `tavolo.css` disposizione del tavolo, misure per PC e telefono · `vignetta.css` colori e tratto a inchiostro · `schermate.css` accesso, home, sala e amministrazione su PC |
 | `gioco/aiuto/` | L'Aiuto durante la partita | `testi.js` spiegazioni e suggerimenti, si ritoccano solo qui · `aiuto.js` cosa si sta indicando · `aiuto.css` |
 | `gioco/suoni/` | I suoni, creati dal codice, la musica e la radiolina che li comanda | `suoni.js`, `musica.js`, `radio.js`, `volume.js` |
-| `music/` | I brani: basta aggiungere un file, il gioco lo trova da solo | `mp3` o altri formati audio |
+| `music/` | I brani, in tre cartelle: basta aggiungere o togliere un file, il gioco se ne accorge da solo | `menu/`, `partita/`, `ringraziamenti/`, `LEGGIMI.txt` |
 | `gioco/webapp/` | L'app da installare: icone e istruzioni | `webapp.js` · le impostazioni sono in `manifest.json` (telefono) e `manifest-pc.json` (PC) |
 | `gioco/tutorial/` | Il tutorial | `steps.js` i passi con i loro testi, si ritoccano solo qui · `tutorial.js` il tavolo guidato e il riquadro che spiega · `tutorial.css` |
 | `gioco/admin/` | Solo per l'amministratore | `testbench.js` test delle carte · `tables.js` partite aperte · `stats.js` e `statsview.js` statistiche · `usage.js` uso del gioco ed errori |

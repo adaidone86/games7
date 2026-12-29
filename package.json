@@ -1,14 +1,17 @@
 {
   "name": "setteh",
-  "version": "0.0.32",
+  "version": "0.0.33",
   "license": "UNLICENSED",
   "author": "Giuseppe Daidone, Antonino Daidone",
   "private": true,
   "type": "module",
   "description": "SETTEH™ — gioco di carte multiplayer live (HTML, CSS, JavaScript + Firebase Realtime Database)",
   "scripts": {
+    "pretest": "node tests/musica.js",
     "test": "node tests/run.js",
     "test:rules": "node tests/rules.js",
+    "musica": "node tests/musica.js",
+    "prestart": "node tests/musica.js",
     "start": "python -m http.server 8000"
   }
 }

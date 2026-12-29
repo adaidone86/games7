@@ -1,0 +1,51 @@
+📦 Versione 0.0.33
+
+📅 29 dicembre 2026
+
+📻 MUSICA
+   • Nuova canzone in partita: MasSETTEHria
+   • Accesso e menù, partita e Ringraziamenti hanno ognuno
+     la propria musica
+   • Il gioco suona le canzoni che trova nelle cartelle: per
+     cambiarle basta aggiungere o togliere un file
+   • La radio resta durante il gioco; nelle altre schermate
+     c'è la cassa, che accende e spegne l'audio
+
+👑 CAPO DELLA MASSETTERIA
+   • Rimescola nel mazzo, insieme a sé, anche tutti gli scarti
+
+🏆 TROFEI
+   • «Imprenditore» si vince quando la partita comincia
+     davvero, non quando si apre la sala d'attesa
+
+🖐️ CARTE IN MANO
+   • Le carte stanno più strette, a ventaglio nella mano
+
+🔧 OPZIONI
+   • Tolta la scelta della mano ripetuta: al suo posto è
+     tornato il Gioco offline
+
+✈️ OFFLINE
+   • Senza rete il logo cambia e compare la scritta OFFLINE,
+     nel menù e in partita
+   • Il passaggio è automatico: senza rete il gioco va offline
+     da solo e torna online appena la rete ritorna, mai
+     durante una partita
+   • Il timbro BETA resta anche offline
+   • Offline non parte più la musica dei Ringraziamenti
+   • Offline il giornale delle novità è strappato e non si
+     apre
+   • Offline nelle Opzioni il nome e l'aspetto delle carte
+     sono grigi: si cambiano solo con la rete. Così anche
+     «Unisciti a una partita» nella sala
+   • Offline il messaggio della Beta non si può scrivere né
+     inviare
+   • Nei Ringraziamenti c'è la cassa per spegnere e
+     riaccendere la musica
+   • Offline non c'è nulla di riservato agli amministratori,
+     nemmeno Krogyn e Sponge tra i Capitalisti
+   • Amministrazione → Regole: «Modalità offline» la fa
+     provare anche con la rete; Amministrazione continua a
+     funzionare per intero e la modalità si spegne da lì
+   • Nuovo trofeo «Modalità aereo»: finisci una partita
+     offline, vinta o persa

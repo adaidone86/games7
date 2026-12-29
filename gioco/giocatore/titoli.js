@@ -2,6 +2,8 @@
 // Ringraziamenti & Licenza: i testi scorrono verso l'alto e scompaiono in lontananza, come i titoli di un film di fantascienza.
 // I ringraziamenti stanno nel file RINGRAZIAMENTI, la licenza in LICENSE: qui si leggono a ogni apertura.
 // Un tocco ferma e fa ripartire; rotella, frecce o dito portano avanti e indietro. Alla fine si torna al menù da soli.
+import { creditsMusic } from '../suoni/musica.js';
+import { musicButton } from '../suoni/radio.js';
 
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 const esc = s => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -44,7 +46,9 @@ export async function showCredits(opener) {
       <h2>Licenza</h2>${license}
     </div></div></div>
     <div class="credits-nav"><button type="button" class="btn" data-pause>Pausa</button><button type="button" class="btn primary" data-close>Chiudi</button></div>`;
+  if (!document.documentElement.classList.contains('offline')) box.querySelector('.credits-nav').append(musicButton()); // senza rete non c'è musica
   document.body.append(box);
+  creditsMusic(true);
   const crawl = box.querySelector('.crawl'), pause = box.querySelector('[data-pause]'), shutBtn = box.querySelector('[data-close]');
 
   let pos = 0, last = 0, playing = true, frame = 0, drag = null;
@@ -71,7 +75,7 @@ export async function showCredits(opener) {
   const onResize = () => { const before = size; size = em(); pos *= size / before; paint(); };
   const onKey = e => {
     if (e.key === 'Escape') { e.stopImmediatePropagation(); shut(); }
-    else if (e.key === 'Tab') { e.preventDefault(); (document.activeElement === shutBtn && !box.classList.contains('calm') ? pause : shutBtn).focus(); }
+    else if (e.key === 'Tab') { e.preventDefault(); const all = [...box.querySelectorAll('.credits-nav button')].filter(b => b.offsetWidth); all.at((all.indexOf(document.activeElement) + (e.shiftKey ? -1 : 1)) % all.length).focus(); }
     else if (e.key === 'ArrowDown' && !still.matches) { e.preventDefault(); move(size * 2); }
     else if (e.key === 'ArrowUp' && !still.matches) { e.preventDefault(); move(-size * 2); }
   };
@@ -83,6 +87,7 @@ export async function showCredits(opener) {
     box.classList.add('closing');
     setTimeout(() => box.remove(), still.matches ? 0 : 300);
     open = false;
+    creditsMusic(false);
     opener?.focus({ preventScroll: true });
   }
   addEventListener('keydown', onKey, true);
