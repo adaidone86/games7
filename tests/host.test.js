@@ -270,6 +270,22 @@ test('i personaggi riservati: si scelgono, non capitano mai per caso', async () 
   }
 });
 
+test('ogni personaggio ha la sua carta da guardare', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const { FIGURES, VIPS } = await import('../gioco/personaggi/roster.js');
+  for (const id of [...FIGURES, ...VIPS, 'retro']) assert.ok((await readFile(new URL(`../gioco/carte/personaggi/${id}.webp`, import.meta.url))).length > 1000, id);
+});
+
+test('al tavolo ognuno si muove con i suoi tempi', async () => {
+  const { timing, MARKET } = await import('../gioco/personaggi/moods.js');
+  const who = ['a', 'b', 'c', 'd', 'e', 'f', MARKET, 'tesoriere'];
+  const read = u => timing(u).match(/^--clock:(-\d+)ms;--tempo:([\d.]+);--since:(-?\d+)ms$/).slice(1).map(Number);
+  const [clocks, tempos] = [0, 1].map(i => who.map(u => read(u)[i]));
+  assert.equal(new Set(tempos).size, who.length);
+  assert.ok(tempos.every(t => t >= .8 && t <= 1.25));
+  clocks.forEach((c, i) => clocks.slice(i + 1).forEach(d => assert.ok(Math.abs(c - d) > 500, `${c} e ${d} sono troppo vicini`)));
+});
+
 test('ogni carta ha il suo disegno', async () => {
   const { existsSync } = await import('node:fs');
   for (const f of ['retro-azione', 'retro-mercato', 'retro-mercato-mazzo']) assert.ok(existsSync(new URL(`../gioco/carte/originali2/${f}.webp`, import.meta.url)), `manca ${f}`);

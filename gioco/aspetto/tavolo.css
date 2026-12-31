@@ -157,22 +157,18 @@ html[data-holds="sinistra"] .hands.following:not(.holding) .gioca { --x: var(--p
 .play.throw .mano, html[data-holds="sinistra"] .play.throw:not(.rival) .mano { left: calc(50% - var(--gx, .5) * var(--m)); top: calc(50% - var(--gy, .45) * var(--m)); transform: rotate(18deg); }
 html[data-holds="sinistra"] .play.throw:not(.rival) .mano.mano { transform: rotate(-18deg); }
 .play.throw.rival .mano { transform: rotate(198deg); }
-/* le monete posate per pagare e il dito che indica */
-.scene .pay { position: absolute; --m: 230px; }
-.pay svg { position: absolute; left: -29px; top: 0; width: 58px; }
-.carry { position: absolute; left: 0; }
-.carry svg { z-index: 1; }
-.pay .mano { left: calc(-31px - var(--gx, .5) * var(--m)); top: calc(5px - var(--gy, .2) * var(--m)); transform: rotate(132deg); }
-html[data-holds="sinistra"] .pay .mano { left: calc(31px - var(--gx, .5) * var(--m)); transform: rotate(-132deg); }
-.pay .davanti { z-index: 2; }
+/* chi paga spinge le sue monete sul tavolo (.push), e il dito che indica */
+.scene.pushing { inset: 0; }
+.push { position: absolute; inset: 0; }
+.push > * { position: absolute; left: 0; top: 0; }
+.push .mano { left: calc(var(--gx, .5) * var(--m) * -1); top: calc((var(--gy, .2) - .1) * var(--m) * -1); }
+.stake svg { position: absolute; left: calc(var(--coin) / -2); top: calc(var(--coin) / -3); width: var(--coin); }
+.stake svg:nth-child(2) { translate: 0 -19%; } .stake svg:nth-child(3) { translate: 0 -38%; } .stake svg:nth-child(4) { translate: 0 -57%; } .stake svg:nth-child(5) { translate: 0 -76%; }
 .point { --m: 230px; position: absolute; }
 .point .mano { left: calc(var(--gx, .5) * var(--m) * -1); top: calc(var(--gy, .2) * var(--m) * -1); transform: rotate(8deg); }
 html[data-holds="sinistra"] .point .mano { transform: rotate(-8deg); }
 @media (max-width: 899px), (max-height: 559px) {
-  .scene .pay, .point { --m: 150px; }
-  .pay svg { left: -20px; width: 40px; }
-  .pay .mano { left: calc(-21px - var(--gx, .5) * var(--m)); top: calc(3px - var(--gy, .2) * var(--m)); }
-  html[data-holds="sinistra"] .pay .mano { left: calc(21px - var(--gx, .5) * var(--m)); }
+  .point { --m: 150px; }
 }
 
 /* ---------------------------------------------------------------- tavolo fisso

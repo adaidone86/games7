@@ -811,6 +811,8 @@ test('Pubblicizzare e Bolla: la spesa si vede prima del guadagno, le Nuove Tasse
   await play(b, 'pubblicizzare');
   assert.deepEqual(b.pub.flow, { n: n + 1, first: { T1: 1 }, last: {} });
   assert.equal(P(b).T1.coins, 15); // −1 e poi +2
+  const giver = b.pub.seats.filter(u => u !== 'T1' && b.pub.players[u].role === 'cap');
+  assert.deepEqual(b.pub.given.list, giver.map(from => ({ from, to: 'T1', coins: 1 }))); // ognuno spinge la sua moneta
   const c = table({}, { law: 'nuovetasse' });
   await play(c, 'bolla'); // prezzo 3: 3 Setteh™ a 5 monete
   assert.deepEqual([c.pub.flow.first, c.pub.flow.last, P(c).T1.coins], [{ T1: 4 }, { T1: 1 }, 24]);

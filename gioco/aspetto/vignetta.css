@@ -341,3 +341,14 @@ html[data-cards^="originali"] .card-rule { display: block; max-width: 640px; pad
 .hand .card .marks { z-index: 2; order: 0; align-self: stretch; align-items: flex-start; height: 0; margin: 0; border: 0; justify-content: flex-start; gap: calc(var(--mk) * .16); padding: 0 calc(var(--mk) * .3); }
 .hand .card .marks svg { height: var(--mk); margin-top: 3px; }
 .hand .card.card:has(.marks)::before { margin-top: calc(var(--mk) + 2px); }
+
+/* le carte dei personaggi: immagini intere, uguali con ogni aspetto delle carte */
+.gallery.figures { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.figure-card { display: block; width: 100%; height: auto; border-radius: 6px; box-shadow: 0 0 0 1px var(--ink), 3px 4px 0 rgb(23 19 15 / .32); }
+html .card-view.who.who { --ch: min(76dvh, 620px, 118vw); }
+.who .card3d { aspect-ratio: .716; }
+.who .card3d :is(.card-side, .figure-card) { border-radius: 6px; }
+.who .figure-card { height: 100%; box-shadow: none; }
+.card3d .back.figure { border: 0; outline: 0; background: #17130f url("../carte/personaggi/retro.webp") 50% 50% / 100% 100% no-repeat; }
+.card3d .back.figure > * { visibility: hidden; }
+@media (max-height: 559px) { html .card-view.who.who { --ch: 92dvh; } }

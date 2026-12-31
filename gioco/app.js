@@ -26,7 +26,7 @@ import { figure, liveFigure } from './personaggi/cast.js';
 import { startGates } from './personaggi/ingresso.js';
 import { startShowcase } from './personaggi/vetrina.js';
 import * as moods from './personaggi/moods.js';
-import { FIGURES, figureOf, nameOf } from './personaggi/roster.js';
+import { FIGURES, VIPS, figureOf, mottoOf, nameOf } from './personaggi/roster.js';
 import { characterOf } from './bot/characters.js';
 import { myFigure, setFigure, pickerHTML, unlockReserved } from './personaggi/picker.js';
 import { musicFor, startMusic, noMusic } from './suoni/musica.js';
@@ -206,14 +206,21 @@ function cardHTML(kind, k, { cls = '', id = '', i = 0 } = {}) {
 // La carta Mercato in grande: un foglio orizzontale, come quando viene annunciata.
 const lawHTML = k => `<div class="newspaper" style="${art(k)}"><i class="law-art" aria-hidden="true"></i><p class="masthead-line">SETTEH™ · Ultim'ora dal Mercato</p><h2>${esc(MARKET[k].name)}</h2><p>${esc(MARKET[k].text)}</p></div>`;
 
+// Le carte dei personaggi: solo da guardare, uguali con ogni aspetto. Senza rete non si vedono i riservati.
+const figureCards = () => [...FIGURES.filter(id => id.endsWith('-m')).flatMap(id => [id, id.replace('-m', '-f')]), ...(offline ? [] : VIPS)];
+const figureCardHTML = id => `<img class="figure-card" src="gioco/carte/personaggi/${id}.webp?v=${$('version').textContent}" alt="" width="744" height="1039" draggable="false">`;
+
 // La raccolta: tutte le carte del gioco, per tutti. Con un tocco si aprono in grande.
 function renderGallery() {
   const lists = { action: Object.values(ACTION), market: Object.values(MARKET) };
   const total = l => l.reduce((n, c) => n + c.copies, 0);
   patch($('galleryTabs'), gallery, () => Object.entries({ action: 'Azione', market: 'Mercato' }).map(([k, text]) =>
-    `<button data-act="galleryTab" data-tab="${k}" aria-pressed="${k === gallery}">${text}: ${lists[k].length} diverse, ${total(lists[k])} in tutto</button>`).join(''));
+    `<button data-act="galleryTab" data-tab="${k}" aria-pressed="${k === gallery}">${text}: ${lists[k].length} diverse, ${total(lists[k])} in tutto</button>`).join('') + `<button data-act="galleryTab" data-tab="figure" aria-pressed="${gallery === 'figure'}">Personaggi: ${figureCards().length}</button>`);
   patch($('galleryBody'), gallery, () => {
     $('galleryBody').scrollTop = 0;
+    if (gallery === 'figure') {
+      return `<div class="gallery figures">${figureCards().map(id => `<button type="button" data-act="viewCard" data-kind="figure" data-key="${id}" data-name="${esc(nameOf(id))}" aria-label="${esc(nameOf(id))}. ${esc(mottoOf(id))}">${figureCardHTML(id)}</button>`).join('')}</div>`;
+    }
     return `<div class="gallery ${gallery}">${lists[gallery].map(c => `<button type="button" data-act="viewCard" data-kind="${gallery}" data-key="${c.key}" data-name="${esc(c.name)}" aria-label="${esc(c.name)}, ${c.copies} nel mazzo. ${esc(c.text)}">
       ${gallery === 'market' ? lawHTML(c.key) : cardHTML('action', c.key)}<b class="copies" title="Copie nel mazzo">×${c.copies}</b></button>`).join('')}</div>`;
   });
@@ -923,7 +930,7 @@ function paintOffline() {
   const ready = offline || isSaved(deck());
   box.innerHTML = `<span>Gioco offline</span>${ready ? '<b>Pronto: puoi giocare contro i bot anche senza rete.</b>'
     : !canSave() ? '<b>Questo browser non lo permette.</b>'
-      : isSaving() ? `<b>${identity() ? 'Aggiorno le carte per giocare senza rete…' : 'Sto scaricando…'}</b>` : `<button type="button" class="btn small" data-act="saveOffline">Scarica (circa ${{ gioco: '1,5', inchiostro: '2', originali: '2,8', originali2: '4,5' }[deck()]} MB)</button>`}`;
+      : isSaving() ? `<b>${identity() ? 'Aggiorno le carte per giocare senza rete…' : 'Sto scaricando…'}</b>` : `<button type="button" class="btn small" data-act="saveOffline">Scarica (circa ${{ gioco: '2,5', inchiostro: '3', originali: '3,8', originali2: '5,5' }[deck()]} MB)</button>`}`;
 }
 
 function openOffline() {
@@ -1799,7 +1806,7 @@ const HANDLERS = {
     const card = priv.hand.find(c => c.id === ui.selected);
     showCard(cardHTML('action', card.key), ACTION[card.key].name, document.querySelector(`#hand [data-card="${CSS.escape(card.id)}"]`));
   },
-  viewCard: el => showCard(el.dataset.kind === 'market' ? lawHTML(el.dataset.key) : cardHTML('action', el.dataset.key), el.dataset.name || el.textContent, el),
+  viewCard: el => showCard(el.dataset.kind === 'figure' ? figureCardHTML(el.dataset.key) : el.dataset.kind === 'market' ? lawHTML(el.dataset.key) : cardHTML('action', el.dataset.key), el.dataset.name || el.textContent, el),
   // sugli schermi piccoli si apre un pannello alla volta
   // Dove c'è posto la Cronaca è già aperta e il tasto la chiude; altrimenti si apre sopra il tavolo.
   // Nel Test vale anche per il Banco di prova: Cronaca e Test stanno nello stesso posto, uno alla volta.

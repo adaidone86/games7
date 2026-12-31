@@ -255,40 +255,72 @@ function card(html, who, mine, ground) {
   });
 }
 
-// Quando pago, la mano posa le monete sul tavolo: l'ultima la mette in cima, poi vanno al Mercato.
-function pay(n) {
-  const [under, over] = handHTML();
-  const stack = Math.min(n, 5);
-  enqueue({
-    html: `<div class="pay">${coinHTML().repeat(stack - 1)}<div class="carry">${under}${coinHTML()}${over}</div></div>`,
-    async run(el) {
-      const hands = document.querySelector('.hands');
-      const right = holds() === 'sinistra';
-      const side = right ? 1 : -1;
-      const root = el.firstElementChild;
-      const carry = root.querySelector('.carry');
-      const spot = centre($('piles'));
-      if (!spot) return;
-      const box = el.getBoundingClientRect();
-      root.style.cssText = `left:${spot.x - box.left}px;top:${spot.y - box.top}px`;
-      [...root.children].forEach((c, i) => { c.style.top = `${-i * 11}px`; });
-      const arms = carry.querySelectorAll('.mano');
-      pose(arms, 'moneta', { right, back: true, spot: 'moneta' });
-      const far = `${side * 50}vw -46vh`;
-      hands.classList.add('away');
-      try {
-        await done(carry.animate({ translate: [far, '0 -14px', '0 0'] }, { duration: 460, easing: 'cubic-bezier(.2,.8,.3,1)' }), 700);
-        play('coin');
-        pose(arms, 'posata', { right, back: true, spot: 'moneta', ms: 110 });
-        await wait(110);
-        arms.forEach(m => m.animate({ translate: ['0 0', far] }, { duration: 320, easing: 'ease-in', fill: 'forwards' }));
-        await wait(320);
-      } finally { hands.classList.remove('away'); }
-      const bank = centre($('stand'));
-      await done(root.animate({ translate: ['0 0', bank ? `${bank.x - spot.x}px ${bank.y - spot.y}px` : '0 -40px'], opacity: [1, 1, 0] }, { duration: 320, easing: 'ease-in', fill: 'forwards' }), 450);
-    },
-  });
+// Chi paga allunga il braccio dal suo posto e spinge le monete verso chi le riceve: { from, to, coins },
+// con `to` = 'market' per il Mercato. Se pagano in tanti, ognuno parte e si muove con i suoi tempi.
+const seatOf = u => document.querySelector(`#seats .seat[data-uid="${CSS.escape(u)}"]`);
+async function push(el, list, uid) {
+  const edge = document.querySelector('#seats .table-edge')?.getBoundingClientRect();
+  const loot = document.querySelector('#loot [data-grab="coins"] svg');
+  const mine = loot && centre(loot);
+  if (!edge?.width || !mine || calm.matches) return;
+  el.classList.add('pushing');
+  const box = el.getBoundingClientRect();
+  const spot = u => {
+    if (u === uid) return mine;
+    if (u === 'market') return centre(document.querySelector('#stand .stall') ?? $('stand'));
+    const seat = seatOf(u) && centre(seatOf(u));
+    return seat && { x: seat.x, y: edge.bottom + 8, w: seat.w };
+  };
+  const hands = document.querySelector('.hands');
+  if (list.some(g => g.from === uid)) hands.classList.add('away');
+  try { await Promise.all(list.map((g, i) => arm(g, i))); } finally { hands.classList.remove('away'); }
+
+  async function arm({ from, to, coins }, i) {
+    const a = spot(from), b = spot(to);
+    if (!a || !b) return;
+    const me = from === uid;
+    const m = me ? hands.querySelector('.mano').clientWidth || 150 : Math.min(150, a.w * 1.25);
+    const coin = m * .3;
+    // la spalla: dietro il bordo del tavolo per gli avversari, in basso per chi guarda
+    const base = me ? { x: a.x + (holds() === 'sinistra' ? -40 : 40), y: innerHeight + 40 } : { x: a.x, y: edge.top };
+    const start = me ? a : { x: a.x, y: edge.bottom + coin * .5 };
+    const deep = Math.min(120, (innerHeight - edge.bottom) * .34); // tra vicini le monete passano comunque dal tavolo
+    const mid = me ? { x: a.x + (b.x - a.x) * .5, y: a.y + (b.y - a.y) * .5 } : { x: a.x + (b.x - a.x) * .42, y: to === uid ? start.y + (b.y - start.y) * .5 : start.y + deep };
+    const turn = p => Math.atan2(p.x - base.x, base.y - p.y) * 180 / Math.PI;
+    const near = d => (d < 0 && !me ? d + 360 : d); // il braccio non fa il giro largo
+    const at = p => `translate(${(p.x - box.left).toFixed(1)}px, ${(p.y - box.top).toFixed(1)}px) rotate(${near(turn(p)).toFixed(1)}deg)`;
+    const lay = p => `translate(${(p.x - box.left).toFixed(1)}px, ${(p.y - box.top).toFixed(1)}px)`;
+    const hidden = me ? { x: base.x, y: base.y + m } : { x: base.x, y: base.y - m * .1 };
+    const node = document.createElement('div');
+    node.className = 'push';
+    node.style.cssText = `--m:${m.toFixed(0)}px;--coin:${coin.toFixed(0)}px${me ? '' : `;clip-path:inset(${(edge.top - box.top).toFixed(0)}px 0 0)`}`;
+    const [under, over] = handHTML();
+    node.innerHTML = `<div class="reach">${under}${over}</div><div class="stake">${Array.from({ length: Math.min(coins, 5) }, (_, n) => coinHTML(n)).join('')}</div>`;
+    const [reach, stake] = node.children;
+    reach.style.transform = me ? `${lay(hidden)} rotate(0deg)` : `${lay(hidden)} rotate(180deg)`;
+    stake.style.transform = lay(me ? start : hidden);
+    el.append(node);
+    pose(reach.querySelectorAll('.mano'), 'riposo', { right: me ? holds() === 'sinistra' : i % 2 === 0, back: true, spot: 'punte' });
+    const pace = me ? 1 : .9 + (i * .618 % 1) * .35;
+    const move = (e, frames, ms, easing, delay = 0) => e.animate({ transform: frames }, { duration: ms * pace, delay, easing, fill: 'forwards' });
+    if (i) await wait(110 * i + (i * .37 % 1) * 160);
+    const rest = reach.style.transform;
+    const come = move(reach, [rest, at(start)], 340, 'ease-out');
+    if (!me) move(stake, [lay(hidden), lay(start)], 340, 'ease-out');
+    await done(come, 700);
+    play('coin');
+    move(stake, [lay(start), lay(mid)], 480, 'cubic-bezier(.4,0,.5,1)');
+    await done(move(reach, [at(start), at(mid)], 480, 'cubic-bezier(.4,0,.5,1)'), 900);
+    // un'ultima spinta: le monete scivolano da sole fino a chi le riceve e la mano torna indietro
+    const back = move(reach, [at(mid), at(start), rest], 520, 'ease-in-out', 60);
+    const goal = to === uid || to === 'market' ? b : { x: b.x, y: edge.bottom - coin * .2 };
+    await done(stake.animate({ transform: [lay(mid), lay(goal), lay(goal)], opacity: [1, 1, 0], offset: [0, .8, 1] }, { duration: 460 * pace, easing: 'cubic-bezier(.2,.7,.4,1)', fill: 'forwards' }), 800);
+    await done(back, 800);
+  }
 }
+
+// Quello che pago io al Mercato.
+const pay = (n, uid) => enqueue({ html: '', run: el => push(el, [{ from: uid, to: 'market', coins: n }], uid) });
 
 // Il dito indica il Capitalista scelto e lo tocca due volte.
 let pointing = null;
@@ -489,13 +521,14 @@ function changeSound(before, now, uid) {
 
 // Spese e guadagni della stessa mossa, uno dopo l'altro: per esempio Pubblicizzare, −1 a chi la gioca e poi +1 per ogni altro.
 const shift = (players, coins, sign) => Object.fromEntries(Object.entries(players).map(([u, p]) => [u, coins?.[u] ? { ...p, coins: p.coins + sign * coins[u] } : p]));
-async function moneySteps(before, now, uid, flow) {
+async function moneySteps(before, now, uid, flow, hands) {
   const steps = [before];
   if (flow?.first) steps.push(shift(before, flow.first, -1));
   if (flow?.last) steps.push(shift(now, flow.last, 1));
   steps.push(now);
   for (let i = 1; i < steps.length; i++) {
     if (i > 1) await wait(1100);
+    if (i === (flow?.first ? 2 : 1)) await hands?.(); // prima si vede chi spinge le monete, poi cambiano i conti
     rowChanges(steps[i - 1], steps[i], uid);
   }
 }
@@ -664,12 +697,16 @@ export async function demo(name, { pub, uid, rival, card: cardHtml, news: newsHt
   const row = change => onScreen(document.querySelector(`.prow[data-uid="${CSS.escape(uid)}"]`),
     () => rowChanges(pub.players, { ...pub.players, [uid]: { ...pub.players[uid], ...change } }, uid));
   const { coins, setteh } = pub.players[uid];
+  const rivals = () => pub.seats.filter(u => u !== uid && pub.players[u].role === 'cap' && !pub.players[u].bankrupt);
   const shows = {
     dice: () => dice(die, 'Dado di prova', true),
     diceRival: () => dice(die, `Dado di ${pub.players[rival].name}`, false),
     mine: () => card(cardHtml, `${pub.players[uid].name} gioca`, true),
     rival: () => card(cardHtml, `${pub.players[rival].name} gioca`, false),
-    pay: () => pay(3),
+    pay: () => pay(3, uid),
+    payRival: () => enqueue({ html: '', run: el => push(el, [{ from: uid, to: rival, coins: 3 }], uid) }),
+    paid: () => enqueue({ html: '', run: el => push(el, rivals().map((u, i) => ({ from: u, to: uid, coins: 1 + i % 3 })), uid) }),
+    paidRival: () => enqueue({ html: '', run: el => push(el, rivals().filter(u => u !== rival).map(u => ({ from: u, to: rival, coins: 1 })), uid) }),
     point: () => pointAt(document.querySelector(`#seats .seat[data-uid="${CSS.escape(rival)}"]`)),
     news: () => news(newsHtml),
     turn: yourTurn,
@@ -682,7 +719,8 @@ export async function demo(name, { pub, uid, rival, card: cardHtml, news: newsHt
     spendGain: () => {
       const others = Object.fromEntries(pub.seats.filter(u => u !== uid && pub.players[u].role === 'cap').map(u => [u, 1]));
       const n = Object.keys(others).length;
-      return onScreen(document.querySelector('.prow'), () => moneySteps(pub.players, shift(shift(pub.players, others, -1), { [uid]: n - 1 }, 1), uid, { first: { [uid]: 1 } }));
+      enqueue({ html: '', run: el => moneySteps(pub.players, shift(shift(pub.players, others, -1), { [uid]: n - 1 }, 1), uid, { first: { [uid]: 1 } },
+        () => push(el, Object.keys(others).map(u => ({ from: u, to: uid, coins: 1 })), uid)) });
     },
     coinsUp: () => row({ coins: coins + 3 }),
     coinsDown: () => row({ coins: coins - 2 }),
@@ -716,7 +754,7 @@ export function update(pub, uid, hand, draw) {
     code: pub.code, status: pub.status, giro: pub.giro, players: pub.players, market: pub.market.active, price: pub.market.price,
     quick: pub.pending?.type === 'quick' ? pub.pending.deadline : null,
     drawing: pub.pending?.type === 'draw' ? pub.pending.uid : null,
-    dice: pub.dice?.at ?? null, outcome: pub.outcomes?.at(-1)?.n ?? 0, flow: pub.flow?.n ?? 0, turn: pub.turn.uid, line: pub.log.at(-1), ground: (pub.ground || []).map(c => c.id),
+    dice: pub.dice?.at ?? null, outcome: pub.outcomes?.at(-1)?.n ?? 0, flow: pub.flow?.n ?? 0, given: pub.given?.n ?? 0, turn: pub.turn.uid, line: pub.log.at(-1), ground: (pub.ground || []).map(c => c.id),
     hand: hand?.map(c => c.id), // dopo un ricaricamento la mano arriva un attimo più tardi: non è una pescata
     action: { deck: pub.actionDeckCount, discard: pub.actionDiscard?.count ?? 0 },
     marketPile: { deck: pub.market.deckCount, discard: pub.market.discard?.count ?? 0 },
@@ -740,8 +778,8 @@ export function update(pub, uid, hand, draw) {
     const played = text.match(/^\S+ (.+) gioca (?:«(.+?)»|una (Bustarella))/u);
     const html = played && draw.card(played[2] || played[3]);
     if (html) card(html, `${played[1]} gioca`, played[1] === pub.players[uid]?.name, laid.shift());
-    const paid = text.match(/^\S+ (.+?) (?:compra un Setteh™.*? per|gioca in Borsa) (\d+) monet/u) || text.match(/^🤝 .+ a (.+) per (\d+) monet/u);
-    if (paid && Number(paid[2]) && paid[1] === pub.players[uid]?.name) pay(Number(paid[2]));
+    const paid = text.match(/^\S+ (.+?) (?:compra un Setteh™.*? per|gioca in Borsa) (\d+) monet/u);
+    if (paid && Number(paid[2]) && paid[1] === pub.players[uid]?.name) pay(Number(paid[2]), uid);
   }
   const closer = now.giro !== before.giro && now.status === 'playing' ? drawFirst(before, now, uid, draw.back) : null;
   const big = Object.keys(ALARMS).find(g => before.giro < g && now.giro >= g);
@@ -753,7 +791,8 @@ export function update(pub, uid, hand, draw) {
   if (now.price !== before.price) pop($('statPrice'));
   // Dopo dado e carte, altrimenti il risultato si vedrebbe in anticipo.
   if (now.price !== before.price || JSON.stringify(before.players) !== JSON.stringify(now.players)) {
-    enqueue({ html: '', run: async () => { await moneySteps(before.players, now.players, uid, now.flow > before.flow ? pub.flow : null); moods.release(); } });
+    const given = now.given > before.given ? pub.given.list : null;
+    enqueue({ html: '', run: async el => { await moneySteps(before.players, now.players, uid, now.flow > before.flow ? pub.flow : null, given && (() => push(el, given, uid))); moods.release(); } });
   }
   pileChanges(piles(before), piles(now), uid, draw.back, closer);
   const fresh = before.hand && now.hand ? now.hand.filter(id => !before.hand.includes(id)) : [];

@@ -58,16 +58,17 @@ export function showCard(cardHTML, name, from) {
   closeCard();
   source = { el: from, at: { x: innerWidth / 2, y: innerHeight, h: 60 } };
   view = document.createElement('div');
-  view.className = `overlay card-view ${from.dataset.kind === 'market' ? 'law' : ''}`;
+  view.className = `overlay card-view ${{ market: 'law', figure: 'who' }[from.dataset.kind] ?? ''}`;
   view.innerHTML = `<div class="card3d" role="dialog" aria-modal="true"><div class="turning">
       <div class="card-side">${cardHTML}<i class="shine"></i></div>
-      <div class="card-side back ${from.dataset.kind || 'action'}" aria-hidden="true"><b>${from.dataset.kind === 'market' ? 'Mercato' : 'Azione'}</b><span>SETTEH™</span></div>
+      <div class="card-side back ${from.dataset.kind || 'action'}" aria-hidden="true"><b>${{ market: 'Mercato', figure: 'Capitalisti' }[from.dataset.kind] ?? 'Azione'}</b><span>SETTEH™</span></div>
     </div></div>
     <p class="card-rule"></p>
     <p class="card-view-hint">Muovi per inclinarla, tocca la carta per girarla</p>
     <button type="button" class="btn primary">Chiudi</button>`;
   // Sulle carte originali alcune regole sono superate: sotto si legge sempre quella in uso.
   view.querySelector('.card-rule').textContent = `Regola in uso: ${view.querySelector('.ctext, .newspaper > p:last-child')?.textContent}`;
+  if (from.dataset.kind === 'figure') view.querySelector('.card-rule').remove(); // i personaggi non hanno regole
   const box = enter(name);
   let down = [0, 0];
   view.onpointerdown = e => { down = [e.clientX, e.clientY]; };

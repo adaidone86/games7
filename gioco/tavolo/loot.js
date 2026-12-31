@@ -7,8 +7,8 @@ const coin = (x, y, color) => `<g transform="translate(${x} ${y})"><path d="M-15
   <path d="M-11 4V9M-5 6V11M2 6V12M8 5V10" stroke="#17130f" stroke-width="1.3"/><ellipse rx="15" ry="6" fill="${color}" stroke="#17130f" stroke-width="2"/>
   <path d="M-4 -2.4H4L-1 3" fill="none" stroke="#17130f" stroke-width="1.8"/></g>`;
 
-// Una moneta sola, per la mano che paga.
-export const coinHTML = () => `<svg viewBox="-17 -8 34 22" aria-hidden="true">${coin(0, 0, '#8fb573')}</svg>`;
+// Una moneta sola, per la mano che paga: in pila i colori si alternano.
+export const coinHTML = (n = 0) => `<svg viewBox="-17 -8 34 22" aria-hidden="true">${coin(0, 0, n % 2 ? '#fffdf6' : '#8fb573')}</svg>`;
 
 function piles(coins) {
   const shown = Math.min(coins, PILE * PILES);

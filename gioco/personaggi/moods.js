@@ -27,6 +27,18 @@ export function reaction(a, b, price) {
   return coins <= -2 || sevens < 0 && coins <= 0 ? 'anger' : null;
 }
 
+// Ognuno ha il suo passo: parte da un punto diverso, va un po' più svelto o più lento e reagisce con un attimo
+// di ritardo suo. Così al tavolo nessuno respira, si volta o esulta insieme a un altro.
+const paces = new Map(); // chi -> { from (ms), tempo, lag (ms) }
+function paceOf(who) {
+  if (!paces.has(who)) {
+    const n = paces.size + 1;
+    const spread = k => (n * k) % 1; // valori sempre lontani tra loro, anche tra vicini
+    paces.set(who, { from: Math.round(spread(.618) * 60_000 + n * 1370), tempo: +(.82 + spread(.7548) * .4).toFixed(3), lag: who === MARKET ? 0 : Math.round(60 + spread(.5698) * 480) });
+  }
+  return paces.get(who);
+}
+
 function show(uid, mood, ms) {
   const entry = { mood, at: performance.now() };
   shown.set(uid, entry);
@@ -34,7 +46,7 @@ function show(uid, mood, ms) {
     if (shown.get(uid) !== entry) return;
     shown.delete(uid);
     redraw();
-  }, ms);
+  }, ms + paceOf(uid).lag);
 }
 
 // Tutti i Capitalisti ancora in gioco insieme: tremano o piangono quando arriva una brutta notizia.
@@ -93,5 +105,6 @@ export const moodKey = uid => { const m = shown.get(uid); return m && m.mood + m
 // Il tavolo si ridisegna spesso: le animazioni riprendono dal punto in cui erano.
 export const timing = uid => {
   const now = performance.now();
-  return `--clock:-${Math.round(now)}ms;--since:-${Math.round(now - (shown.get(uid)?.at ?? now))}ms`;
+  const { from, tempo, lag } = paceOf(uid);
+  return `--clock:${-Math.round(now + from)}ms;--tempo:${tempo};--since:${shown.has(uid) ? Math.round(shown.get(uid).at + lag - now) : 0}ms`;
 };

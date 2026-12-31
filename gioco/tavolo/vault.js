@@ -3,6 +3,7 @@
 // carte dei Membri, che ci finiranno quando si chiudono. Cresce finché il Capo non lo svuota.
 // Lo apre il Tesoriere: per incassare, e per consegnare tutto al Capitalista che riscuote.
 import { play } from '../suoni/suoni.js';
+import { timing } from '../personaggi/moods.js';
 import { sackSVG, treasurer } from '../personaggi/tesoriere.js';
 
 const LINE = 'stroke="#1c1712" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"';
@@ -82,7 +83,7 @@ export function vaultHTML({ inside, coming, from: before }) {
   const many = n => (n === 1 ? '1 moneta' : `${n} monete`);
   const size = (.78 + Math.min(inside, 30) / 30 * .22).toFixed(3); // più è ricco, più è grande
   return `<svg viewBox="-84 -52 284 197" class="${act}" role="img" aria-label="Il Tesoriere e il Tesoro della MasSETTEria: ${many(inside)}${coming ? `, ${coming} in arrivo` : ''}">
-    <g class="treasurer"><g transform="translate(-68 -50) scale(.77)">${treasurer()}</g></g>
+    <g class="treasurer" style="${timing('tesoriere')}"><g transform="translate(-68 -50) scale(.77)">${treasurer()}</g></g>
     <g class="chest" style="--size:${size};--now:${ajar(inside).toFixed(3)};--was:${ajar(before.inside).toFixed(3)}">
       <g class="lid-open"><path d="M54 76V44Q54 12 86 12H154Q186 12 186 44V76Z" fill="${INK}" ${LINE}/><path d="M64 74V47Q64 22 89 22H151Q176 22 176 47V74Z" fill="#4a4034"/></g>
       ${act === 'gives' ? heap(before.inside, 0, true) : heap(inside, before.inside)}

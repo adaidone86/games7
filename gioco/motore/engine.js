@@ -124,6 +124,15 @@ function split(s, phase, uid, coins) {
   flow[phase][uid] = (flow[phase][uid] || 0) + coins;
 }
 
+// Le monete passate da un Capitalista a un altro nella mossa in corso: al tavolo si vede chi le spinge e verso chi.
+let given = null;
+function passed(s, from, to, coins) {
+  if (coins <= 0 || typeof to !== 'string' || !s.players[to] || !alive(s, to)) return;
+  if (!given || s.given !== given) given = s.given = { n: (s.given?.n || 0) + 1, list: [] };
+  const same = given.list.find(g => g.from === from && g.to === to);
+  if (same) same.coins += coins; else given.list.push({ from, to, coins });
+}
+
 function receive(s, uid, amount, why) {
   if (amount <= 0 || !alive(s, uid)) return;
   const p = s.players[uid];
@@ -162,6 +171,7 @@ function pay(s, uid, amount, to = 'market', why) {
     log(s, `${p.name} deve pagare ${mon(amount)}${why ? ` (${why})` : ''} e ne ha ${p.coins}: decide se usare il Capro Espiatorio.`);
     const owed = amount - p.coins;
     credit(s, to, p.coins);
+    passed(s, uid, to, p.coins);
     p.coins = 0;
     next(s, { op: 'caproDebt', uid, owed, to, why: why || null, by: s.culprit ?? null });
     return true;
@@ -178,6 +188,7 @@ function pay(s, uid, amount, to = 'market', why) {
   if (p.coins >= amount) {
     p.coins -= amount;
     credit(s, to, amount);
+    passed(s, uid, to, amount);
     if (why) log(s, `${p.name} paga ${mon(amount)} ${to === 'market' ? 'al Mercato' : to === 'tesoro' ? 'nel Tesoro' : typeof to === 'string' ? `a ${name(s, to)}` : 'alla MasSETTEria'} (${why}).`);
     return true;
   }
@@ -207,6 +218,7 @@ function bankrupt(s, uid, to, why) {
 function eliminate(s, uid, to = 'market') {
   const p = s.players[uid];
   credit(s, to, p.coins);
+  passed(s, uid, to, p.coins);
   p.coins = 0;
   p.bankrupt = true;
   s.actionDiscard.push(...p.hand);
@@ -1583,7 +1595,7 @@ function playReaction(s, uid, id, k, params) {
 function apply(s, uid, type, params = {}, ctx) {
   const prev = CTX;
   if (ctx) CTX = { ...CTX, ...ctx };
-  flow = null;
+  flow = given = null;
   try {
     if (type === 'join') join(s, uid, params.name, params.figure);
     else if (type === 'figure') chooseFigure(s, uid, params.figure);
@@ -1645,7 +1657,7 @@ function projectPublic(s) {
     },
     actionDeckCount: s.actionDeck.length, actionDiscard: pileOf(s, freeDiscard(s)),
     ground: (s.ground?.cards || []).map(c => ({ ...c, key: key(s, c.id) })),
-    dice: s.dice, outcomes: s.outcomes || [], flow: s.flow || null, pending, log: s.log, winner: s.winner, result: s.result,
+    dice: s.dice, outcomes: s.outcomes || [], flow: s.flow || null, given: s.given || null, pending, log: s.log, winner: s.winner, result: s.result,
     how: s.how === 'mercato' ? (aliveCaps(s).length ? 'egemone' : 'bancarotte') : s.how ?? null, // com'è finita
     lastActivity: s.lastActivity, afkMs: AFK_MS,
   };

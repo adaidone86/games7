@@ -29,9 +29,13 @@ function stack(kind, n, faceUp) {
   const classic = top(back, `<path d="M14.5 ${y - 36.5}H49.5L56 ${y - 3.5}H8Z" fill="none" stroke="${ink}" stroke-width="1.3"/>
     <text class="back-name" x="32" y="${y - 14}" text-anchor="middle" textLength="${kind === 'action' ? 36 : 40}" lengthAdjust="spacingAndGlyphs" fill="${ink}">${name}</text>`);
   // il retro del Prototipo 2: si vede solo con quell'aspetto (vignetta.css)
-  const printed = top('#17130f', `<path d="M14.5 ${y - 37}H49.5L56.5 ${y - 3}H7.5Z" fill="none" stroke="#fffdf6" stroke-width="1.2"/>
-    <ellipse cx="32" cy="${y - 24.5}" rx="11.5" ry="9.5" fill="#fffdf6"/><text class="back-name" x="32" y="${y - 18.5}" text-anchor="middle" fill="#17130f">7</text>
-    <text class="back-name small" x="32" y="${y - 5.5}" text-anchor="middle" textLength="${kind === 'action' ? 26 : 32}" lengthAdjust="spacingAndGlyphs" fill="#fffdf6">${name}</text>`);
+  // quello del Mercato è bianco come una banconota, così i due mazzi non si confondono
+  const law = kind === 'market';
+  const [paper, mark] = law ? ['#fffdf6', '#17130f'] : ['#17130f', '#fffdf6'];
+  const waves = law ? `<path d="${[31, 27, 23, 19, 15].map(d => `M12 ${y - d}q5 -3 10 0t10 0t10 0t10 0`).join('')}" fill="none" stroke="${mark}" stroke-width=".7" opacity=".6"/>` : '';
+  const printed = top(paper, `<path d="M14.5 ${y - 37}H49.5L56.5 ${y - 3}H7.5Z" fill="none" stroke="${mark}" stroke-width="1.2"/>${waves}
+    <ellipse cx="32" cy="${y - 24.5}" rx="11.5" ry="9.5" fill="${mark}"/><text class="back-name" x="32" y="${y - 18.5}" text-anchor="middle" fill="${paper}">7</text>
+    <text class="back-name small" x="32" y="${y - 5.5}" text-anchor="middle" textLength="${kind === 'action' ? 26 : 32}" lengthAdjust="spacingAndGlyphs" fill="${mark}">${name}</text>`);
   return `${body}<g class="retro-gioco">${classic}</g><g class="retro-stampa">${printed}</g>`;
 }
 

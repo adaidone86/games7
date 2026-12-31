@@ -16,13 +16,13 @@
 .troupe { display: none; }
 
 /* personaggi vivi: disegni divisi in parti (.p-…) che respirano e reagiscono. --clock tiene in fase
-   i movimenti continui, --since fa riprendere una reazione dal punto in cui era. */
+   i movimenti continui, --since fa riprendere una reazione dal punto in cui era, --tempo è il passo di ognuno (moods.js). */
 .live svg { display: block; width: 100%; overflow: visible; transform-origin: 50% 100%; }
 .live g { transform-box: view-box; }
 .live svg { --testa: 140px 134px; --sx: 52px 172px; --dx: 230px 172px; }
-.live .p-body { transform-origin: 140px 290px; animation: respira 1.9s ease-in-out var(--clock, 0s) infinite alternate; }
-.live .p-head { transform-origin: var(--testa); animation: sguardo 11s ease-in-out var(--clock, 0s) infinite; }
-.live .p-eyes { transform-box: fill-box; transform-origin: center; animation: palpebre 4.3s var(--clock, 0s) infinite; }
+.live .p-body { transform-origin: 140px 290px; animation: respira calc(1.9s * var(--tempo, 1)) ease-in-out var(--clock, 0s) infinite alternate; }
+.live .p-head { transform-origin: var(--testa); animation: sguardo calc(11s * var(--tempo, 1)) ease-in-out var(--clock, 0s) infinite; }
+.live .p-eyes { transform-box: fill-box; transform-origin: center; animation: palpebre calc(4.3s * var(--tempo, 1)) var(--clock, 0s) infinite; }
 .live .p-hat { transform-origin: 140px 52px; }
 .live :is(.p-brow-l, .p-brow-r, .p-cash) { transform-box: fill-box; transform-origin: center; }
 .live .p-arm-l { transform-origin: var(--sx); }
@@ -179,8 +179,8 @@
 /* Bonus: ride sempre, si sbellica e sventola la banconota; quando perde, finalmente smette */
 @keyframes sbellica { from { transform: rotate(-5deg); } to { transform: rotate(5deg) translateY(-3%); } }
 @keyframes saluta { from { transform: rotate(-9deg); } to { transform: rotate(12deg); } }
-.live .c-bonus .p-head { animation: ride .5s ease-in-out var(--clock, 0s) infinite alternate; }
-.live .c-bonus .p-arm-r { animation: saluta 1.3s ease-in-out var(--clock, 0s) infinite alternate; }
+.live .c-bonus .p-head { animation: ride calc(.5s * var(--tempo, 1)) ease-in-out var(--clock, 0s) infinite alternate; }
+.live .c-bonus .p-arm-r { animation: saluta calc(1.3s * var(--tempo, 1)) ease-in-out var(--clock, 0s) infinite alternate; }
 .turn .c-bonus .p-arm-r { animation-duration: .4s; }
 .mood-joy .live .c-bonus { animation: sbellica .2s ease-in-out var(--since, 0s) 10 alternate both; }
 :is(.mood-joy, .mood-win) .c-bonus .p-arm-r { animation: saluta .16s ease-in-out var(--since, 0s) infinite alternate; }
@@ -321,19 +321,19 @@
 @keyframes brividi-l { from { transform: rotate(-7deg); } to { transform: rotate(-13deg); } }
 @keyframes brividi-r { from { transform: rotate(7deg); } to { transform: rotate(13deg); } }
 @keyframes sobbalza { to { transform: translateY(-13px) rotate(5deg); } }
-.seat.mood-cry .live svg { animation: singhiozza .5s ease-in-out var(--since, 0s) infinite; }
-.seat.mood-cry .live .p-head { animation: nega 1.5s ease-in-out var(--since, 0s) infinite; }
+.seat.mood-cry .live svg { animation: singhiozza calc(.5s * var(--tempo, 1)) ease-in-out var(--since, 0s) infinite; }
+.seat.mood-cry .live .p-head { animation: nega calc(1.5s * var(--tempo, 1)) ease-in-out var(--since, 0s) infinite; }
 .seat.mood-cry .live :is(.p-hat, .p-arm-l, .p-arm-r) { animation: none; }
-.seat.mood-cry .live .p-tears { display: inline; animation: lacrime .6s ease-in var(--since, 0s) infinite; }
+.seat.mood-cry .live .p-tears { display: inline; animation: lacrime calc(.6s * var(--tempo, 1)) ease-in var(--since, 0s) infinite; }
 @keyframes singhiozza { 0%, 60%, 100% { transform: scaleY(.97); } 25% { transform: translateY(-2.5%) scaleY(1.02); } }
 }
 
 /* il Tesoriere dietro al forziere: respira, e apre, incassa o consegna */
 .treasurer g { transform-box: fill-box; transform-origin: 50% 100%; }
 .treasurer > g { transform-box: view-box; transform-origin: 0 0; }
-.treasurer .p-body { animation: respira 2.1s ease-in-out infinite alternate; }
-.treasurer .p-head { animation: tes-sguardo 9s ease-in-out infinite; }
-.treasurer .p-eyes { transform-origin: center; animation: palpebre 4.7s infinite; }
+.treasurer .p-body { animation: respira calc(2.1s * var(--tempo, 1)) ease-in-out var(--clock, 0s) infinite alternate; }
+.treasurer .p-head { animation: tes-sguardo calc(9s * var(--tempo, 1)) ease-in-out var(--clock, 0s) infinite; }
+.treasurer .p-eyes { transform-origin: center; animation: palpebre calc(4.7s * var(--tempo, 1)) var(--clock, 0s) infinite; }
 .treasurer :is(.p-lift, .p-take, .p-give, .p-laugh) { opacity: 0; }
 :is(.stores, .gives) .p-lift { animation: tes-si 3.4s step-end; }
 :is(.stores, .gives) .p-rest-r { animation: tes-no 3.4s step-end; }
