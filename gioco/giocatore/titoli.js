@@ -1,6 +1,6 @@
 // SETTEH™ © 2026 Giuseppe e Antonino Daidone. Tutti i diritti riservati: vedi LICENSE.
 // Ringraziamenti & Licenza: i testi scorrono verso l'alto e scompaiono in lontananza, come i titoli di un film di fantascienza.
-// I ringraziamenti stanno nel file RINGRAZIAMENTI, la licenza in LICENSE: qui si leggono a ogni apertura.
+// I testi stanno nella cartella testi/ (PREMESSA, RINGRAZIAMENTI, LICENSE): qui si leggono a ogni apertura.
 // Un tocco ferma e fa ripartire; rotella, frecce o dito portano avanti e indietro. Alla fine si torna al menù da soli.
 import { creditsMusic } from '../suoni/musica.js';
 import { musicButton } from '../suoni/radio.js';
@@ -11,9 +11,13 @@ const MISSING = '<p>Testo non disponibile: controlla la connessione e riprova.</
 const SPEED = 1.55; // righe di carattere al secondo
 
 // Il file si mostra com'è: ogni riga resta una riga, una riga vuota stacca un gruppo dall'altro.
+// {sette} e {conto} fanno il conto finale: 150 € per ogni 7 letto.
+const PRICE = 150;
 export function thanksHTML(text) {
-  const lines = text.split(/\r?\n/).filter(l => !l.startsWith('#')).map(l => l.trim());
-  return lines.join('\n').split(/\n{2,}/).map(b => b.trim()).filter(Boolean)
+  const shown = text.split(/\r?\n/).filter(l => !l.startsWith('#')).map(l => l.trim()).join('\n');
+  const sevens = (shown.replace(/\{\w+\}/g, '').match(/7|sette|setth/gi) ?? []).length;
+  const filled = shown.replaceAll('{sette}', sevens).replaceAll('{conto}', (sevens * PRICE).toLocaleString('it-IT', { useGrouping: 'always' }));
+  return filled.split(/\n{2,}/).map(b => b.trim()).filter(Boolean)
     .map(b => `<p class="name">${esc(b).replaceAll('\n', '<br>')}</p>`).join('');
 }
 
@@ -34,14 +38,15 @@ let open = false;
 export async function showCredits(opener) {
   if (open) return;
   open = true;
-  const [thanks, license] = await Promise.all([read('RINGRAZIAMENTI', thanksHTML), read('LICENSE', licenseHTML)]);
+  const [foreword, thanks, license] = await Promise.all([read('testi/PREMESSA', thanksHTML), read('testi/RINGRAZIAMENTI', thanksHTML), read('testi/LICENSE', licenseHTML)]);
 
   const box = document.createElement('div');
   box.className = `credits${still.matches ? ' calm' : ''}`;
   box.setAttribute('role', 'dialog');
   box.setAttribute('aria-modal', 'true');
-  box.setAttribute('aria-label', 'Ringraziamenti e Licenza');
+  box.setAttribute('aria-label', 'Premessa, Ringraziamenti e Licenza');
   box.innerHTML = `<div class="space"><div class="plane"><div class="crawl">
+      <h2>Premessa</h2>${foreword}
       <h2>Ringraziamenti</h2>${thanks}
       <h2>Licenza</h2>${license}
     </div></div></div>

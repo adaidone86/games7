@@ -106,8 +106,9 @@ Il gioco sta in `gioco/`, una cartella per argomento.
 
 | Fuori da `gioco/` | Cosa contiene |
 |---|---|
-| `LICENSE` | Copyright: tutti i diritti riservati. Si legge anche nel gioco, in **Ringraziamenti & Licenza** |
-| `RINGRAZIAMENTI` | Il testo dei ringraziamenti, mostrato nel gioco così come è scritto |
+| `testi/LICENSE` | Copyright: tutti i diritti riservati. Si legge anche nel gioco, in **Ringraziamenti & Licenza** |
+| `testi/RINGRAZIAMENTI` | Il testo dei ringraziamenti, mostrato nel gioco così come è scritto |
+| `testi/PREMESSA` | Il testo che scorre prima dei ringraziamenti; `{sette}` e `{conto}` diventano il conto finale |
 | `index.html`, `config.js` | La pagina e il collegamento a Firebase |
 | `firebase/database.rules.json` | Chi può leggere e scrivere cosa |
 | `version/` | Le novità di ogni versione, lette anche dal gioco. A ogni rilascio la versione nuova va aggiunta in fondo a `elenco.json` |
@@ -151,4 +152,4 @@ Valgono le regole dell'8 ottobre 2026. Dove lasciano dubbi:
 
 ## Copyright
 
-© 2026 Giuseppe Daidone e Antonino Daidone. Tutti i diritti riservati: è vietato ripubblicare il gioco o parti di esso senza permesso scritto. Vedi [LICENSE](LICENSE).
+© 2026 Giuseppe Daidone e Antonino Daidone. Tutti i diritti riservati: è vietato ripubblicare il gioco o parti di esso senza permesso scritto. Vedi [LICENSE](testi/LICENSE).

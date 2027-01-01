@@ -204,7 +204,7 @@ test('ogni file porta la nota di copyright', async () => {
   for (const f of ['config.js', 'index.html', 'sw.js', ...files.filter(f => /\.(js|css)$/.test(f))]) {
     assert.match((await readFile(new URL(f, root), 'utf8')).slice(0, 200), /© 2026 Giuseppe e Antonino Daidone/, f);
   }
-  assert.match(await readFile(new URL('LICENSE', root), 'utf8'), /Tutti i diritti riservati/);
+  assert.match(await readFile(new URL('testi/LICENSE', root), 'utf8'), /Tutti i diritti riservati/);
 });
 
 test('ogni Capitalista è di un solo giocatore e si cambia solo in sala', async () => {
@@ -338,4 +338,15 @@ test('i messaggi della beta partono con i codici giusti, e se non partono lo dic
   assert.deepEqual(sent, { url: 'https://api.emailjs.com/api/v1.0/email/send', service_id: 'ser', template_id: 'mod', user_id: 'pub', template_params: { nome: 'Anna', messaggio: 'Ciao' } });
   await assert.rejects(sendMail({}, { config, now: 10_000, post }), /mezzo minuto/);
   await sendMail({}, { config, now: 31_000, post });
+});
+
+test('la premessa presenta il conto: 150 euro per ogni 7 letto', async () => {
+  globalThis.matchMedia ??= () => ({ matches: false, addEventListener() {} });
+  globalThis.addEventListener ??= () => {};
+  globalThis.innerWidth ??= 1000;
+  const { thanksHTML } = await import('../gioco/giocatore/titoli.js');
+  assert.equal(thanksHTML('# nota con 7\nSetteh e 7\nsettehbello {sette} x 150 = {conto}'), '<p class="name">Setteh e 7<br>settehbello 3 x 150 = 450</p>');
+  assert.match(thanksHTML(`${'7'.repeat(20)}\n{conto}`), /3\.000/);
+  const { readFile } = await import('node:fs/promises');
+  assert.doesNotMatch(thanksHTML(await readFile(new URL('../testi/PREMESSA', import.meta.url), 'utf8')), /[{}]/);
 });

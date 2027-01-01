@@ -1422,12 +1422,12 @@ function renderActions() {
     return `<div class="action-grid">
       <button class="btn" data-form="inspect">Anti-Corruzione</button>
       <button class="btn" data-act="manipulate">Manipolazione del Mercato</button>
-      ${pub.powers ? `<button class="btn" data-act="newPrice">Nuovo Prezzo di mercato</button>
+      ${pub.powers ? `<button class="btn tall" data-act="newPrice">Nuovo Prezzo di mercato</button>
       <button class="btn" data-form="torOrso" aria-expanded="${ui.form === 'torOrso'}">TorOrso</button>` : ''}
       ${pass}</div>
       ${ui.form === 'inspect' ? `<div class="subform">${aimSlot('Ispeziona')}
         <button class="btn primary" data-act="inspect" data-needs="target" disabled>Ispeziona la mano</button></div>` : ''}
-      ${pub.powers && ui.form === 'torOrso' ? `<div class="subform"><span>Il dado sarà…</span>
+      ${pub.powers && ui.form === 'torOrso' ? `<div class="subform sides"><span>Il dado sarà…</span>
         <button class="btn small primary" data-act="torOrso" data-side="basso">Basso 1-3</button>
         <button class="btn small primary" data-act="torOrso" data-side="alto">Alto 4-6</button></div>` : ''}`;
   }

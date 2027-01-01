@@ -8,6 +8,12 @@
 .sexes { display: flex; gap: 8px; margin-top: 10px; }
 .sexes .btn[aria-pressed="true"] { background: var(--ink); color: var(--sheet); }
 .cast-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 5px; }
+.cast-rows { display: flex; gap: 10px; align-items: end; }
+.cast-rows .cast-row { flex: 7 1 0; min-width: 0; }
+/* gli amministratori stanno in un riquadro a parte: non cambiano con Uomo e Donna */
+.cast-rows .cast-vips { flex: 2 1 0; min-width: 108px; position: relative; margin-top: 9px; padding: 9px 5px 3px; border: 2px dashed var(--ink); border-radius: 8px; }
+.cast-vips span { position: absolute; top: 0; left: 50%; transform: translate(-50%, -55%); padding: 0 5px; background: var(--sheet); font-size: .72rem; font-weight: 700; line-height: 1.2; white-space: nowrap; }
+@media (max-width: 900px) { .cast-rows { gap: 6px; } .cast-rows .cast-vips { min-width: 88px; padding-inline: 3px; } .cast-vips span { padding: 0 3px; font-size: .62rem; } }
 .cast-one { padding: 0; min-height: 44px; background: none; border: 2px solid transparent; border-radius: 6px; overflow: hidden; cursor: pointer; }
 .cast-one[aria-pressed="true"] { border-color: var(--down); }
 .cast-one:disabled { opacity: .35; cursor: not-allowed; }

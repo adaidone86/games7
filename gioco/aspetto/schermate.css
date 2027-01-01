@@ -103,7 +103,7 @@
   #superPick { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 8px; }
   #superPick span { font-size: .75rem; line-height: 1.1; }
   #lobby .half:has(#superPick:not([hidden])) .cast-now { grid-template-columns: 62px minmax(0, 1fr); }
-  #lobby .half:has(#superPick:not([hidden])) .cast-row { width: 86%; justify-self: center; }
+  #lobby .half:has(#superPick:not([hidden])) .cast-rows { width: 86%; justify-self: center; }
   #lobby .half { gap: 5px; }
   .cast-pick > h3 { display: none; }
   .holds-pick { display: flex; flex-wrap: nowrap; align-items: center; justify-content: center; }

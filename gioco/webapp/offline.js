@@ -51,7 +51,7 @@ async function download(deck) {
     ...[...ACTION_CARDS, ...MARKET_CARDS].map(c => `gioco/carte/${folder}${c.key}.webp?v=${version}`),
     ...(deck === 'originali2' ? ACTION_CARDS.map(c => `gioco/carte/inchiostro/${c.key}.webp?v=${version}`) : []), // in mano ha i disegni a inchiostro
     ...FIGURES.map(id => `gioco/carte/personaggi/${id}.webp?v=${version}`),
-    'LICENSE', 'RINGRAZIAMENTI', ...extra.filter(u => deck === 'originali2' || !u.includes('/originali2/')), // i retri servono solo al Prototipo 2
+    'testi/LICENSE', 'testi/PREMESSA', 'testi/RINGRAZIAMENTI', ...extra.filter(u => deck === 'originali2' || !u.includes('/originali2/')), // i retri servono solo al Prototipo 2
   ].map(u => new URL(u, page).href));
   const list = [...files];
   await Promise.all(Array.from({ length: 6 }, async () => { while (list.length) await store(box, list.pop()); }));

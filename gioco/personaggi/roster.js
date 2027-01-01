@@ -1,12 +1,12 @@
 // SETTEH™ © 2026 Giuseppe e Antonino Daidone. Tutti i diritti riservati: vedi LICENSE.
 // I quattordici Capitalisti tra cui scegliere: sette personaggi, ognuno uomo (-m) o donna (-f).
-// Per cambiare un nome o un motto basta cambiarlo qui.
+// Per cambiare un nome o un motto basta cambiarlo qui. `mottoF` è quello della donna, se è diverso.
 export const ROSTER = {
-  barone: { m: 'Barone Contanti', f: 'Baronessa Contanti', motto: 'Sigaro, cilindro e nessun rimorso' },
-  rendita: { m: 'Cavalier Rendita', f: 'Donna Rendita', motto: 'Vive di interessi dal 1962' },
-  dividendo: { m: 'Rag. Dividendo', f: 'Rag.ra Dividendo', motto: 'Conta tutto, soprattutto i tuoi' },
-  startup: { m: 'Mister Startup', f: 'Miss Startup', motto: 'Perde milioni, vale miliardi' },
-  cambiale: { m: 'Don Cambiale', f: 'Donna Cambiale', motto: 'Presta volentieri, riscuote meglio' },
+  barone: { m: 'Barone Contanti', f: 'Baronessa Contanti', motto: 'Sigaro, cilindro e nessun rimorso', mottoF: 'Smeraldi, guanti bianchi e lacrime finte' },
+  rendita: { m: 'Cavalier Rendita', f: 'Donna Rendita', motto: 'Vive di interessi dal 1962', mottoF: 'Ha un commercialista anche per il caffè' },
+  dividendo: { m: 'Rag. Dividendo', f: 'Rag.ra Dividendo', motto: 'Arrotonda sempre per difetto. Per gli altri.', mottoF: 'Ha più fiducia nelle fatture che nelle persone' },
+  startup: { m: 'Mister Startup', f: 'Miss Startup', motto: 'Rivoluziona il mercato. Anche se non sa bene quale.', mottoF: 'Perde milioni, vale miliardi' },
+  cambiale: { m: 'Don Cambiale', f: 'Donna Cambiale', motto: 'La banca presta; la Famiglia espropria', mottoF: 'La sua parola vale più di un contratto' },
   bonus: { m: 'Zio Bonus', f: 'Zia Bonus', motto: 'Licenzia tutti, poi brinda' },
   plusvalenza: { m: 'Conte Plusvalenza', f: 'Contessa Plusvalenza', motto: 'Compra arte, vende amici' },
 };
@@ -19,7 +19,7 @@ const EVERYONE = { ...ROSTER, ...RESERVED };
 const WHO = Object.keys(ROSTER);
 export const FIGURES = [...WHO.map(w => `${w}-m`), ...WHO.map(w => `${w}-f`)];
 export const nameOf = id => { const [who, sex] = id.split('-'); return EVERYONE[who][sex]; };
-export const mottoOf = id => EVERYONE[id.split('-')[0]].motto;
+export const mottoOf = id => { const [who, sex] = id.split('-'), p = EVERYONE[who]; return (sex === 'f' && p.mottoF) || p.motto; };
 export const VIPS = Object.keys(RESERVED).map(w => `${w}-m`);
 export const KEEPERS = ['moneta', ...VIPS]; // chi può fare il Mercato
 export const known = id => FIGURES.includes(id) || VIPS.includes(id);

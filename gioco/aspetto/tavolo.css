@@ -594,10 +594,17 @@ html[data-cards="originali"] .hand .card.card[data-key] { background-size: 100% 
 /* Chi fa il Mercato: i tre pulsanti su una riga dentro il tavolo, e la scelta di chi ispezionare sopra il tavolo quando lo schermo è piccolo. */
 .actions .action-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1fr); }
 .actions .action-grid .btn:last-child:nth-child(odd) { grid-column: auto; }
+.actions .action-grid .tall { grid-row: span 2; } /* cinque pulsanti su tre colonne: questo riempie il sesto posto */
 /* poco spazio, per esempio con il Banco di prova aperto: due colonne, così i nomi dei poteri stanno nei pulsanti */
-@media (min-height: 560px) { @container (max-width: 299px) { .actions .action-grid.action-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; } .actions .action-grid.action-grid .btn { min-height: 40px; padding: 3px 4px; font-size: .8125rem; line-height: 1.1; } .actions .action-grid.action-grid .btn:last-child:nth-child(odd) { grid-column: 1 / -1; } } }
+@media (min-height: 560px) { @container (max-width: 299px) { .actions .action-grid.action-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; } .actions .action-grid.action-grid .btn { min-height: 40px; padding: 3px 4px; font-size: .8125rem; line-height: 1.1; } .actions .action-grid.action-grid .btn:last-child:nth-child(odd) { grid-column: 1 / -1; } .actions .action-grid.action-grid .tall { grid-row: auto; } } }
 /* sul telefono piccolo restano tre colonne, con le lettere strette: due righe lasciano posto ai rivali */
-@media (max-height: 559px) { @container (max-width: 230px) { .actions .action-grid.action-grid { grid-template-columns: 1.1fr 1.45fr 1fr; gap: 3px; } .actions .action-grid.action-grid .btn { min-width: 0; padding: 2px 1px; font-size: .6875rem; font-stretch: 75%; letter-spacing: -.02em; } } }
+@media (max-height: 559px) { @container (max-width: 260px) { .actions .action-grid.action-grid { grid-template-columns: 1.1fr 1.45fr 1fr; gap: 3px; } .actions .action-grid.action-grid .btn { min-width: 0; padding: 2px 1px; font-size: .6875rem; font-stretch: 75%; letter-spacing: -.02em; } } @container (max-width: 200px) { .actions .action-grid.action-grid .btn { padding-inline: 0; font-stretch: 64%; letter-spacing: -.03em; } } }
+/* TorOrso: la domanda sopra, basso e alto affiancati e larghi uguali */
+.actions .subform.sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 10px; text-align: center; }
+.actions .subform.sides span { grid-column: 1 / -1; }
+.actions .subform.sides .btn { min-width: 0; margin: 0; padding-inline: 6px; white-space: nowrap; }
+@container (max-width: 200px) { .actions .subform.sides { padding-inline: 6px; gap: 6px; } .actions .subform.sides .btn { padding-inline: 2px; font-size: .75rem; font-stretch: 80%; } }
+@media (max-height: 559px) { .stats .listino .prow.super .tags { font-size: .6875rem; letter-spacing: -.02em; } .stats .listino .prow.super .tags span { font-size: inherit; } }
 @container (max-width: 480px) { .action-grid > .btn { font-size: .8125rem; line-height: 1.1; padding-inline: 5px; } }
 @media (max-width: 899px), (max-height: 559px) {
   .actions:has(> .action-grid) { position: relative; }
