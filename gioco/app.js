@@ -1108,8 +1108,10 @@ function renderGame() {
   effects.update(pub, uid, priv?.hand, {
     card: name => cardHTML('action', ACTION_CARDS.find(c => c.name === name)?.key),
     back: backHTML,
-    news: () => lawHTML(pub.market.active),
+    news: lawHTML,
+    opening: !(session instanceof TestBench),
   });
+  if (session.host) session.host.hold = effects.reading;
   tellHost();
   renderCoach();
   refreshHelp();
@@ -1187,7 +1189,7 @@ function renderPending() {
         <button class="btn primary" data-act="react" data-card="${react[0]}">Merce che scotta</button>
         <button class="btn ghost" data-act="windowPass">Non reagire</button></div>`;
     else body = '<div class="muted">Finestra di reazione: qualcuno potrebbe giocare una carta…</div>';
-    return `<div class="box ${react.length ? 'urgent' : ''}"><div class="title">${head}</div>${body}${countdown(pd.deadline, 10000)}</div>`;
+    return `<div class="box ${react.length ? 'urgent' : ''}"><div class="title">${head}</div>${body}${countdown(pd.deadline, pd.kind === 'flip' ? 17000 : 10000)}</div>`;
   }
   if (pd.type === 'quick') {
     if (pd.uid === uid) return ''; // il tempo che resta è nel riquadro della carta

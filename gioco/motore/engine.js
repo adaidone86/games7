@@ -331,6 +331,9 @@ const playableLaw = (s, id) => key(s, id) !== 'massetteria';
 // Attiva una Carta Mercato. `flipper` è chi l'ha fatta girare (uid o 'super').
 function activateMarket(s, id, flipper, owner) {
   const k = key(s, id);
+  // Le ultime carte girate, numerate: ognuno le vede a schermo una per una, anche quando ne esce più di una insieme.
+  const shown = s.market.shown ?? [];
+  s.market.shown = [...shown, { n: (shown.at(-1)?.n ?? 0) + 1, key: k }].slice(-4);
   if (k === 'massetteria') {
     owner = owner || (alive(s, flipper) ? flipper : null);
     if (!owner || !alive(s, owner)) {
@@ -389,11 +392,12 @@ function spendCard(s, uid) {
   else s.players[uid].oot = true;
 }
 
+const LAW_MS = 7000; // la carta girata resta a schermo: il tempo per rispondere non si consuma mentre la si legge
 function openWindow(s, kind, extra = {}) {
   const eligible = aliveCaps(s).filter(uid =>
     uid !== extra.flipper && canSpendCard(s, uid) && reactionCards(s, uid, kind).length > 0);
   if (!eligible.length) return;
-  s.pending = { type: 'window', kind, deadline: CTX.now() + REACTION_MS, eligible, passed: [], ...extra };
+  s.pending = { type: 'window', kind, deadline: CTX.now() + REACTION_MS + (kind === 'flip' ? LAW_MS : 0), eligible, passed: [], ...extra };
 }
 
 function closeWindowIfDone(s) {
@@ -1654,7 +1658,7 @@ function projectPublic(s) {
     market: {
       price: s.status === 'playing' || s.status === 'finished' ? price(s) : null,
       keeper: s.market.keeper ?? KEEPERS[0], basePrice: s.market.basePrice, active: activeMarket(s), tesoro: s.market.tesoro,
-      deckCount: s.market.deck.length, discard: pileOf(s, s.market.discard), crackNext: s.market.crackNext, laughs: s.market.laughs || 0,
+      deckCount: s.market.deck.length, discard: pileOf(s, s.market.discard), crackNext: s.market.crackNext, laughs: s.market.laughs || 0, shown: s.market.shown ?? [],
     },
     actionDeckCount: s.actionDeck.length, actionDiscard: pileOf(s, freeDiscard(s)),
     ground: (s.ground?.cards || []).map(c => ({ ...c, key: key(s, c.id) })),

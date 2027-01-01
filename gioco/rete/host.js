@@ -140,6 +140,7 @@ export class Host {
   tick() {
     const deadline = this.s.pending?.deadline;
     if (deadline && this.net.now() >= deadline) this.publish(this.apply(this.net.uid, 'tick', {}));
+    else if (!this.s.pending && this.hold?.()) return; // chi ospita sta leggendo una carta Mercato: i bot aspettano
     else if (this.net.now() >= this.bots.at) this.bots.step(this.s, (uid, type, params) => this.publish(this.apply(uid, type, params)));
   }
 }

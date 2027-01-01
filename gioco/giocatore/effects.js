@@ -45,6 +45,7 @@ async function playNext() {
 // Interrompe subito la scena in corso e quelle in attesa.
 export function stop() {
   show++;
+  laws = 0;
   playing = false;
   queue = [];
   lastDraw?.start(); lastDraw = null;
@@ -422,16 +423,39 @@ function chief(html, text) {
   });
 }
 
+// Una carta Mercato girata resta a schermo 7 secondi. Si toglie prima toccando fuori dalla carta, il pulsante o Esc.
+const READ = 7000;
+let laws = 0; // quante sono a schermo o in attesa
+export const reading = () => laws > 0;
 function news(html) {
+  laws++;
   enqueue({
-    html: html,
+    keep: true,
+    html: `<div class="law-show">${html}</div><button type="button" class="btn primary">Chiudi</button>`,
     async run(el) {
-      play('law');
-      await done(el.firstElementChild.animate(
-        { transform: ['perspective(900px) translateY(-60vh) rotateY(-540deg) scale(.6)', 'perspective(900px) translateY(0) rotateY(0) scale(1)'] },
-        { duration: 700, easing: 'cubic-bezier(.15,.7,.3,1)', fill: 'forwards' }), 800);
-      await wait(1100);
-      await leave(el);
+      const box = el.firstElementChild, mine = show;
+      el.classList.add('law-up');
+      $('stage').removeAttribute('aria-hidden');
+      let close, key;
+      const closed = new Promise(r => { close = r; });
+      el.onclick = e => { if (!e.target.closest('.law-show')) close(); };
+      addEventListener('keydown', key = e => { if (e.key === 'Escape') close(); });
+      try {
+        play('law');
+        if (!calm.matches) {
+          el.animate({ backgroundColor: ['transparent', getComputedStyle(el).backgroundColor] }, 400);
+          box.animate(
+            { transform: ['perspective(900px) translateY(-60vh) rotateY(-540deg) scale(.6)', 'perspective(900px) translateY(0) rotateY(0) scale(1)'] },
+            { duration: 700, easing: 'cubic-bezier(.15,.7,.3,1)' });
+        }
+        await Promise.race([closed, wait(READ + 700)]);
+        el.style.pointerEvents = 'none';
+        if (!calm.matches) await leave(el);
+      } finally {
+        removeEventListener('keydown', key);
+        $('stage').setAttribute('aria-hidden', 'true');
+        if (mine === show) laws--;
+      }
     },
   });
 }
@@ -748,7 +772,8 @@ export function reset() {
   stop();
 }
 
-// `draw.card(nome)` e `draw.news()` restituiscono l'HTML già pronto di carta e notizia.
+// `draw.card(nome)` e `draw.news(chiave)` restituiscono l'HTML già pronto di carta e notizia.
+const SEEN = 'setteh.prima'; // la partita di cui si è già vista la prima carta Mercato
 export function update(pub, uid, hand, draw) {
   const now = {
     code: pub.code, status: pub.status, giro: pub.giro, players: pub.players, market: pub.market.active, price: pub.market.price,
@@ -757,13 +782,22 @@ export function update(pub, uid, hand, draw) {
     dice: pub.dice?.at ?? null, outcome: pub.outcomes?.at(-1)?.n ?? 0, flow: pub.flow?.n ?? 0, given: pub.given?.n ?? 0, turn: pub.turn.uid, line: pub.log.at(-1), ground: (pub.ground || []).map(c => c.id),
     hand: hand?.map(c => c.id), // dopo un ricaricamento la mano arriva un attimo più tardi: non è una pescata
     action: { deck: pub.actionDeckCount, discard: pub.actionDiscard?.count ?? 0 },
+    law: pub.market.shown?.at(-1)?.n ?? 0,
     marketPile: { deck: pub.market.deckCount, discard: pub.market.discard?.count ?? 0 },
   };
   const before = last;
   last = now;
   // Con la scheda in secondo piano niente animazioni, ma il suono avvisa che tocca a me.
   if ((document.hidden || calm.matches) && before?.code === now.code && now.status === 'playing' && now.turn === uid && before.turn !== uid) play('turn');
-  if (!before || before.code !== now.code || before.status !== 'playing' || document.hidden || calm.matches) return;
+  const same = before?.code === now.code && before.status === 'playing';
+  const flipped = (pub.market.shown ?? []).filter(x => x.n > (same ? before.law : 0));
+  // La prima carta, quella di inizio partita: una volta sola, anche ricaricando la pagina.
+  if (!same && draw.opening && now.status === 'playing' && now.law === 1 && !document.hidden && sessionStorage.getItem(SEEN) !== now.code) {
+    sessionStorage.setItem(SEEN, now.code);
+    news(draw.news(flipped[0].key));
+  }
+  if (same && calm.matches && !document.hidden && now.status === 'playing') for (const x of flipped) news(draw.news(x.key));
+  if (!same || document.hidden || calm.matches) return;
 
   // Righe di cronaca arrivate dall'ultima volta: dicono chi ha giocato quale carta.
   const seen = pub.log.findLastIndex(l => l.t === before.line?.t && l.text === before.line?.text);
@@ -787,7 +821,7 @@ export function update(pub, uid, hand, draw) {
   if (pub.dice && now.dice !== before.dice) dice(pub.dice.value, pub.dice.purpose, pub.dice.by === uid);
   for (const { n, facts } of pub.outcomes || []) if (n > before.outcome) outcome(sayOutcome(facts, uid, nameIn(pub)));
   if (now.quick && now.quick !== before.quick && pub.pending.uid !== uid) outcome({ title: '⚡ Attenzione', text: `${pub.players[pub.pending.uid].name} sta per giocare una carta rapida!`, tone: 'calm' });
-  if (now.market && now.market !== before.market) news(draw.news());
+  for (const x of flipped) news(draw.news(x.key));
   if (now.price !== before.price) pop($('statPrice'));
   // Dopo dado e carte, altrimenti il risultato si vedrebbe in anticipo.
   if (now.price !== before.price || JSON.stringify(before.players) !== JSON.stringify(now.players)) {
@@ -801,7 +835,7 @@ export function update(pub, uid, hand, draw) {
     lastDraw = null;
   } else deal(fresh, stageFree(boss ? 7000 : 2600));
   if (now.status === 'finished') {
-    queue = [];
+    stop();
     landing.clear(); hideLanding();
     $('stage').replaceChildren();
     play(pub.winner === uid ? 'win' : 'lose');

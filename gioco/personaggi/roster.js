@@ -7,8 +7,8 @@ export const ROSTER = {
   dividendo: { m: 'Rag. Dividendo', f: 'Rag.ra Dividendo', motto: 'Arrotonda sempre per difetto. Per gli altri.', mottoF: 'Ha più fiducia nelle fatture che nelle persone' },
   startup: { m: 'Mister Startup', f: 'Miss Startup', motto: 'Rivoluziona il mercato. Anche se non sa bene quale.', mottoF: 'Perde milioni, vale miliardi' },
   cambiale: { m: 'Don Cambiale', f: 'Donna Cambiale', motto: 'La banca presta; la Famiglia espropria', mottoF: 'La sua parola vale più di un contratto' },
-  bonus: { m: 'Zio Bonus', f: 'Zia Bonus', motto: 'Licenzia tutti, poi brinda' },
-  plusvalenza: { m: 'Conte Plusvalenza', f: 'Contessa Plusvalenza', motto: 'Compra arte, vende amici' },
+  bonus: { m: 'Zio Bonus', f: 'Zia Bonus', motto: 'Licenzia tutti, poi brinda', mottoF: 'Premia il dipendente dell’anno con un buono pasto. Scaduto ieri.' },
+  plusvalenza: { m: 'Conte Plusvalenza', f: 'Contessa Plusvalenza', motto: 'Compra arte, vende amici', mottoF: 'Crede che quanto scritto nello statuto dei lavoratori sia un errore di stampa' },
 };
 // Riservati agli amministratori: una versione sola, e non li usano i bot.
 export const RESERVED = {

@@ -817,3 +817,16 @@ test('Pubblicizzare e Bolla: la spesa si vede prima del guadagno, le Nuove Tasse
   await play(c, 'bolla'); // prezzo 3: 3 Setteh™ a 5 monete
   assert.deepEqual([c.pub.flow.first, c.pub.flow.last, P(c).T1.coins], [{ T1: 4 }, { T1: 1 }, 24]);
 });
+
+test('ogni carta Mercato girata è annunciata: la prima, le leggi e i Membri', () => {
+  let s = E.createGame('a', 'Anna', 'X', 'barone-m');
+  const ctx = { now: () => 1000, rand: n => n - 1 };
+  s = E.apply(s, 'b', 'join', { name: 'Bruno' }, ctx);
+  s = E.apply(s, 'a', 'start', {}, ctx);
+  const shown = x => E.projectPublic(x).market.shown;
+  assert.deepEqual(shown(s), [{ n: 1, key: E.projectPublic(s).market.active }]);
+  const b = table();
+  const n = b.pub.market.shown.at(-1)?.n ?? 0;
+  b.add('massetteria'); b.add('moda');
+  assert.deepEqual(b.pub.market.shown.slice(-2), [{ n: n + 1, key: 'massetteria' }, { n: n + 2, key: 'moda' }]);
+});

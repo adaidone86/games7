@@ -361,3 +361,12 @@ html .card-view.who.who { --ch: min(76dvh, 620px, 118vw); }
 html[data-cards^="originali"] .gallery.market .lid { --ch: 130px; min-height: 0; aspect-ratio: 2.54; border-radius: 4px; }
 @media (max-width: 600px) { #galleryTabs .wide { display: none; } }
 @media (max-height: 559px) { .card-view.unseen .card-view-hint { display: block; position: absolute; left: 14px; top: 50%; width: 21vw; margin: 0; transform: translateY(-50%); text-align: left; font-size: .875rem; } .card-view.unseen.law .card-view-hint { left: 0; right: 0; top: auto; bottom: 10px; width: auto; transform: none; text-align: center; } }
+
+/* una carta Mercato girata: sta davanti a tutto finché non passano 7 secondi o non la si chiude */
+.scene.law-up { inset: 0; gap: 20px; pointer-events: auto; cursor: pointer; background: rgb(23 19 15 / .72); }
+.law-show { cursor: default; }
+.law-show .newspaper { width: min(600px, 90vw); min-height: 250px; transform: none; }
+.law-show .newspaper h2 { text-wrap: balance; }
+.law-show .newspaper p:last-child { font-size: 1.1875rem; line-height: 1.4; text-wrap: pretty; }
+html[data-cards^="originali"] .law-show .newspaper { width: min(760px, 92vw, 178dvh); min-height: 0; }
+@media (max-height: 559px) { .scene.law-up { gap: 10px; } .law-show .newspaper { width: min(520px, 84vw); min-height: 200px; } .law-show .newspaper p:last-child { font-size: 1rem; } }

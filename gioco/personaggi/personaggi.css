@@ -439,3 +439,4 @@ html:has(#login:not([hidden])) { overflow-x: clip; }
 .drapes .tug + .tug { left: calc(50% + var(--m) * .22); }
 .drapes .tug .mano { left: calc(var(--gx, .5) * var(--m) * -1); top: calc(var(--gy, .45) * var(--m) * -1); transform: rotate(90deg); }
 .drapes .tug + .tug .mano { transform: rotate(-90deg); }
+@media (max-height: 499px) { #lobby .cast-name + .muted { padding-right: 40px; } } /* lì sopra c'è il pulsante audio */

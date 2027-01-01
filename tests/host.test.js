@@ -350,3 +350,20 @@ test('la premessa presenta il conto: 150 euro per ogni 7 letto', async () => {
   const { readFile } = await import('node:fs/promises');
   assert.doesNotMatch(thanksHTML(await readFile(new URL('../testi/PREMESSA', import.meta.url), 'utf8')), /[{}]/);
 });
+
+test('i bot aspettano che chi ospita abbia letto la carta Mercato', async t => {
+  const { host } = await table(2);
+  t.after(() => host.stop());
+  host.local('start', {});
+  let moves = 0;
+  host.bots.at = 0;
+  host.bots.step = () => { moves++; };
+  host.s.pending = null;
+  let reading = true;
+  host.hold = () => reading;
+  host.tick();
+  assert.equal(moves, 0);
+  reading = false;
+  host.tick();
+  assert.equal(moves, 1);
+});
