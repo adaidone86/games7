@@ -229,7 +229,7 @@ test('statistiche, errori e pareri: tutti aggiungono, solo l\'amministratore leg
   for (const uid of ['nuovo', 'cattivo']) for (const patch of [{ 'stats/games/g2': game }, { 'stats/uso/2026-12/apre': 4 }, error(5), { [`feedback/${uid}`]: opinion }]) no(canWrite(full, uid, patch), `${uid} scrive ${Object.keys(patch)[0]}`);
 });
 
-for (const path of ['settings/superPowers', 'settings/beta', 'settings/beer', 'settings/trophyPage', 'settings/chat']) test(`${path}: lo legge chi può giocare, lo cambia solo l'amministratore`, () => {
+for (const path of ['settings/superPowers', 'settings/beta', 'settings/beer', 'settings/trophyPage', 'settings/chat', 'settings/allCards']) test(`${path}: lo legge chi può giocare, lo cambia solo l'amministratore`, () => {
   for (const uid of ['anna', 'capo']) yes(canRead(db, uid, path), `${uid} legge`);
   for (const uid of [null, 'nuovo', 'cattivo']) (path === 'settings/beta' ? yes : no)(canRead(db, uid, path), `${uid} legge`); // il timbro si vede già all'accesso
   for (const value of [true, false]) yes(canWrite(db, 'capo', { [path]: value }), 'l\'amministratore cambia');
@@ -352,4 +352,18 @@ test('birra: ognuno segna una volta sola che l’email è partita, se il premio 
   no(canRead(on, 'bruno', 'beers/anna'), 'leggere quella di un altro');
   yes(canRead(on, 'capo', 'beers'), 'l’amministratore vede a chi è partita');
   no(canRead(on, 'anna', 'beers'), 'leggerle tutte');
+});
+
+test('carte scoperte: ognuno scrive le sue, una volta sola', () => {
+  const found = (uid, id, value = true) => ({ [`found/${uid}/${id}`]: value });
+  for (const id of ['a_capro', 'm_massetteria', 'p_barone-f', 'f_plusvalenza-m']) yes(canWrite(db, 'anna', found('anna', id)), id);
+  for (const id of ['x_capro', 'capro', 'a_', 'a_A1']) no(canWrite(db, 'anna', found('anna', id)), `voce ${id}`);
+  no(canWrite(db, 'anna', found('anna', 'a_capro', 'testo lungo')), 'altro al posto di vero');
+  no(canWrite(db, 'anna', found('bruno', 'a_capro')), 'per un altro');
+  no(canWrite(db, 'cattivo', found('cattivo', 'a_capro')), 'da bloccati');
+  const on = { ...structuredClone(db), found: { anna: { a_capro: true } } };
+  no(canWrite(on, 'anna', { 'found/anna/a_capro': null }), 'cancellarla');
+  yes(canWrite(on, 'capo', { 'found/anna': null }), 'l’amministratore rimuove l’utente');
+  yes(canRead(on, 'anna', 'found/anna'), 'leggere le proprie');
+  no(canRead(on, 'bruno', 'found/anna'), 'leggere quelle di un altro');
 });

@@ -260,6 +260,16 @@
         }
       }
     },
+    "found": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && root.child('roles/' + auth.uid).val() === 'admin' && !root.child('blocked/' + auth.uid).exists() && !newData.exists()",
+        "$id": {
+          ".write": "auth != null && !root.child('blocked/' + auth.uid).exists() && (root.child('approved/' + auth.uid).val() === true || root.child('roles/' + auth.uid).val() === 'admin') && auth.uid === $uid && !data.exists()",
+          ".validate": "$id.matches(/^[ampf]_[a-z-]{2,20}$/) && newData.val() === true"
+        }
+      }
+    },
     "settings": {
       "superPowers": {
         ".read": "auth != null && !root.child('blocked/' + auth.uid).exists() && (root.child('approved/' + auth.uid).val() === true || root.child('roles/' + auth.uid).val() === 'admin')",
@@ -272,6 +282,11 @@
         ".validate": "newData.isBoolean()"
       },
       "trophyPage": {
+        ".read": "auth != null && !root.child('blocked/' + auth.uid).exists() && (root.child('approved/' + auth.uid).val() === true || root.child('roles/' + auth.uid).val() === 'admin')",
+        ".write": "auth != null && root.child('roles/' + auth.uid).val() === 'admin' && !root.child('blocked/' + auth.uid).exists()",
+        ".validate": "newData.isBoolean()"
+      },
+      "allCards": {
         ".read": "auth != null && !root.child('blocked/' + auth.uid).exists() && (root.child('approved/' + auth.uid).val() === true || root.child('roles/' + auth.uid).val() === 'admin')",
         ".write": "auth != null && root.child('roles/' + auth.uid).val() === 'admin' && !root.child('blocked/' + auth.uid).exists()",
         ".validate": "newData.isBoolean()"

@@ -284,6 +284,7 @@ function drawAction(s, uid, n) {
       const t = s.market.tesoro;
       s.market.tesoro = 0;
       chief = id;
+      p.chief = true;
       log(s, `👑 ${p.name} pesca il Capo della MasSETTEria e incassa il Tesoro MasSETTEonico (${mon(t)})!`);
       if (t > 0) receive(s, uid, t);
       if (s.ground?.over) clearGround(s); // a turno finito si raccolgono anche le carte a terra
@@ -1634,7 +1635,7 @@ function projectPublic(s) {
     players[uid] = {
       name: p.name, figure: p.figure, role: p.role, coins: p.coins, setteh: p.setteh, plus: p.plus,
       bankrupt: p.bankrupt, left: !!p.left, bot: !!p.bot, handCount: p.hand.length, oot: p.oot, front: p.front,
-      broke: !!p.broke, sold: p.sold || 0, ruined: p.ruined || 0,
+      broke: !!p.broke, sold: p.sold || 0, ruined: p.ruined || 0, chief: !!p.chief,
     };
   }
   let pending = null;

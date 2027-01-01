@@ -8,7 +8,8 @@ import { Session } from './rete/session.js';
 import { ACTION_CARDS, MARKET_CARDS, discardGain } from './motore/cards.js';
 import * as effects from './giocatore/effects.js';
 import { sayOutcome } from './giocatore/esiti.js';
-import { showCard, showPages, toBlocks } from './giocatore/cardview.js';
+import { cardBack, showCard, showPages, toBlocks } from './giocatore/cardview.js';
+import { discover, forgetFound, foundSig, howTo, isFound, loadFound } from './giocatore/scoperte.js';
 import { showCredits } from './giocatore/titoli.js';
 import { demoCheques, resetCheques, updateCheques } from './tavolo/cheques.js';
 import { save, VERSION } from './admin/stats.js';
@@ -38,7 +39,7 @@ import { Tutorial, coachHTML, placeCoach } from './tutorial/tutorial.js';
 import { ANIMATIONS, TestBench, benchHTML, paintBench } from './admin/testbench.js';
 import { speak, shout } from './tavolo/segreto.js';
 import { Invites, dropCall, refuseCall, watchCalls } from './rete/inviti.js';
-import { award, awardGame, awardOffline, awardPoke, beerHTML, champion, forgetTrophies, hasAll, lastWon, loadOffline, loadTrophies, myBeer, myDates, newTrophies, previewTrophy, SAMPLES, secretHTML, setTrophies, TROPHIES, trophiesHTML, trophiesOn, trophyCount, trophySig, trophyTabs } from './giocatore/trofei.js';
+import { award, awardGame, awardPoke, beerHTML, champion, forgetTrophies, hasAll, lastWon, loadTrophies, myBeer, myDates, newTrophies, previewTrophy, SAMPLES, secretHTML, setTrophies, TROPHIES, trophiesHTML, trophiesOn, trophyCount, trophySig, trophyTabs } from './giocatore/trofei.js';
 import { Chat } from './rete/chat.js';
 import { addMessage, clearChat, markTalkers, openTalk, paintChat, recipient } from './tavolo/chiacchiere.js';
 import { crash, deliver, flyAway } from './giocatore/aeroplanino.js';
@@ -206,22 +207,30 @@ function cardHTML(kind, k, { cls = '', id = '', i = 0 } = {}) {
 // La carta Mercato in grande: un foglio orizzontale, come quando viene annunciata.
 const lawHTML = k => `<div class="newspaper" style="${art(k)}"><i class="law-art" aria-hidden="true"></i><p class="masthead-line">SETTEH™ · Ultim'ora dal Mercato</p><h2>${esc(MARKET[k].name)}</h2><p>${esc(MARKET[k].text)}</p></div>`;
 
-// Le carte dei personaggi: solo da guardare, uguali con ogni aspetto. Senza rete non si vedono i riservati.
-const figureCards = () => [...FIGURES.filter(id => id.endsWith('-m')).flatMap(id => [id, id.replace('-m', '-f')]), ...(offline ? [] : VIPS)];
+// Le carte dei personaggi: solo da guardare, uguali con ogni aspetto.
+const figureCards = () => [...FIGURES.filter(id => id.endsWith('-m')).flatMap(id => [id, id.replace('-m', '-f')]), ...VIPS];
 const figureCardHTML = id => `<img class="figure-card" src="gioco/carte/personaggi/${id}.webp?v=${$('version').textContent}" alt="" width="744" height="1039" draggable="false">`;
 
-// La raccolta: tutte le carte del gioco, per tutti. Con un tocco si aprono in grande.
+// La raccolta: di ogni carta si vede il retro finché non la si scopre giocando (scoperte.js). Con un tocco si aprono in grande.
+// Con la regola «Tutte le carte scoperte» gli amministratori, e solo loro, le vedono tutte.
+const seesAll = () => isAdmin && rules.allCards;
+const lockedHTML = (kind, reserved) => `<button type="button" class="locked" data-act="viewBack" data-kind="${kind}" ${reserved ? 'data-reserved="1"' : ''} aria-label="Carta ${{ action: 'Azione', market: 'Mercato', figure: 'Personaggio' }[kind]} da scoprire">${cardBack(kind, 'lid')}</button>`;
+let galleryShown = null;
 function renderGallery() {
   const lists = { action: Object.values(ACTION), market: Object.values(MARKET) };
   const total = l => l.reduce((n, c) => n + c.copies, 0);
-  patch($('galleryTabs'), gallery, () => Object.entries({ action: 'Azione', market: 'Mercato' }).map(([k, text]) =>
-    `<button data-act="galleryTab" data-tab="${k}" aria-pressed="${k === gallery}">${text}: ${lists[k].length} diverse, ${total(lists[k])} in tutto</button>`).join('') + `<button data-act="galleryTab" data-tab="figure" aria-pressed="${gallery === 'figure'}">Personaggi: ${figureCards().length}</button>`);
-  patch($('galleryBody'), gallery, () => {
-    $('galleryBody').scrollTop = 0;
+  const open = (kind, key) => seesAll() || isFound(kind, key);
+  const tally = (kind, keys, all) => (seesAll() ? all : `${keys.filter(k => open(kind, k)).length} di ${keys.length}<span class="wide"> scoperte</span>`);
+  const sig = [gallery, seesAll(), foundSig()].join();
+  patch($('galleryTabs'), sig, () => Object.entries({ action: 'Azione', market: 'Mercato' }).map(([k, text]) =>
+    `<button data-act="galleryTab" data-tab="${k}" aria-pressed="${k === gallery}">${text}: ${tally(k, lists[k].map(c => c.key), `${lists[k].length} diverse, ${total(lists[k])} in tutto`)}</button>`).join('') + `<button data-act="galleryTab" data-tab="figure" aria-pressed="${gallery === 'figure'}">Personaggi: ${tally('figure', figureCards(), figureCards().length)}</button>`);
+  patch($('galleryBody'), sig, () => {
+    if (galleryShown !== gallery) $('galleryBody').scrollTop = 0;
+    galleryShown = gallery;
     if (gallery === 'figure') {
-      return `<div class="gallery figures">${figureCards().map(id => `<button type="button" data-act="viewCard" data-kind="figure" data-key="${id}" data-name="${esc(nameOf(id))}" aria-label="${esc(nameOf(id))}. ${esc(mottoOf(id))}">${figureCardHTML(id)}</button>`).join('')}</div>`;
+      return `<div class="gallery figures">${figureCards().map(id => !open('figure', id) ? lockedHTML('figure', VIPS.includes(id)) : `<button type="button" data-act="viewCard" data-kind="figure" data-key="${id}" data-name="${esc(nameOf(id))}" aria-label="${esc(nameOf(id))}. ${esc(mottoOf(id))}">${figureCardHTML(id)}</button>`).join('')}</div>`;
     }
-    return `<div class="gallery ${gallery}">${lists[gallery].map(c => `<button type="button" data-act="viewCard" data-kind="${gallery}" data-key="${c.key}" data-name="${esc(c.name)}" aria-label="${esc(c.name)}, ${c.copies} nel mazzo. ${esc(c.text)}">
+    return `<div class="gallery ${gallery}">${lists[gallery].map(c => !open(gallery, c.key) ? lockedHTML(gallery) : `<button type="button" data-act="viewCard" data-kind="${gallery}" data-key="${c.key}" data-name="${esc(c.name)}" aria-label="${esc(c.name)}, ${c.copies} nel mazzo. ${esc(c.text)}">
       ${gallery === 'market' ? lawHTML(c.key) : cardHTML('action', c.key)}<b class="copies" title="Copie nel mazzo">×${c.copies}</b></button>`).join('')}</div>`;
   });
 }
@@ -302,6 +311,7 @@ function render(force) {
     $('resumeBtn').hidden = !paused;
     $('createBtn').classList.toggle('primary', !paused);
     $('trophyBtn').hidden = !trophiesOn();
+    $('galleryBtn').hidden = offline; // carte scoperte e trofei stanno solo su Firebase
     $('galleryBtn').classList.toggle('left', !trophiesOn()); // le immaginette restano alternate
     $('hello').textContent = `Ciao, ${net.name}`;
     return show('home');
@@ -672,7 +682,7 @@ async function loadChamps() {
 }
 const champRows = () => `${panel.champsDenied ? DENIED : ''}${rules.beer ? '' : '<p class="notice">Birra in premio è spenta: chi è qui ha tutti i trofei, ma non ha ancora visto il messaggio e l\'email non è partita.</p>'}`
   + (panel.champs === null ? '<p class="muted">Sto leggendo…</p>' : panel.champs.map(({ id, first, last, mailed }, i) => {
-    const quick = last - first < 36e5; // ventidue trofei in meno di un'ora non si vincono giocando
+    const quick = last - first < 36e5; // tutti i trofei in meno di un'ora non si vincono giocando
     return `<div class="user-row"><div><b>${i + 1}. ${esc(userName(id))}</b>${quick ? '<span class="state">Da controllare</span>' : ''}
     <div>Ultimo trofeo: <b>${when(last)}</b> · Primo trofeo: ${when(first)}</div>
     <div class="muted">${mailed ? `Email partita: ${when(mailed)}` : 'Email non ancora partita'}${quick ? '. Tutti i trofei in meno di un\'ora: prima di offrire conviene controllare.' : ''}</div></div></div>`;
@@ -712,7 +722,8 @@ const DENIED = '<p class="notice">Il database non accetta ancora questi dati: ri
 //   trophyPage   la pagina Trofei in due parti, al posto di quella a schede
 //   beer         il premio per chi ha tutti i trofei: si accende dopo l'uscita ufficiale
 //   chat         la chat in partita: è l'unico acceso di partenza
-const rules = { superPowers: false, beta: false, trophies: false, trophyPage: localStorage.getItem('setteh.pagina') === '1', beer: false, chat: true, denied: {} };
+//   allCards     Tutte le carte già scoperte, soltanto per gli amministratori
+const rules = { superPowers: false, beta: false, trophies: false, trophyPage: false, beer: false, chat: true, allCards: false, denied: {} };
 const powersOn = async () => (await net.get('settings/superPowers').catch(() => null)) === true;
 const switchHTML = (key, name, info, on = 'Attivi', off = 'Spenti') => `${rules.denied[key] ? DENIED : ''}<div class="user-row"><div><b>${name}</b><span class="state ${rules[key] ? 'ok' : ''}">${rules[key] ? on : off}</span>
     ${info}</div>
@@ -734,9 +745,11 @@ const rulesHTML = () => switchHTML('superPowers', 'Nuovi poteri del S.U.P.e.R. M
     <div class="muted">Da attivare dopo l'uscita ufficiale.${rules.trophies ? '' : ' Serve anche la sezione Trofei attiva.'} Chi ha già vinto è nella scheda Vincitori.</div>`, 'Attiva', 'Spenta')
   + switchHTML('chat', 'Chat', `<div>Mostra il pulsante <b>Chat</b> in partita e permette i messaggi privati.</div>
     <div class="muted">Vale per tutti e cambia subito, anche nelle partite in corso. Da spenta nessuno può scrivere.</div>`, 'Attiva', 'Spenta')
+  + switchHTML('allCards', 'Tutte le carte scoperte', `<div>In <b>Tutte le carte</b> gli amministratori vedono ogni carta, anche quelle che non hanno ancora scoperto.</div>
+    <div class="muted">Vale solo per gli amministratori: i giocatori continuano a scoprirle giocando. Da spenta anche voi vedete solo le vostre.</div>`, 'Attiva', 'Spenta')
   + offlineRow(offline);
 function followRule(key) {
-  desk().on(`settings/${key}`, value => { rules[key] = key === 'chat' ? value !== false : value === true; if (key === 'beta') { paintBeta(); localStorage.setItem('setteh.beta', rules.beta ? '1' : ''); } if (key === 'trophies') setTrophies(rules.trophies); if (key === 'trophyPage') localStorage.setItem('setteh.pagina', rules.trophyPage ? '1' : ''); // serve anche senza rete
+  desk().on(`settings/${key}`, value => { rules[key] = key === 'chat' ? value !== false : value === true; if (key === 'beta') { paintBeta(); localStorage.setItem('setteh.beta', rules.beta ? '1' : ''); } if (key === 'trophies') setTrophies(rules.trophies);
     render(); }, () => { rules.denied[key] = true; render(); });
 }
 let rulesFollowed = false;
@@ -893,9 +906,11 @@ function setAccess(value) {
     followRule('beer');
     followRule('trophyPage');
     followRule('chat');
+    followRule('allCards');
     if (rules.denied.beta) { rules.denied.beta = false; followRule('beta'); } // con le regole vecchie si legge solo dopo l'accesso
   }
   loadTrophies(net).then(() => render());
+  loadFound(net).then(() => render());
   net.get(`feedback/${uid}`).then(v => { opinion = v; paintThumb(); }).catch(() => {});
   render();
   resume().catch(e => toast(e.message));
@@ -930,7 +945,7 @@ function paintOffline() {
   const ready = offline || isSaved(deck());
   box.innerHTML = `<span>Gioco offline</span>${ready ? '<b>Pronto: puoi giocare contro i bot anche senza rete.</b>'
     : !canSave() ? '<b>Questo browser non lo permette.</b>'
-      : isSaving() ? `<b>${identity() ? 'Aggiorno le carte per giocare senza rete…' : 'Sto scaricando…'}</b>` : `<button type="button" class="btn small" data-act="saveOffline">Scarica (circa ${{ gioco: '2,5', inchiostro: '3', originali: '3,8', originali2: '5,5' }[deck()]} MB)</button>`}`;
+      : isSaving() ? `<b>${identity() ? 'Aggiorno le carte per giocare senza rete…' : 'Sto scaricando…'}</b>` : `<button type="button" class="btn small" data-act="saveOffline">Scarica (circa ${{ gioco: '1,6', inchiostro: '2,1', originali: '2,9', originali2: '5,0' }[deck()]} MB)</button>`}`;
 }
 
 function openOffline() {
@@ -941,7 +956,6 @@ function openOffline() {
   uid = net.uid;
   unlockReserved(false); // senza rete niente di riservato agli amministratori
   document.documentElement.classList.add('offline');
-  loadOffline();
   rules.beta = !!localStorage.getItem('setteh.beta'); // com'era l'ultima volta con la rete
   paintBeta();
   document.querySelectorAll('#home [data-act=signOut], #thumbBtn').forEach(b => { b.disabled = true; b.title = 'Serve la rete'; });
@@ -988,7 +1002,7 @@ const openDesk = () => opening ??= (async () => {
   adminNet = real;
   isAdmin = true;
   watchPeople();
-  for (const key of ['beta', 'trophies', 'trophyPage', 'beer', 'chat']) followRule(key);
+  for (const key of ['beta', 'trophies', 'trophyPage', 'beer', 'chat', 'allCards']) followRule(key);
 })().finally(() => { if (!adminNet) opening = null; });
 function paintForced() {
   const mine = forced() && netUp;
@@ -1089,7 +1103,7 @@ function renderGame() {
   renderLog();
   paintChat(chat && rules.chat && !(session instanceof TestBench) ? listeners() : [], session.online || {});
   renderReveal();
-  if (!(session instanceof TestBench)) { awardGame(pub, uid); if (offline) awardOffline(pub, uid); }
+  if (!(session instanceof TestBench)) { discover(pub, uid); awardGame(pub, uid); }
   renderEnd();
   effects.update(pub, uid, priv?.hand, {
     card: name => cardHTML('action', ACTION_CARDS.find(c => c.name === name)?.key),
@@ -1807,6 +1821,7 @@ const HANDLERS = {
     showCard(cardHTML('action', card.key), ACTION[card.key].name, document.querySelector(`#hand [data-card="${CSS.escape(card.id)}"]`));
   },
   viewCard: el => showCard(el.dataset.kind === 'figure' ? figureCardHTML(el.dataset.key) : el.dataset.kind === 'market' ? lawHTML(el.dataset.key) : cardHTML('action', el.dataset.key), el.dataset.name || el.textContent, el),
+  viewBack: el => showCard('', el.getAttribute('aria-label'), el, howTo(el.dataset.kind, el.dataset.reserved)),
   // sugli schermi piccoli si apre un pannello alla volta
   // Dove c'è posto la Cronaca è già aperta e il tasto la chiude; altrimenti si apre sopra il tavolo.
   // Nel Test vale anche per il Banco di prova: Cronaca e Test stanno nello stesso posto, uno alla volta.
@@ -1840,10 +1855,10 @@ const HANDLERS = {
   removeUser: el => sure(el, () => {
     const id = el.dataset.uid;
     const mine = [people.users[id]?.name, people.users[id]?.nick].filter(Boolean);
-    return desk().update({ [`users/${id}`]: null, [`approved/${id}`]: null, [`blocked/${id}`]: null, [`seen/${id}`]: null }).then(() => { desk().update({ [`feedback/${id}`]: null }).catch(() => {}); for (const node of ['trophies', 'beers']) desk().update({ [`${node}/${id}`]: null }).catch(() => {}); desk().update(Object.fromEntries(mine.map(n => [`names/${nameKey(n)}`, null]))).catch(() => {}); });
+    return desk().update({ [`users/${id}`]: null, [`approved/${id}`]: null, [`blocked/${id}`]: null, [`seen/${id}`]: null }).then(() => { desk().update({ [`feedback/${id}`]: null }).catch(() => {}); for (const node of ['trophies', 'beers', 'found']) desk().update({ [`${node}/${id}`]: null }).catch(() => {}); desk().update(Object.fromEntries(mine.map(n => [`names/${nameKey(n)}`, null]))).catch(() => {}); });
   }),
   closeTable: el => sure(el, () => desk().update({ [`games/${el.dataset.code}`]: null, [`tables/${el.dataset.code}`]: null })),
-  signOut: async () => { session?.close(); stopOnline?.(); await net.signOut(); forgetTrophies(); await forgetOffline().catch(console.warn); location.href = location.pathname; },
+  signOut: async () => { session?.close(); stopOnline?.(); await net.signOut(); forgetTrophies(); forgetFound(); await forgetOffline().catch(console.warn); location.href = location.pathname; },
 };
 
 function aimAt(el) {

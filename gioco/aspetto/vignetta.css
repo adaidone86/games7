@@ -208,12 +208,12 @@ input, select { background: #fff; border: 2px solid var(--ink); border-radius: 4
 .law .newspaper h2 { font-size: calc(var(--ch) * .12); text-wrap: balance; }
 .law .newspaper p:last-child { font-size: max(.875rem, calc(var(--ch) * .05)); line-height: 1.4; text-wrap: pretty; }
 .card3d .shine { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle at var(--sx, 50%) var(--sy, 50%), rgb(255 255 255 / .5), transparent 45%); mix-blend-mode: soft-light; }
-.card3d .back { transform: rotateY(180deg); display: grid; place-content: center; justify-items: center; color: #fffdf6; background: repeating-linear-gradient(45deg, #17130f 0 10px, #2b251e 10px 12px); border: 5px solid #17130f; outline: 2px solid #8fb573; outline-offset: -16px; }
-.card3d .back b { font: 400 calc(var(--ch) * .15)/1.1 var(--display); color: #8fb573; }
-.card3d .back.market { color: var(--ink); background: repeating-linear-gradient(45deg, #8fb573 0 10px, #86ab6b 10px 12px); outline-color: #17130f; }
-.card3d .back.market b { color: #17130f; }
+:is(.card3d, .gallery) .back { transform: rotateY(180deg); display: grid; place-content: center; justify-items: center; color: #fffdf6; background: repeating-linear-gradient(45deg, #17130f 0 10px, #2b251e 10px 12px); border: 5px solid #17130f; outline: 2px solid #8fb573; outline-offset: -16px; }
+:is(.card3d, .gallery) .back b { font: 400 calc(var(--ch) * .15)/1.1 var(--display); color: #8fb573; }
+:is(.card3d, .gallery) .back.market { color: var(--ink); background: repeating-linear-gradient(45deg, #8fb573 0 10px, #86ab6b 10px 12px); outline-color: #17130f; }
+:is(.card3d, .gallery) .back.market b { color: #17130f; }
 .back-name { font: 400 17px/1 var(--display); }
-.card3d .back span { font: 400 calc(var(--ch) * .07)/1 var(--display); }
+:is(.card3d, .gallery) .back span { font: 400 calc(var(--ch) * .07)/1 var(--display); }
 .card-view-hint { color: #fffdf6; font-size: .9375rem; text-align: center; }
 /* Regolamento e novità: una carta con il testo diviso su più pagine */
 html .card-view.rules.rules { --ch: min(76dvh, 620px, 126vw); grid-template: 1fr auto auto / 1fr; }
@@ -274,9 +274,9 @@ html[data-cards="originali2"] .hand .card[data-key]:not(.selected) { outline: 1.
 .retro-stampa, html[data-cards="originali2"] .retro-gioco { display: none; }
 html[data-cards="originali2"] .retro-stampa { display: inline; }
 .back-name.small { font-size: 9px; }
-html[data-cards="originali2"] .card3d .back:is(.action, .market) { border: 0; outline: 0; background: #17130f url('../carte/originali2/retro-azione.webp') 50% 50% / 100% 100% no-repeat; }
-html[data-cards="originali2"] .card3d .back.market { background-image: url('../carte/originali2/retro-mercato.webp'); }
-html[data-cards="originali2"] .card3d .back:is(.action, .market) > * { visibility: hidden; }
+html[data-cards="originali2"] :is(.card3d, .gallery) .back:is(.action, .market) { border: 0; outline: 0; background: #17130f url('../carte/originali2/retro-azione.webp') 50% 50% / 100% 100% no-repeat; }
+html[data-cards="originali2"] :is(.card3d, .gallery) .back.market { background-image: url('../carte/originali2/retro-mercato.webp'); }
+html[data-cards="originali2"] :is(.card3d, .gallery) .back:is(.action, .market) > * { visibility: hidden; }
 html[data-cards="originali2"] .riffle .dorso::before { inset: 0; border-radius: 7px; background: #17130f url('../carte/originali2/retro-azione.webp') 50% 50% / 100% 100% no-repeat; }
 html[data-cards="originali2"] .riffle.market .dorso::before { background-image: url('../carte/originali2/retro-mercato-mazzo.webp'); }
 html[data-cards="originali2"] .riffle .dorso span { visibility: hidden; }
@@ -349,6 +349,15 @@ html .card-view.who.who { --ch: min(76dvh, 620px, 118vw); }
 .who .card3d { aspect-ratio: .716; }
 .who .card3d :is(.card-side, .figure-card) { border-radius: 6px; }
 .who .figure-card { height: 100%; box-shadow: none; }
-.card3d .back.figure { border: 0; outline: 0; background: #17130f url("../carte/personaggi/retro.webp") 50% 50% / 100% 100% no-repeat; }
-.card3d .back.figure > * { visibility: hidden; }
+:is(.card3d, .gallery) .back.figure { border: 0; outline: 0; background: #17130f url("../carte/personaggi/retro.webp") 50% 50% / 100% 100% no-repeat; }
+:is(.card3d, .gallery) .back.figure > * { visibility: hidden; }
 @media (max-height: 559px) { html .card-view.who.who { --ch: 92dvh; } }
+
+/* Tutte le carte: di quelle da scoprire si vede il retro, lo stesso della carta in 3D */
+:is(.card3d, .gallery) :is(.front, .lid).back { transform: none; }
+.gallery .lid { --ch: 250px; min-height: 250px; border-radius: 10px; outline-offset: -13px; box-shadow: 3px 4px 0 rgb(23 19 15 / .32); }
+.gallery.market .lid { --ch: 170px; min-height: 150px; }
+.gallery.figures .lid, html[data-cards^="originali"] .gallery:not(.market) .lid { min-height: 0; aspect-ratio: .716; border-radius: 6px; }
+html[data-cards^="originali"] .gallery.market .lid { --ch: 130px; min-height: 0; aspect-ratio: 2.54; border-radius: 4px; }
+@media (max-width: 600px) { #galleryTabs .wide { display: none; } }
+@media (max-height: 559px) { .card-view.unseen .card-view-hint { display: block; position: absolute; left: 14px; top: 50%; width: 21vw; margin: 0; transform: translateY(-50%); text-align: left; font-size: .875rem; } .card-view.unseen.law .card-view-hint { left: 0; right: 0; top: auto; bottom: 10px; width: auto; transform: none; text-align: center; } }

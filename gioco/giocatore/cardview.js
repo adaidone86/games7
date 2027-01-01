@@ -54,32 +54,37 @@ export function closeCard() {
   back?.focus({ preventScroll: true });
 }
 
-export function showCard(cardHTML, name, from) {
+// `hint`: la carta è ancora da scoprire. Ha il retro su tutte e due le facce, non si gira e sotto dice come scoprirla.
+export function showCard(cardHTML, name, from, hint) {
   closeCard();
   source = { el: from, at: { x: innerWidth / 2, y: innerHeight, h: 60 } };
   view = document.createElement('div');
   view.className = `overlay card-view ${{ market: 'law', figure: 'who' }[from.dataset.kind] ?? ''}`;
+  const back = cls => cardBack(from.dataset.kind || 'action', `card-side ${cls}`);
   view.innerHTML = `<div class="card3d" role="dialog" aria-modal="true"><div class="turning">
-      <div class="card-side">${cardHTML}<i class="shine"></i></div>
-      <div class="card-side back ${from.dataset.kind || 'action'}" aria-hidden="true"><b>${{ market: 'Mercato', figure: 'Capitalisti' }[from.dataset.kind] ?? 'Azione'}</b><span>SETTEH™</span></div>
+      ${hint ? back('front') : `<div class="card-side">${cardHTML}<i class="shine"></i></div>`}
+      ${back('')}
     </div></div>
     <p class="card-rule"></p>
     <p class="card-view-hint">Muovi per inclinarla, tocca la carta per girarla</p>
     <button type="button" class="btn primary">Chiudi</button>`;
   // Sulle carte originali alcune regole sono superate: sotto si legge sempre quella in uso.
   view.querySelector('.card-rule').textContent = `Regola in uso: ${view.querySelector('.ctext, .newspaper > p:last-child')?.textContent}`;
-  if (from.dataset.kind === 'figure') view.querySelector('.card-rule').remove(); // i personaggi non hanno regole
+  if (hint || from.dataset.kind === 'figure') view.querySelector('.card-rule').remove(); // i personaggi non hanno regole
   const box = enter(name);
   let down = [0, 0];
   view.onpointerdown = e => { down = [e.clientX, e.clientY]; };
   view.onclick = e => {
     if (e.detail && Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 10) return; // l'ha trascinata, non toccata
-    if (e.target.closest('.card3d')) angle = box.classList.toggle('flipped') ? 180 : 0;
+    if (e.target.closest('.card3d')) angle = hint ? 0 : box.classList.toggle('flipped') ? 180 : 0;
     else closeCard();
   };
   if (still.matches) view.querySelector('.card-view-hint').textContent = 'Tocca la carta per girarla';
+  if (hint) { view.classList.add('unseen'); view.querySelector('.card-view-hint').textContent = hint; }
   view.querySelector('.btn').focus({ preventScroll: true });
 }
+
+export const cardBack = (kind, cls) => `<div class="${cls} back ${kind}" aria-hidden="true"><b>${{ market: 'Mercato', figure: 'Capitalisti' }[kind] ?? 'Azione'}</b><span>SETTEH™</span></div>`;
 
 // La carta entra girando dal punto toccato, poi segue il puntatore.
 function enter(name) {

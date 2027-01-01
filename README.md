@@ -49,13 +49,21 @@ Per pubblicarlo su GitHub Pages: **Settings → Pages → Deploy from a branch**
 
 ## Trofei
 
-L'elenco è in `gioco/giocatore/trofei.js`. Su Firebase ogni utente ha solo `trophies/{uid}/{t1…t40}`, con l'ora della conquista: circa 600 byte con i 22 attuali. Si attivano in **Amministrazione → Regole**.
+L'elenco è in `gioco/giocatore/trofei.js`. Su Firebase ogni utente ha solo `trophies/{uid}/{t1…t40}`, con l'ora della conquista: circa 600 byte con i 21 attuali. Si attivano in **Amministrazione → Regole**.
 
 In prova c'è una pagina nuova (`newTrophies`), che un amministratore accende per tutti da **Regole → Nuova pagina Trofei** (`settings/trophyPage`). «Prova con», per vederla con trofei finti, lo vedono solo gli amministratori.
 
 In fondo c'è un trofeo misterioso (`secretHTML`), che non si salva e non si conta. Chi li ha tutti vince una birra vera: il messaggio compare solo se è attiva **Birra in premio** (`settings/beer`), da accendere dopo l'uscita ufficiale. Chi li ha tutti è in **Amministrazione → Vincitori**, con le date e l'email partita. Alla prima apparizione parte anche un'email, con lo stesso modello EmailJS della beta; `beers/{uid}` ricorda che è già partita.
 
 Per aggiungerne uno: una riga in `TROPHIES` con un numero nuovo, e `award('t10')` dove si conquista. Fino a `t40` non serve ripubblicare le regole.
+
+## Carte da scoprire
+
+Come i trofei, stanno solo su Firebase (`gioco/giocatore/salvati.js`): niente copie sul dispositivo, e una conquista vale quando il database l'ha confermata. Per questo offline Trofei e Tutte le carte non si vedono.
+
+In **Tutte le carte** si vede il retro finché la carta non si scopre (`gioco/giocatore/scoperte.js`): le Azione giocandole, le Mercato quando entrano in vigore in una propria partita, i personaggi iniziando una partita con loro. Le due carte riservate si scoprono finendo una partita, vinta o persa, con tutti i 14 personaggi. Tutorial, Banco di prova e partite offline non contano. Su Firebase ogni utente ha solo `found/{uid}/{voce}: true`, circa 1,5 KB con tutto scoperto.
+
+**Amministrazione → Regole → Tutte le carte scoperte** (`settings/allCards`) le mostra tutte, solo agli amministratori.
 
 ## Chat
 

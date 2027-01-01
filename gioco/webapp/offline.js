@@ -3,7 +3,6 @@
 // dell'aspetto scelto. Restano fuori la musica, gli altri aspetti e le novità delle versioni.
 // I file li ripesca sw.js. Può giocare chi è già entrato con la rete da questo dispositivo ed era approvato.
 import { ACTION_CARDS, MARKET_CARDS } from '../motore/cards.js';
-import { FIGURES } from '../personaggi/roster.js';
 
 const KEY = 'setteh.offline'; // { name, version, deck }
 const BOX = 'setteh-offline-';
@@ -50,7 +49,6 @@ async function download(deck) {
     ...Object.values(imports), document.querySelector('script[type=module][src]').src, document.querySelector('link[rel=icon]').href,
     ...[...ACTION_CARDS, ...MARKET_CARDS].map(c => `gioco/carte/${folder}${c.key}.webp?v=${version}`),
     ...(deck === 'originali2' ? ACTION_CARDS.map(c => `gioco/carte/inchiostro/${c.key}.webp?v=${version}`) : []), // in mano ha i disegni a inchiostro
-    ...FIGURES.map(id => `gioco/carte/personaggi/${id}.webp?v=${version}`),
     'testi/LICENSE', 'testi/PREMESSA', 'testi/RINGRAZIAMENTI', ...extra.filter(u => deck === 'originali2' || !u.includes('/originali2/')), // i retri servono solo al Prototipo 2
   ].map(u => new URL(u, page).href));
   const list = [...files];
