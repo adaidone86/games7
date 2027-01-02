@@ -39,7 +39,7 @@ export const SPEAKERS = {
     'L\'omino del tesoro della Massetteria è il Gran Maestro. Non lo paghiamo.',
     'Credo che in realtà sia un barbone.',
     'Ogni volta che un Capitalista va in bancarotta, facciamo lo stesso con un negoziante a caso nel mondo.',
-    'Il Capro espiatorio usa un\'immagine di una pecora. Mi fa ridere e quindi lo lasceremo così!',
+    'Il Capro espiatorio è una bella bestia, con delle corna grandi.',
     'Non so perché ti sto parlando, di solito ignoro i pazzi che cliccano cose random.',
   ] },
   tesoriere: { key: 'tesoriere', name: 'Tesoriere', lines: [

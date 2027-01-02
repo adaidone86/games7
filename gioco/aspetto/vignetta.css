@@ -370,3 +370,6 @@ html[data-cards^="originali"] .gallery.market .lid { --ch: 130px; min-height: 0;
 .law-show .newspaper p:last-child { font-size: 1.1875rem; line-height: 1.4; text-wrap: pretty; }
 html[data-cards^="originali"] .law-show .newspaper { width: min(760px, 92vw, 178dvh); min-height: 0; }
 @media (max-height: 559px) { .scene.law-up { gap: 10px; } .law-show .newspaper { width: min(520px, 84vw); min-height: 200px; } .law-show .newspaper p:last-child { font-size: 1rem; } }
+/* nelle monete piccole il cerchio interno passerebbe sopra il numero: dalle tre cifre in su, e sempre in sei o sette */
+.stats .listino:has(.prow:nth-child(4)) .prow > .coins:has([data-digits="3"], [data-digits="4"]) { box-shadow: none; }
+.stats .listino:has(.prow:nth-child(6)) .prow > .coins.coins { box-shadow: none; }

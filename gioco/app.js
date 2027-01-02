@@ -8,7 +8,8 @@ import { Session } from './rete/session.js';
 import { ACTION_CARDS, MARKET_CARDS, discardGain } from './motore/cards.js';
 import * as effects from './giocatore/effects.js';
 import { sayOutcome } from './giocatore/esiti.js';
-import { cardBack, showCard, showPages, toBlocks } from './giocatore/cardview.js';
+import { isSlow, paintSlow, setSlow } from './bot/ritmo.js';
+import { cardBack, showCard, showPages, toBlocks, viewing } from './giocatore/cardview.js';
 import { discover, forgetFound, foundSig, howTo, isFound, loadFound } from './giocatore/scoperte.js';
 import { showCredits } from './giocatore/titoli.js';
 import { demoCheques, resetCheques, updateCheques } from './tavolo/cheques.js';
@@ -1111,7 +1112,9 @@ function renderGame() {
     news: lawHTML,
     opening: !(session instanceof TestBench),
   });
-  if (session.host) session.host.hold = effects.reading;
+  if (session.host) Object.assign(session.host, { hold: effects.reading, paused: viewing });
+  $('slowLink').hidden = !(session.host && pub.seats.some(u => pub.players[u].bot));
+  paintSlow();
   tellHost();
   renderCoach();
   refreshHelp();
@@ -1145,14 +1148,15 @@ function renderPlayers() {
     if (p.role === 'super') tags.push('<span class="seal">S.U.P.e.R. Mercato</span>');
     if (p.left) tags.push('<span data-icon="🚪" data-short="Uscito" class="bad">Ha lasciato la partita</span>');
     else if (p.bankrupt) tags.push('<span data-icon="💥" data-short="Bancarotta" class="bad">Bancarotta</span>');
-    if (f.querela) tags.push(`<span data-icon="⚖️" data-short="Non compra" class="bad">Querela di ${esc(pname(f.querela.by))}: non compra</span>`);
-    if (f.denuncia) tags.push(`<span data-icon="⚖️" data-short="Non vende" class="bad">Denuncia di ${esc(pname(f.denuncia.by))}: non vende</span>`);
+    const both = f.querela && f.denuncia; // in sei o sette c'è poco posto: con tutte e due restano i nomi
+    if (f.querela) tags.push(`<span data-icon="${both ? 'Q.' : 'Quer.'}" data-short="Querela${both ? '' : ': non compra'}" class="bad word">Querela di ${esc(pname(f.querela.by))}: non compra</span>`);
+    if (f.denuncia) tags.push(`<span data-icon="${both ? 'D.' : 'Den.'}" data-short="Denuncia${both ? '' : ': non vende'}" class="bad word">Denuncia di ${esc(pname(f.denuncia.by))}: non vende</span>`);
     if (f.paradiso) tags.push('<span data-icon="🏝️" data-short="Paradiso" class="good">Paradiso Fiscale</span>');
     if (f.capro) tags.push('<span data-icon="Capro" data-short="Capro" class="good word">Capro Espiatorio</span>');
     if (f.massetteria) tags.push(`<span data-icon="🔺" data-short="MasSETTEria ${f.massetteria.coins}" class="seal">MasSETTEria: ${coins(f.massetteria.coins)}, ancora ${f.massetteria.left} turni</span>`);
     const isCap = p.role === 'cap';
     return `<div class="prow ${pub.turn.uid === u ? 'turn' : ''} ${u === uid ? 'me' : ''} ${p.bankrupt ? 'bankrupt' : ''} ${isCap ? '' : 'super'}" data-uid="${esc(u)}">
-      <span class="pname">${face(u)}${esc(p.name)}</span><span class="coins">${isCap ? p.coins : '∞'}</span>
+      <span class="pname">${face(u)}${esc(p.name)}</span><span class="coins">${isCap ? `<span data-digits="${String(p.coins).length}">${p.coins}</span>` : '∞'}</span>
       ${isCap ? sevens(p) : '<span></span>'}<span${isCap ? ` title="Carte in mano">${p.handCount}` : '>'}</span>
       ${tags.length ? `<div class="tags">${tags.join('')}</div>` : ''}${numbersHTML(numbers[u])}</div>`;
   });
@@ -1758,12 +1762,15 @@ const HANDLERS = {
       <p class="muted name-note">È quello che vedono gli altri. ${offline ? 'Senza rete non si può cambiare.' : `Per accedere usi sempre <b>${esc(net.login)}</b>.`}</p>
       <div class="holds-pick" role="group" aria-label="Mano che tiene le carte"></div>
       <div class="holds-pick deck-pick" role="group" aria-label="Aspetto delle carte"></div>
+      <div class="holds-pick slow-pick" role="group" aria-label="Velocità dei bot"></div>
       ${installed() ? '<div id="offlinePick" class="holds-pick offline-pick"></div>' : ''}</div>`);
     paintHolds();
     paintDeck();
+    paintSlow();
     paintOffline();
     if (offline) document.querySelectorAll('.name-pick :is(input, button), .options [data-deck][aria-pressed=false]').forEach(b => { b.disabled = true; b.title = 'Serve la rete'; });
   },
+  slowBots: el => { setSlow(el.dataset.slow ? el.dataset.slow === '1' : !isSlow()); if (!el.dataset.slow) toast(isSlow() ? 'Bot più lenti: 3 secondi in più a giocata' : 'Bot a velocità normale', true); },
   saveName: () => guarded(changeName),
   tutorial: () => openTutorial(),
   tutorBegin: el => guarded(async () => { const seven = !!el.dataset.seven, powers = seven && await powersOn(); tutorStep(t => t.begin(seven, powers)); award('t3'); }),

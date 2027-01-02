@@ -35,6 +35,8 @@ function place(box) {
   return { dx: x - innerWidth / 2, dy: y - innerHeight / 2, h: box.offsetHeight };
 }
 
+export const viewing = () => !!view; // c'è una carta in grande a schermo
+
 export function closeCard() {
   if (!view) return;
   const old = view;

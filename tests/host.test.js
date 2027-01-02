@@ -367,3 +367,55 @@ test('i bot aspettano che chi ospita abbia letto la carta Mercato', async t => {
   host.tick();
   assert.equal(moves, 1);
 });
+
+test('da soli contro i bot, una carta aperta ferma il gioco e i secondi ripartono da dov\'erano', async t => {
+  const { net, host } = await table(1);
+  t.after(() => host.stop());
+  host.local('addBot', {});
+  host.local('start', {});
+  let moves = 0, open = true;
+  host.bots.step = () => { moves++; };
+  host.bots.at = 0;
+  host.paused = () => open;
+  const deadline = net.time + 5000;
+  host.s.pending = { type: 'window', kind: 'dice', deadline, eligible: ['host'], passed: [] };
+  host.tick();
+  net.time += 60_000;
+  host.tick();
+  assert.equal(moves, 0);
+  assert.equal(host.s.pending.deadline, deadline);
+  open = false;
+  host.tick();
+  assert.equal(host.s.pending.deadline, deadline + 60_000);
+});
+
+test('con altre persone al tavolo una carta aperta non ferma nessuno', async t => {
+  const { host } = await table(2);
+  t.after(() => host.stop());
+  host.local('start', {});
+  let moves = 0;
+  host.bots.step = () => { moves++; };
+  host.bots.at = 0;
+  host.s.pending = null;
+  host.paused = () => true;
+  host.tick();
+  assert.equal(moves, 1);
+});
+
+test('"Rallenta i bot" aggiunge 3 secondi tra le giocate, non alle risposte', async t => {
+  const { Bots } = await import('../gioco/bot/players.js');
+  const { setSlow } = await import('../gioco/bot/ritmo.js');
+  const { host } = await table(2);
+  t.after(() => { host.stop(); });
+  host.local('start', {});
+  const bots = new Bots(), at = s => { bots.rest(s, s, 0); return bots.at; };
+  const calm = { ...host.s, pending: null }, asked = { ...host.s, pending: { type: 'window' } };
+  const before = [at(calm), at(asked)];
+  const real = globalThis.document;
+  globalThis.document = { querySelector: () => null, getElementById: () => null };
+  setSlow(true);
+  const after = [at(calm), at(asked)];
+  setSlow(false);
+  if (real) globalThis.document = real; else delete globalThis.document;
+  assert.deepEqual([after[0] - before[0], after[1] - before[1]], [3000, 0]);
+});

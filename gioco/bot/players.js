@@ -4,6 +4,7 @@
 import { GameError, projectPublic, projectPrivate } from '../motore/engine.js';
 import { Brain } from './brain.js';
 import { characterOf } from './characters.js';
+import { extra } from './ritmo.js';
 
 const THINK = 2300; // tra una mossa e l'altra
 const DIE_TIME = 4600; // dopo un dado: il tiro si deve vedere
@@ -35,6 +36,8 @@ export class Bots {
     const rolled = now.dice && JSON.stringify(now.dice) !== JSON.stringify(before.dice);
     const people = now.seats.some(u => !now.players[u].bot && !now.players[u].bankrupt && !now.players[u].left);
     this.at = time + (people ? (rolled ? DIE_TIME : now.pending?.type === 'quick' ? NOTICE : now.pending ? QUICK : THINK) : QUICK);
+    // Più lenti solo tra una giocata e l'altra: le risposte hanno i secondi contati.
+    if (!now.pending || now.pending.type === 'quick') this.at += extra();
   }
 
   // Le mosse da provare adesso, dalla migliore: { uid, moves }, oppure null se non tocca a un bot.

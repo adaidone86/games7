@@ -138,6 +138,15 @@ export class Host {
 
   // Chiude finestre di reazione e proposte scadute, poi fa muovere i bot.
   tick() {
+    // Con soli bot al tavolo, chi legge una carta ferma tutto: alla ripresa i secondi ripartono da dov'erano.
+    const now = this.net.now();
+    if (this.alone && this.paused?.()) { this.stoppedAt ??= now; return; }
+    if (this.stoppedAt) {
+      const lost = now - this.stoppedAt;
+      this.stoppedAt = null;
+      this.bots.at += lost;
+      if (this.s.pending?.deadline) { this.s.pending.deadline += lost; this.publish(views(this.base, this.s)); }
+    }
     const deadline = this.s.pending?.deadline;
     if (deadline && this.net.now() >= deadline) this.publish(this.apply(this.net.uid, 'tick', {}));
     else if (!this.s.pending && this.hold?.()) return; // chi ospita sta leggendo una carta Mercato: i bot aspettano

@@ -304,26 +304,29 @@ const fxButtons = group => `<div class="row">${Object.entries(ANIMATIONS).filter
 
 export function benchHTML() {
   return `<div class="section-head"><h2>Banco di prova</h2>${button('exit', 'Esci dal test')}</div>
-    <details><summary>Carta e giocatore</summary>
+    <details><summary>Carte</summary>
     <div class="bench-row">
       <label class="field grow"><span>Carta da provare</span><select data-bench="card">
         <optgroup label="Carte Azione">${byName(ACTION_CARDS)}</optgroup>
         <optgroup label="Carte Mercato">${byName(MARKET_CARDS)}</optgroup></select></label>
       ${button('prepare', 'Prova questa carta', 'primary')}${button('add', 'Aggiungi al tavolo')}
     </div>
-    <div class="bench-row"><span>Giochi come</span><div class="row" data-slot="players"></div></div>
-    <div class="bench-row"><label class="field"><span>Capitalisti al tavolo</span><select data-bench="count">${Array.from({ length: MAX_CAPS - MIN_CAPS + 1 }, (_, i) => `<option>${i + MIN_CAPS}</option>`).join('')}</select></label>
-      ${button('boss', 'Fai il S.U.P.e.R. Mercato')}</div>
-    <p class="muted">Cambiare quanti siete, o chi fa il Mercato, rimette il tavolo da capo.</p>
     <div data-slot="rig" hidden>
       <p>Con la Manipolazione escono</p>
       <div class="bench-row">${[0, 1, 2].map(i => `<label class="field grow"><span>Carta ${i + 1}</span><select data-bench="rig${i}"><option value="">A caso</option>${byName(MARKET_CARDS)}</select></label>`).join('')}</div>
       <p class="muted">Scegli, poi premi Manipolazione del Mercato. Con tre Membri della MasSETTEria si scartano e si ripesca gratis.</p>
     </div>
+    <p class="muted" data-slot="noRig">Per scegliere le carte della Manipolazione fai il S.U.P.e.R. Mercato, qui sotto in “Personaggi”.</p>
+    </details>
+    <p class="bench-hint" data-slot="hint" role="status"></p>
+    <details><summary>Personaggi</summary>
+    <div class="bench-row"><span>Giochi come</span><div class="row" data-slot="players"></div></div>
+    <div class="bench-row"><label class="field"><span>Capitalisti al tavolo</span><select data-bench="count">${Array.from({ length: MAX_CAPS - MIN_CAPS + 1 }, (_, i) => `<option>${i + MIN_CAPS}</option>`).join('')}</select></label>
+      ${button('boss', 'Fai il S.U.P.e.R. Mercato')}</div>
+    <p class="muted">Cambiare quanti siete, o chi fa il Mercato, rimette il tavolo da capo.</p>
     <div class="bench-row"><label class="field grow"><span>Chi fa il Mercato</span><select data-bench="keeper">${KEEPERS.map(k => `<option value="${k}">${k === KEEPERS[0] ? 'La moneta' : nameOf(k)}</option>`).join('')}</select></label></div>
     <p class="muted">Tocca il Mercato, o il Tesoriere, per sentire le sue frasi.</p>
     </details>
-    <p class="bench-hint" data-slot="hint" role="status"></p>
     <details><summary>Modifica il tavolo</summary>
       <div class="bench-row">${number('coins', 'Monete', 0, 999)}${number('setteh', 'Setteh™', 0, 99)}${number('plus', 'di cui Setteh™+', 0, 99)}
         ${number('price', 'Prezzo base', 1, 7)}${number('giro', 'Giro', 1, 99)}${number('tesoro', 'Tesoro', 0, 99)}
@@ -359,6 +362,7 @@ export function paintBench(el, bench, esc) {
   const p = s.players[uid];
   const values = { coins: p.coins, setteh: p.setteh, plus: p.plus, price: s.market.basePrice, giro: s.giro, tesoro: s.market.tesoro, die: bench.die, keeper: s.market.keeper, count: bench.count, rig0: bench.rig[0], rig1: bench.rig[1], rig2: bench.rig[2] };
   el.querySelector('[data-slot="rig"]').hidden = !bench.boss;
+  el.querySelector('[data-slot="noRig"]').hidden = bench.boss;
   const boss = el.querySelector('[data-cmd="boss"], [data-cmd="noBoss"]');
   boss.dataset.cmd = bench.boss ? 'noBoss' : 'boss';
   boss.textContent = bench.boss ? 'Togli il S.U.P.e.R. Mercato' : 'Fai il S.U.P.e.R. Mercato';

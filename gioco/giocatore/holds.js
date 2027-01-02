@@ -12,7 +12,7 @@ export function setHolds(id) {
 }
 
 export function paintHolds() {
-  document.querySelectorAll('.holds-pick:not(.deck-pick, .offline-pick)').forEach(el => {
+  document.querySelectorAll('.holds-pick:not(.deck-pick, .offline-pick, .slow-pick)').forEach(el => {
     el.innerHTML = `<span>Tieni le carte con la mano</span>${Object.entries(HANDS).map(([id, name]) =>
       `<button type="button" class="holds" data-act="holds" data-holds="${id}" aria-pressed="${id === holds()}">${name}</button>`).join('')}`;
   });

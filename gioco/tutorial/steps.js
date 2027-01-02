@@ -100,7 +100,7 @@ const END = [
   { title: 'Cronaca e uscita', at: ['.chronicle', '.log-toggle'],
     text: 'La <b>Cronaca</b> racconta tutto quello che succede: tocca il nome di una carta per rivederla. Il pulsante in alto la apre e la chiude.<br><b>Esci</b> serve a lasciare la partita, il <b>Regolamento</b> completo è sempre in fondo alla Cronaca.' },
   { title: 'Sei pronto!',
-    text: 'Compra quando il prezzo è basso, tieni monete per le tasse e punta ai <b>7 Setteh™</b> o alle <b>77 monete</b>. Per fare pratica gioca contro i bot.' },
+    text: 'Compra quando il prezzo è basso, tieni monete per le tasse e punta ai <b>7 Setteh™</b> o alle <b>77 monete</b>. Per fare pratica gioca contro i bot.<br>Quando sei da solo con loro puoi leggere con calma: se apri una carta, <b>i bot restano in attesa</b> finché non la chiudi. I giocatori veri invece no, non ti aspettano.' },
   { title: 'L\'Aiuto in partita', end: true, at: ['.help-toggle'],
     text: 'È possibile attivare e disattivare l\'opzione <b>Aiuto</b> con il bottone in alto a destra, vicino a Cronaca ed Esci, per ricevere questi aiuti durante una partita. Sul telefono è il bottone <b>?</b>.' },
 ];

@@ -3,7 +3,7 @@
 // Per cambiare un nome o un motto basta cambiarlo qui. `mottoF` è quello della donna, se è diverso.
 export const ROSTER = {
   barone: { m: 'Barone Contanti', f: 'Baronessa Contanti', motto: 'Sigaro, cilindro e nessun rimorso', mottoF: 'Smeraldi, guanti bianchi e lacrime finte' },
-  rendita: { m: 'Cavalier Rendita', f: 'Donna Rendita', motto: 'Vive di interessi dal 1962', mottoF: 'Ha un commercialista anche per il caffè' },
+  rendita: { m: 'Cavalier Rendita', f: 'Dama Rendita', motto: 'Vive di interessi dal 1962', mottoF: 'Ha un commercialista anche per il caffè' },
   dividendo: { m: 'Rag. Dividendo', f: 'Rag.ra Dividendo', motto: 'Arrotonda sempre per difetto. Per gli altri.', mottoF: 'Ha più fiducia nelle fatture che nelle persone' },
   startup: { m: 'Mister Startup', f: 'Miss Startup', motto: 'Rivoluziona il mercato. Anche se non sa bene quale.', mottoF: 'Perde milioni, vale miliardi' },
   cambiale: { m: 'Don Cambiale', f: 'Donna Cambiale', motto: 'La banca presta; la Famiglia espropria', mottoF: 'La sua parola vale più di un contratto' },
