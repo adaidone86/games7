@@ -9,16 +9,16 @@ import { ACTION_CARDS, MARKET_CARDS, discardGain } from './motore/cards.js';
 import * as effects from './giocatore/effects.js';
 import { sayOutcome } from './giocatore/esiti.js';
 import { isSlow, paintSlow, setSlow } from './bot/ritmo.js';
-import { cardBack, showCard, showPages, toBlocks, viewing } from './giocatore/cardview.js';
+import { pageAt, cardBack, showCard, showPages, toBlocks, viewing } from './giocatore/cardview.js';
 import { discover, forgetFound, foundSig, howTo, isFound, loadFound } from './giocatore/scoperte.js';
-import { showCredits } from './giocatore/titoli.js';
+import { creditsAt, showCredits } from './giocatore/titoli.js';
 import { demoCheques, resetCheques, updateCheques } from './tavolo/cheques.js';
 import { save, VERSION } from './admin/stats.js';
 import { note, report, startUsage } from './admin/usage.js';
 import { errorsHTML, feedbackHTML, statsHTML } from './admin/statsview.js';
-import { closePaper, openPaper, startPaper, tearPaper, warmPaper } from './giocatore/giornale.js';
+import { closePaper, openPaper, paperAt, startPaper, tearPaper, warmPaper } from './giocatore/giornale.js';
 import { holds, setHolds, paintHolds } from './giocatore/holds.js';
-import { art, deck, setDeck, swapDeck, paintDeck } from './carte/deck.js';
+import { art, browseDeck, browsedDeck, deck, inGallery, setDeck, swapDeck, paintDeck } from './carte/deck.js';
 import { followPrice, marketHTML } from './tavolo/tycoon.js';
 import * as vault from './tavolo/vault.js';
 import { lootHTML } from './tavolo/loot.js';
@@ -285,6 +285,7 @@ function show(screen) {
   label.title = !label.disabled ? 'Vedi le novità di questa versione' : screen === 'home' ? 'Le novità si leggono solo con la rete' : '';
   if (label.disabled) closePaper();
   else warmNotes();
+  inGallery(screen === 'gallery');
   atTable(screen === 'game');
   musicFor(screen === 'game' ? 'partita' : 'menu');
   if (screen !== shownScreen) closeRadio();
@@ -518,7 +519,7 @@ async function playFx(name, key) {
   if (name.startsWith('market')) {
     const el = $('market');
     const mood = name.slice(6).toLowerCase();
-    const feels = { up: 'joy', down: 'anger', bankrupt: 'crack', laugh: 'laugh' }[mood];
+    const feels = { up: 'joy', down: 'anger', bankrupt: 'crack', laugh: 'laugh', turn: 'busy' }[mood];
     const mine = marketShow = { mood, at: Date.now() };
     if (feels) moods.play(moods.MARKET, feels);
     el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -844,6 +845,71 @@ function watchPeople() {
   tidy().catch(e => console.warn('Pulizia non riuscita', e));
 }
 
+// ------------------------------------------------------------------ dove si era
+
+// Ricaricando la pagina si resta dove si era: lasciandola si annota la schermata aperta, e la finestra sopra, in questa scheda
+// del browser. La partita vera e la sala d'attesa si riprendono già da sole (resume).
+const PLACE = 'setteh.posto';
+const WINDOWS = { // per ogni finestra: a che punto è, oppure null se è chiusa
+  credits: creditsAt, rules: pageAt, notes: paperAt,
+  ...Object.fromEntries(['options', 'opinion', 'beta'].map(k => [k, () => ($('modal').hidden ? null : 0)])),
+};
+let lastWindow = null;
+let place = JSON.parse(sessionStorage.getItem(PLACE) || 'null'); // ancora da riaprire
+let placing = true;
+const forgetPlace = () => { placing = false; sessionStorage.removeItem(PLACE); };
+const draftBox = () => document.querySelector('#modal:not([hidden]) :is(#mailText, #opinionText)');
+addEventListener('pagehide', () => {
+  if (!placing || place) return; // ricaricata di nuovo prima di aver riaperto: vale quello di prima
+  const at = WINDOWS[lastWindow]?.() ?? null;
+  const now = access !== 'ok' ? { signingUp } : {
+    name: net.name, gallery, seen: browsedDeck(), trophyRoom, trophyGroup, trophyTab: trophyTry.tab, trophySample: trophyTry.sample,
+    admin: adminOpen && { tab: panel.tab, sub: panel.stats.sub },
+    table: session instanceof TestBench ? { tutorial: session instanceof Tutorial, open: $('game').classList.contains('bench-open'), state: session.snapshot() } : null,
+    window: at === null ? null : { act: lastWindow, at, draft: draftBox()?.value },
+  };
+  try { sessionStorage.setItem(PLACE, JSON.stringify(now)); } catch (e) { console.warn('Posto non salvato', e); }
+});
+addEventListener('pageshow', e => { if (e.persisted) sessionStorage.removeItem(PLACE); });
+
+// Solo con l'accesso già fatto. Chi arriva da un invito o ha una partita aperta va lì.
+function backToPlace() {
+  const p = place;
+  place = null;
+  sessionStorage.removeItem(PLACE);
+  if (!p || p.name !== net.name) return;
+  const game = CODE.test(linked) || store.getItem('setteh.game');
+  if (!game) {
+    if (!offline) ({ gallery, trophyRoom } = p); // senza rete quelle pagine non ci sono
+    browseDeck(p.seen);
+    trophyGroup = p.trophyGroup;
+    Object.assign(trophyTry, { tab: p.trophyTab, sample: p.trophySample });
+    if (p.admin && isAdmin) {
+      panel.stats.sub = p.admin.sub;
+      adminOpen = true;
+      HANDLERS.adminTab({ dataset: { tab: p.admin.tab } });
+    }
+    try { if (p.table) backToTable(p.table); } catch (e) { console.warn('Tavolo non ripreso', e); session = null; }
+  }
+  if (p.window) setTimeout(() => backToWindow(p.window)); // dopo il disegno della pagina sotto
+}
+function backToTable({ tutorial, open, state }) {
+  if (!tutorial && !isAdmin) return;
+  const table = new (tutorial ? Tutorial : TestBench)(net.name, { figure: myFigure(), now: net.now, onChange: showBench });
+  table.restore(state);
+  session = table;
+  ({ uid, pub, priv } = session);
+  if (tutorial) return;
+  $('benchPanel').innerHTML = benchHTML();
+  $('game').classList.toggle('bench-open', open);
+}
+async function backToWindow({ act, at, draft }) {
+  const from = [...document.querySelectorAll(`[data-act="${act}"]`)].find(b => b.offsetParent) ?? document.querySelector('.version');
+  lastWindow = act;
+  await HANDLERS[act](from, at);
+  if (draft && draftBox()) draftBox().value = draft;
+}
+
 // ------------------------------------------------------------------ nome
 
 async function changeName() {
@@ -913,6 +979,7 @@ function setAccess(value) {
   loadTrophies(net).then(() => render());
   loadFound(net).then(() => render());
   net.get(`feedback/${uid}`).then(v => { opinion = v; paintThumb(); }).catch(() => {});
+  backToPlace();
   render();
   resume().catch(e => toast(e.message));
   if (installed()) setTimeout(keepOffline, 4000); // prima il gioco, poi i file per giocare senza rete
@@ -962,6 +1029,7 @@ function openOffline() {
   document.querySelectorAll('#home [data-act=signOut], #thumbBtn').forEach(b => { b.disabled = true; b.title = 'Serve la rete'; });
   document.querySelectorAll('[data-act=install]').forEach(b => { b.hidden = true; });
   access = 'ok';
+  backToPlace();
   render();
   followForced();
   resume().catch(e => toast(e.message));
@@ -1633,12 +1701,12 @@ async function readReleases() {
 let releases = null;
 const allReleases = () => (releases ||= readReleases());
 let openingNotes = false;
-async function openNotes(from) {
+async function openNotes(from, start) {
   if (openingNotes) return; // un secondo clic mentre si caricano
   openingNotes = true;
   const chapters = await allReleases();
   openingNotes = false;
-  if (!document.querySelector('.version').disabled) openPaper(chapters, from);
+  if (!document.querySelector('.version').disabled) openPaper(chapters, from, start);
 }
 let warmed = false;
 function warmNotes() {
@@ -1697,15 +1765,15 @@ const HANDLERS = {
   deselect: () => { ui.selected = ui.grab = ui.form = null; render(); },
   skipAfk: () => act('skipAfk'),
   closeEnd: () => { ui.endClosed = true; },
-  rules: el => {
+  rules: (el, start) => {
     note('regolamento');
     const [title, ...rest] = $('rulesText').content.children;
-    showPages([{ name: title.textContent, blocks: toBlocks(rest.map(e => e.outerHTML).join('')) }], el);
+    showPages([{ name: title.textContent, blocks: toBlocks(rest.map(e => e.outerHTML).join('')) }], el, start);
   },
   beta: () => openModal(betaHTML()),
   sendMail: () => mailBeta(),
-  credits: el => showCredits(el),
-  notes: el => { note('novita'); return openNotes(el); },
+  credits: (el, start) => showCredits(el, start),
+  notes: (el, start) => { note('novita'); return openNotes(el, start); },
   home: () => leaveLocal(),
   askQuit: () => {
     if (pub.status === 'finished' || session instanceof TestBench) return leaveLocal();
@@ -1810,17 +1878,19 @@ const HANDLERS = {
   },
   holds: el => setHolds(el.dataset.holds),
   deck: el => { if (offline) return el.dataset.deck === deck() || toast('Gli altri aspetti si scaricano solo con la rete.'); setDeck(el.dataset.deck); paintOffline(); if (installed()) keepOffline(); },
+  browseDeck: el => browseDeck(el.dataset.deck),
   swapDeck: () => { if (offline) return toast('Gli altri aspetti si scaricano solo con la rete.'); swapDeck(); if (installed()) keepOffline(); },
   saveOffline: () => keepOffline(true),
   tryOffline: async () => {
     if (!isAdmin || session) return;
     if (!identity()) { toast('Preparo i file per giocare senza rete…', true); await keepOffline(); }
     if (!identity()) return toast(canSave() ? 'Non sono riuscito a scaricare i file. Riprova.' : 'Questo browser non permette di giocare offline.');
+    forgetPlace();
     sessionStorage.setItem(FORCED, '1');
     sessionStorage.setItem('setteh.passaggio', '1');
     location.reload();
   },
-  backOnline: () => { sessionStorage.removeItem(FORCED); sessionStorage.setItem('setteh.passaggio', '1'); location.reload(); },
+  backOnline: () => { forgetPlace(); sessionStorage.removeItem(FORCED); sessionStorage.setItem('setteh.passaggio', '1'); location.reload(); },
   radio: openRadio,
   swapHands: () => { setHolds(holds() === 'destra' ? 'sinistra' : 'destra'); effects.placeHands(); },
   deckInfo: el => el.dataset.kind === 'action' && myDraw() ? act('draw') : toast(el.dataset.kind === 'action' ? 'Peschi da qui alla fine del tuo turno, fino ad avere 3 carte.' : 'Le leggi escono a inizio giro o con le carte che ne girano una.'),
@@ -1867,7 +1937,7 @@ const HANDLERS = {
     return desk().update({ [`users/${id}`]: null, [`approved/${id}`]: null, [`blocked/${id}`]: null, [`seen/${id}`]: null }).then(() => { desk().update({ [`feedback/${id}`]: null }).catch(() => {}); for (const node of ['trophies', 'beers', 'found']) desk().update({ [`${node}/${id}`]: null }).catch(() => {}); desk().update(Object.fromEntries(mine.map(n => [`names/${nameKey(n)}`, null]))).catch(() => {}); });
   }),
   closeTable: el => sure(el, () => desk().update({ [`games/${el.dataset.code}`]: null, [`tables/${el.dataset.code}`]: null })),
-  signOut: async () => { session?.close(); stopOnline?.(); await net.signOut(); forgetTrophies(); forgetFound(); await forgetOffline().catch(console.warn); location.href = location.pathname; },
+  signOut: async () => { forgetPlace(); session?.close(); stopOnline?.(); await net.signOut(); forgetTrophies(); forgetFound(); await forgetOffline().catch(console.warn); location.href = location.pathname; },
 };
 
 function aimAt(el) {
@@ -1894,6 +1964,7 @@ document.addEventListener('click', e => {
       return render();
     }
     const h = HANDLERS[btn.dataset.act];
+    if (btn.dataset.act in WINDOWS) lastWindow = btn.dataset.act;
     if (h) { Promise.resolve(h(btn)).then(() => render()); }
     return;
   }
@@ -2078,7 +2149,7 @@ paintHolds();
 paintDeck();
 startSounds();
 startRadio();
-startPaper($('version').textContent, el => HANDLERS.notes(el));
+startPaper($('version').textContent, el => { lastWindow = 'notes'; return HANDLERS.notes(el); });
 startMusic();
 startHelp(() => (session && pub && priv ? { pub, priv, uid } : null));
 const linked = (new URLSearchParams(location.search).get('g') || '').toUpperCase();
@@ -2141,7 +2212,7 @@ try {
     net = await link;
     followRule('beta');
     if (net.uid) await openAccount();
-    else render();
+    else { if (place?.signingUp) $('switchBtn').click(); place = null; render(); }
   }
   $('loginBtn').disabled = false;
   tellSwitch();

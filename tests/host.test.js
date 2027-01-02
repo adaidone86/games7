@@ -419,3 +419,15 @@ test('"Rallenta i bot" aggiunge 3 secondi tra le giocate, non alle risposte', as
   if (real) globalThis.document = real; else delete globalThis.document;
   assert.deepEqual([after[0] - before[0], after[1] - before[1]], [3000, 0]);
 });
+
+// Due animazioni con lo stesso nome in fogli diversi: vale solo l'ultima, e l'altra si muove in modo strano.
+test('ogni animazione ha un nome suo', async () => {
+  const { readdir, readFile } = await import('node:fs/promises');
+  const root = new URL('../gioco/', import.meta.url);
+  const names = [];
+  for (const file of await readdir(root, { recursive: true })) {
+    if (file.endsWith('.css')) names.push(...[...(await readFile(new URL(file.replaceAll('\\', '/'), root), 'utf8')).matchAll(/@keyframes\s+([\w-]+)/g)].map(m => m[1]));
+  }
+  assert.ok(names.length > 50);
+  assert.deepEqual(names.filter((n, i) => names.indexOf(n) !== i), []);
+});

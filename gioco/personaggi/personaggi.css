@@ -87,13 +87,15 @@
 /* vittoria: braccia al cielo e cappello in aria */
 .mood-win .live svg, .mood-win.live svg { animation: festeggia .56s ease-in-out infinite alternate; }
 .mood-win .p-head { animation: ride .4s ease-in-out infinite alternate; }
+.mood-win.live .p-hat, .mood-win .live .p-hat { transform-origin: 140px 24px; }
 .mood-win .p-hat { animation: lancia 1.68s ease-in-out infinite; }
 .mood-win .p-arm-l { animation: evviva-l .56s ease-in-out infinite alternate; }
 .mood-win .p-arm-r { animation: evviva-r .56s ease-in-out infinite alternate; }
 .mood-win.live .p-grin { display: inline; }
 .mood-win.live :is(.p-brow-l, .p-brow-r) { transform: translateY(-7px); }
 @keyframes festeggia { from { transform: scale(1.03, .97); } to { transform: translateY(-6%); } }
-@keyframes lancia { 0%, 12%, 92%, 100% { transform: none; } 50% { transform: translateY(-86px) rotate(180deg); } 80% { transform: rotate(360deg); } }
+/* gira solo in alto, staccato dalla testa: sale e scende dritto. Resta a 360 gradi fino alla fine, altrimenti si srotolerebbe indietro sulla testa */
+@keyframes lancia { 0%, 12% { transform: none; animation-timing-function: ease-out; } 30% { transform: translateY(-80px) rotate(0deg); animation-timing-function: ease-out; } 45% { transform: translateY(-100px) rotate(200deg); animation-timing-function: ease-in; } 60% { transform: translateY(-80px) rotate(360deg); animation-timing-function: ease-in; } 78%, 100% { transform: translateY(0) rotate(360deg); } }
 /* il braccio si ribalta sulla spalla, non ruota: così il gomito resta in fuori */
 @keyframes evviva-l { from { transform: rotate(-30deg) scaleY(-1); } to { transform: rotate(-50deg) scaleY(-1); } }
 @keyframes evviva-r { from { transform: rotate(30deg) scaleY(-1); } to { transform: rotate(50deg) scaleY(-1); } }
@@ -208,6 +210,7 @@
 .mood-anger .c-plusvalenza .p-hat { animation: parrucca .7s ease-out var(--since, 0s) 3 both; }
 .mood-anger .c-plusvalenza .p-arm-l { animation: ventaglio .09s linear var(--since, 0s) 23 alternate both; }
 .mood-anger .c-plusvalenza .p-arm-r { animation: scuote .15s ease-in-out var(--since, 0s) 14 alternate both; }
+.mood-win .live .c-plusvalenza .p-hat, .mood-win.live .c-plusvalenza .p-hat { transform-origin: 140px 52px; }
 .mood-win .c-plusvalenza .p-hat { animation: parrucca 1.2s ease-out infinite; }
 .mood-win .c-plusvalenza .p-arm-l { animation: ventaglio .2s ease-in-out infinite alternate; }
 .mood-win .c-plusvalenza .p-arm-r { animation: scuote .3s ease-in-out infinite alternate; }
@@ -240,9 +243,9 @@
 .live .c-moneta .p-body { transform-origin: 160px 240px; }
 .live .c-moneta .p-hat { transform-origin: 160px 76px; }
 .stall .live svg { transform-origin: 50% 75%; }
-:is(.trend-up, .mood-joy, .mood-shout, .mood-mock) .keeper .p-grin, :is(.trend-down, .worried, .mood-anger) .keeper .p-grim { display: inline; }
-:is(.trend-up, .trend-down, .worried, .mood-joy, .mood-anger, .mood-shout, .mood-mock) .keeper .p-mouth { display: none; }
-.mood-anger .keeper .p-grin, :is(.mood-joy, .mood-shout, .mood-mock) .keeper .p-grim { display: none; }
+:is(.trend-up, .mood-joy, .mood-shout, .mood-mock, .mood-hooray) .keeper .p-grin, :is(.trend-down, .worried, .mood-anger) .keeper .p-grim { display: inline; }
+:is(.trend-up, .trend-down, .worried, .mood-joy, .mood-anger, .mood-shout, .mood-mock, .mood-hooray) .keeper .p-mouth { display: none; }
+.mood-anger .keeper .p-grin, :is(.mood-joy, .mood-shout, .mood-mock, .mood-hooray) .keeper .p-grim { display: none; }
 /* paura: trema, si guarda intorno e suda a goccioloni */
 .worried:not([class*="mood-"]) .live svg { animation: trema .16s linear infinite; }
 .worried:not([class*="mood-"]) .keeper .p-head.p-head { animation: spavento 1.6s ease-in-out var(--clock, 0s) infinite; }
@@ -272,15 +275,109 @@
 @keyframes affari { from { transform: scale(1.04); } to { transform: translateY(-4%) scale(1.13); } }
 .stall.turn:not([class*="mood-"], .worried) .keeper .p-head { animation: avido 1.4s ease-in-out var(--clock, 0s) infinite alternate; }
 @keyframes avido { from { transform: translateX(-7px) rotate(-9deg); } to { transform: translateX(7px) rotate(9deg); } }
-.turn .c-moneta .p-arm-l { animation: strofina-l .28s ease-in-out var(--clock, 0s) infinite alternate; }
-.turn .c-moneta .p-arm-r { animation: strofina-r .28s ease-in-out var(--clock, 0s) infinite alternate; }
-@keyframes strofina-l { from { transform: translate(4px, -8px); } to { transform: translate(24px, -20px); } }
-@keyframes strofina-r { from { transform: translate(-24px, -8px); } to { transform: translate(-4px, -20px); } }
-.stall.turn .c-vip1 .p-arm-r { animation: pugno-r .7s ease-in-out var(--clock, 0s) infinite; }
-.tax { transform-box: fill-box; transform-origin: center; animation: incassa 1.2s ease-in calc(var(--clock, 0s) + var(--wait)) infinite backwards; }
-@keyframes incassa { 0% { transform: translate(-300px, -40px); opacity: 0; } 12% { opacity: 1; } 50% { transform: translate(-130px, -150px) rotate(-180deg); } 92% { opacity: 1; } 100% { transform: none; opacity: 0; } }
-.income { overflow: visible; }
+/* la moneta: si sfrega le mani e ghigna. Le braccia ruotano sulla spalla, una su e una giù */
+.stall.turn:not([class*="mood-"], .worried) .live .c-moneta { animation: none; }
+.stall.turn:not([class*="mood-"], .worried) .c-moneta :is(.p-rub-l, .p-rub-r, .p-smirk) { display: inline; }
+.stall.turn:not([class*="mood-"], .worried) .c-moneta :is(.p-arm-l, .p-arm-r, .p-mouth, .p-grin, .p-grim) { display: none; }
+.stall.turn:not([class*="mood-"], .worried) .c-moneta .p-hat { animation: none; }
+.stall.turn:not([class*="mood-"], .worried) .keeper .c-moneta .p-head { animation: pregusta 1.1s ease-in-out var(--clock, 0s) infinite alternate; }
+.stall.turn:not([class*="mood-"], .worried) .c-moneta .p-eyes { display: none; }
+.stall.turn:not([class*="mood-"], .worried) .c-moneta :is(.p-gold0, .p-gold1) { display: inline; transform-box: fill-box; transform-origin: center; animation: luccica 2.6s ease-in-out var(--clock, 0s) infinite; }
+/* all'inizio del suo turno gli occhi normali si girano e diventano monete */
+.stall.turn.sfrega:not([class*="mood-"], .worried) .c-moneta .p-eyes { display: inline; animation: occhi-via .55s ease-in var(--since, 0s) both; }
+.stall.turn.sfrega:not([class*="mood-"], .worried) .c-moneta :is(.p-gold0, .p-gold1) { animation: occhi-moneta .6s ease-out calc(var(--since, 0s) + .5s) both, luccica 2.6s ease-in-out calc(var(--since, 0s) + 1.2s) infinite; }
+@keyframes luccica { 0%, 62%, 100% { transform: none; } 72% { transform: scaleX(.1); } 82% { transform: scale(1.12); } }
+@keyframes occhi-via { 0%, 55% { transform: none; } 99% { opacity: 1; } 100% { transform: scaleY(.1); opacity: 0; } }
+@keyframes occhi-moneta { 0% { transform: scaleX(.05); opacity: 0; } 1% { opacity: 1; } 60% { transform: scale(1.3); } 100% { transform: none; opacity: 1; } }
+.stall.turn:not([class*="mood-"], .worried) .c-moneta .p-brow-l { transform: translateY(1px); }
+.stall.turn:not([class*="mood-"], .worried) .c-moneta .p-brow-r { transform: translateY(-6px) rotate(6deg); }
+.stall.turn .c-moneta .p-rub-l { transform-origin: 82px 198px; animation: sfrega .3s ease-in-out var(--clock, 0s) infinite alternate; }
+.stall.turn .c-moneta .p-rub-r { transform-origin: 238px 198px; animation: sfrega .3s ease-in-out var(--clock, 0s) infinite alternate; }
+@keyframes sfrega { from { transform: rotate(-6deg); } to { transform: rotate(5deg); } }
+@keyframes pregusta { from { transform: translate(-4px, 2px) rotate(-7deg); } to { transform: translate(4px, 5px) rotate(4deg); } }
+/* Sponge: sbuccia la banana (0-44%), sta per morderla, si accorge che tocca a lui (52%), la butta dietro (64%) ed è pronto */
+.stall.turn .c-vip1 .p-arm-r { animation: none; }
+.stall.banana { --scena: 4.8s; }
+.stall.banana.banana .live svg { animation: bn-salto var(--scena) ease-out var(--since, 0s) both; }
+.stall.banana.banana .live :is(.c-vip1, .p-body) { animation: none; }
+.stall.banana .c-vip1 :is(.p-peel-hold, .p-peel-pull, .p-toss, .p-fly, .p-oh, .p-wow) { display: inline; }
+.stall.banana.banana .keeper .p-head { animation: bn-testa var(--scena) ease-in-out var(--since, 0s) both; }
+.stall.banana .keeper .p-eyes { animation: bn-occhi var(--scena) ease-out var(--since, 0s) both; }
+.stall.banana :is(.p-brow-l, .p-brow-r) { animation: bn-ciglia var(--scena) ease-out var(--since, 0s) both; }
+.stall.banana .p-mouth { animation: bn-sorriso var(--scena) step-end var(--since, 0s) both; }
+.stall.banana .p-wow { animation: bn-wow var(--scena) step-end var(--since, 0s) both; }
+.stall.banana .p-oh { animation: bn-oh var(--scena) step-end var(--since, 0s) both; }
+.stall.banana .p-peel-hold { transform-origin: 86px 200px; animation: bn-prima var(--scena) step-end var(--since, 0s) both, bn-regge var(--scena) ease-in-out var(--since, 0s) both; }
+.stall.banana .p-peel-pull { transform-origin: 198px 200px; animation: bn-prima var(--scena) step-end var(--since, 0s) both, bn-sbuccia var(--scena) ease-in-out var(--since, 0s) both; }
+.stall.banana .p-banana0 { animation: bn-b0 var(--scena) step-end var(--since, 0s) both; }
+.stall.banana .p-banana1 { animation: bn-b1 var(--scena) step-end var(--since, 0s) both; }
+.stall.banana .p-banana2 { animation: bn-b2 var(--scena) step-end var(--since, 0s) both; }
+.stall.banana .p-banana3 { animation: bn-b3 var(--scena) step-end var(--since, 0s) both; }
+.stall.banana .p-toss { transform-origin: 86px 200px; animation: bn-lancio var(--scena) step-end var(--since, 0s) both, bn-braccio var(--scena) ease-in-out var(--since, 0s) both; }
+.stall.banana .p-toss-banana { animation: bn-in-mano var(--scena) step-end var(--since, 0s) both; }
+.stall.banana .p-fly { transform-origin: 0 0; animation: bn-volo var(--scena) linear var(--since, 0s) both; }
+.stall.banana.turn .c-vip1 .p-arm-l { animation: bn-dopo var(--scena) step-end var(--since, 0s) both; }
+.stall.banana.turn .c-vip1 .p-arm-r { animation: bn-destra var(--scena) step-end var(--since, 0s) both; }
+@keyframes bn-salto { 0%, 52% { transform: none; } 55% { transform: translateY(-5%); } 59%, 100% { transform: none; } }
+@keyframes bn-testa { 0%, 100% { transform: none; } 5%, 40% { transform: translateY(5px) rotate(-5deg); } 50%, 52% { transform: translate(-6px, 15px) rotate(-7deg); } 55%, 66% { transform: translateY(-3px) rotate(3deg); } 72% { transform: rotate(-5deg); } 80% { transform: none; } 86%, 94% { transform: translateY(3px); } 90% { transform: translateY(-2px); } }
+@keyframes bn-occhi { 0%, 54%, 100% { transform: none; } 4%, 52% { transform: translate(-2px, 4px); } }
+@keyframes bn-wow { 0% { opacity: 0; } 52.5% { opacity: 1; } 78%, 100% { opacity: 0; } }
+@keyframes bn-ciglia { 0%, 52%, 80%, 100% { transform: none; } 54%, 74% { transform: translateY(-9px); } }
+@keyframes bn-sorriso { 0% { opacity: 1; } 44% { opacity: 0; } 78%, 100% { opacity: 1; } }
+@keyframes bn-oh { 0% { opacity: 0; } 44% { opacity: 1; } 78%, 100% { opacity: 0; } }
+@keyframes bn-prima { 0% { opacity: 1; } 64%, 100% { opacity: 0; } }
+@keyframes bn-regge { 0%, 42% { transform: none; } 50%, 100% { transform: rotate(-9deg); } }
+@keyframes bn-sbuccia { 0%, 3%, 17%, 31% { transform: none; } 12%, 26%, 40%, 100% { transform: rotate(-50deg); } }
+@keyframes bn-b0 { 0% { opacity: 1; } 7%, 100% { opacity: 0; } }
+@keyframes bn-b1 { 0% { opacity: 0; } 7% { opacity: 1; } 21%, 100% { opacity: 0; } }
+@keyframes bn-b2 { 0% { opacity: 0; } 21% { opacity: 1; } 35%, 100% { opacity: 0; } }
+@keyframes bn-b3 { 0% { opacity: 0; } 35%, 100% { opacity: 1; } }
+@keyframes bn-lancio { 0% { opacity: 0; } 64% { opacity: 1; } 79%, 100% { opacity: 0; } }
+@keyframes bn-braccio { 0%, 64% { transform: rotate(22deg); } 70%, 100% { transform: rotate(-16deg); } }
+@keyframes bn-in-mano { 0% { opacity: 1; } 69%, 100% { opacity: 0; } }
+@keyframes bn-volo { 0%, 68.9% { opacity: 0; transform: translate(20px, 112px) rotate(-36deg); } 69% { opacity: 1; transform: translate(20px, 112px) rotate(-36deg); } 73% { transform: translate(26px, 44px) rotate(110deg) scale(.9); } 77% { transform: translate(56px, 14px) rotate(250deg) scale(.78); } 81% { transform: translate(90px, 40px) rotate(390deg) scale(.68); } 86% { opacity: 1; transform: translate(122px, 150px) rotate(560deg) scale(.58); } 86.1%, 100% { opacity: 0; transform: translate(122px, 150px) rotate(560deg) scale(.58); } }
+@keyframes bn-dopo { 0% { opacity: 0; } 79%, 100% { opacity: 1; } }
+@keyframes bn-destra { 0% { opacity: 0; } 64%, 100% { opacity: 1; } }
+@keyframes din { 0% { opacity: 1; } 55% { opacity: .15; } }
 .stall.turn .c-vip2 .p-arm-r { animation: bastone .7s ease-in var(--clock, 0s) infinite; }
+/* Krogyn: sbadiglia, gli occhi si chiudono, ciondola (34%), russa con la bolla al naso; a 62% si sveglia di soprassalto */
+.stall.sonno { --scena: 4.8s; }
+.stall.sonno.sonno .live svg { animation: kr-salto var(--scena) ease-out var(--since, 0s) both; }
+.stall.sonno.sonno .live :is(.c-vip2, .p-body) { animation: none; }
+.stall.sonno .c-vip2 :is(.p-prop, .p-jolt, .p-oh, .p-wow, .p-heavy, .p-shut, .p-snore, .p-pop, .p-zzz0, .p-zzz1, .p-zzz2) { display: inline; }
+.stall.sonno.sonno .keeper .p-head { animation: kr-testa var(--scena) ease-in-out var(--since, 0s) both; }
+.stall.sonno .keeper .p-eyes { animation: none; }
+.stall.sonno :is(.p-brow-l, .p-brow-r) { animation: kr-ciglia var(--scena) ease-in-out var(--since, 0s) both; }
+.stall.sonno .p-heavy { animation: kr-pesanti var(--scena) step-end var(--since, 0s) both; }
+.stall.sonno .p-shut { animation: kr-chiusi var(--scena) step-end var(--since, 0s) both; }
+.stall.sonno .p-wow { animation: kr-sveglio var(--scena) step-end var(--since, 0s) both; }
+.stall.sonno .p-mouth { animation: kr-bocca var(--scena) step-end var(--since, 0s) both; }
+.stall.sonno .p-oh { transform-origin: 142px 112px; animation: kr-oh var(--scena) ease-in-out var(--since, 0s) both; }
+.stall.sonno .p-snore { transform-origin: 151px 100px; animation: kr-bolla var(--scena) ease-in-out var(--since, 0s) both; }
+.stall.sonno .p-pop { animation: kr-scoppio var(--scena) step-end var(--since, 0s) both; }
+.stall.sonno .p-zzz0 { animation: kr-zeta var(--scena) ease-out var(--since, 0s) both; }
+.stall.sonno .p-zzz1 { animation: kr-zeta var(--scena) ease-out calc(var(--since, 0s) + .28s) both; }
+.stall.sonno .p-zzz2 { animation: kr-zeta var(--scena) ease-out calc(var(--since, 0s) + .56s) both; }
+.stall.sonno .p-prop { transform-origin: 62px 200px; animation: kr-dorme var(--scena) step-end var(--since, 0s) both, kr-pugno var(--scena) ease-in-out var(--since, 0s) both; }
+.stall.sonno .p-jolt { transform-origin: 62px 200px; animation: kr-sveglio var(--scena) step-end var(--since, 0s) both, kr-mano var(--scena) ease-in-out var(--since, 0s) both; }
+.stall.sonno.turn .c-vip2 .p-arm-l { animation: kr-dopo var(--scena) step-end var(--since, 0s) both; }
+.stall.sonno.turn .c-vip2 .p-arm-r { animation: kr-bastone var(--scena) ease-out var(--since, 0s) both; }
+@keyframes kr-salto { 0%, 61% { transform: none; } 64% { transform: translateY(-8%); } 68% { transform: none; } 70% { transform: translateY(-2%); } 72%, 100% { transform: none; } }
+@keyframes kr-testa { 0%, 4% { transform: none; } 9%, 13% { transform: translateY(-4px) rotate(4deg); } 27% { transform: translate(-6px, 14px) rotate(-10deg); } 33% { transform: translate(-8px, 26px) rotate(-17deg); } 36%, 39% { transform: translate(-3px, 6px) rotate(-5deg); } 47% { transform: translate(-8px, 20px) rotate(-13deg); } 54% { transform: translate(-8px, 16px) rotate(-12deg); } 61.5% { transform: translate(-8px, 22px) rotate(-14deg); } 64%, 76% { transform: translateY(-6px) rotate(3deg); } 84%, 100% { transform: none; } }
+@keyframes kr-ciglia { 0%, 4%, 84%, 100% { transform: none; } 18%, 60% { transform: translateY(4px); } 64%, 78% { transform: translateY(-10px); } }
+@keyframes kr-pesanti { 0%, 24% { opacity: 1; } 24.1% { opacity: 0; } 35% { opacity: 1; } 41%, 100% { opacity: 0; } }
+@keyframes kr-chiusi { 0% { opacity: 0; } 6% { opacity: 1; } 14% { opacity: 0; } 24% { opacity: 1; } 35% { opacity: 0; } 41% { opacity: 1; } 62%, 100% { opacity: 0; } }
+@keyframes kr-sveglio { 0% { opacity: 0; } 62% { opacity: 1; } 82%, 100% { opacity: 0; } }
+@keyframes kr-dorme { 0% { opacity: 1; } 62%, 100% { opacity: 0; } }
+@keyframes kr-dopo { 0% { opacity: 0; } 82%, 100% { opacity: 1; } }
+@keyframes kr-bocca { 0% { opacity: 1; } 4% { opacity: 0; } 16% { opacity: 1; } 62% { opacity: 0; } 82%, 100% { opacity: 1; } }
+@keyframes kr-oh { 0%, 3.9% { opacity: 0; transform: scale(.3); } 4% { opacity: 1; transform: scale(.3); } 8%, 12% { opacity: 1; transform: scale(1.15, 1.2); } 16% { opacity: 1; transform: scale(.3); } 16.1%, 61.9% { opacity: 0; transform: scale(.3); } 62%, 81.9% { opacity: 1; transform: none; } 82%, 100% { opacity: 0; transform: none; } }
+@keyframes kr-bolla { 0%, 41% { opacity: 0; transform: scale(.1); } 42% { opacity: 1; transform: scale(.1); } 48% { transform: scale(.85); } 53% { transform: scale(.45); } 61.9% { opacity: 1; transform: scale(1.2); } 62%, 100% { opacity: 0; transform: scale(1.3); } }
+@keyframes kr-scoppio { 0% { opacity: 0; } 62% { opacity: 1; } 65%, 100% { opacity: 0; } }
+@keyframes kr-zeta { 0%, 41% { opacity: 0; transform: translate(-10px, 14px); } 45%, 49% { opacity: 1; transform: none; } 50%, 100% { opacity: 0; transform: translate(6px, -8px); } }
+@keyframes kr-pugno { 0%, 13% { transform: rotate(-5deg); } 27% { transform: none; } 33% { transform: rotate(6deg); } 37% { transform: rotate(-3deg); } 47%, 62%, 100% { transform: rotate(3deg); } }
+@keyframes kr-mano { 0%, 62% { transform: rotate(26deg); } 65% { transform: rotate(-9deg); } 69% { transform: rotate(3deg); } 73%, 100% { transform: rotate(-3deg); } }
+@keyframes kr-bastone { 0%, 61% { transform: none; } 64% { transform: translateY(-22px) rotate(7deg); } 69%, 100% { transform: none; } }
 /* prezzo su: festa; prezzo giù: pugni sul banco */
 .mood-joy .c-moneta .p-head { animation: ride .32s ease-in-out var(--since, 0s) 6 alternate both; }
 .mood-joy .c-moneta .p-hat { animation: cappello 2s ease-out var(--since, 0s) both; }
@@ -312,7 +409,24 @@
 .mood-mock .p-hush { display: inline; }
 @keyframes indica { from { transform: translateX(6px) rotate(-1deg); } to { transform: translateX(-7px) rotate(4deg); } }
 
-@media (prefers-reduced-motion: reduce) { .income { display: none !important; } .worried .drop { animation: none; } .live * { animation: none !important; } }
+/* Usucapione: Sponge alza il Setteh™ appena preso e salta */
+.mood-hooray .live svg { animation: salto .5s cubic-bezier(.3, 0, .5, 1) var(--since, 0s) 6 both; }
+/* le braccia ruotano e basta, col perno nella spalla: se si spostassero si staccherebbero dal corpo */
+.stall.mood-hooray .live :is(.c-vip1, .p-body) { animation: none; }
+.mood-hooray .keeper .p-eyes { animation: none; transform: scaleY(.35); }
+.mood-hooray :is(.p-brow-l, .p-brow-r) { transform: translateY(-6px); }
+.mood-hooray .keeper .p-head { animation: esulta 1s ease-in-out var(--since, 0s) 3 both; }
+.mood-hooray .keeper :is(.p-arm-l, .p-arm-r) { display: none; }
+.mood-hooray .keeper :is(.p-prize, .p-cheer) { display: inline; }
+.mood-hooray .p-prize { transform-origin: 86px 200px; animation: alza-setteh .5s ease-in-out var(--since, 0s) 6 both; }
+.mood-hooray .p-cheer { transform-origin: 198px 200px; animation: evviva .25s ease-in-out var(--since, 0s) 12 alternate both; }
+.mood-hooray .p-shine { animation: din .5s step-end var(--since, 0s) 6; }
+@keyframes salto { 0%, 100% { transform: scale(1.02, .97); } 45% { transform: translateY(-5%) scale(.99, 1.02); } }
+@keyframes esulta { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
+@keyframes alza-setteh { 0%, 100% { transform: rotate(-7deg); } 45% { transform: rotate(4deg); } }
+@keyframes evviva { from { transform: rotate(8deg); } to { transform: rotate(-4deg); } }
+
+@media (prefers-reduced-motion: reduce) { .worried .drop { animation: none; } .live * { animation: none !important; } }
 
 /* turno 7: tremano tutti dalla paura, sedia compresa. Turno 14: singhiozzano */
 .seat.mood-fear .live svg { animation: trema .11s linear var(--clock, 0s) infinite; }

@@ -6,6 +6,7 @@ export const MOODS = { joy: 2000, anger: 2100, ruin: 2800, win: 6000, crack: 480
 export const MARKET = 'market'; // anche il Mercato ha i suoi umori: prezzo che sale o scende, `crack` quando
 // qualcuno fallisce, `laugh` quando l'Usucapione gli regala un Setteh™, `busy` a ogni giro nuovo: il suo turno dura un istante e altrimenti non si vedrebbe
 const BUSY_MIN = 2400; // il turno del Mercato si vede almeno per questo tempo, poi reagisce al prezzo
+const SCENE = 4300; // quello di Sponge e Krogyn è una scenetta: si vede fino alla fine
 const HELD = 12_000; // chi fallisce resta seduto finché dado e carte non hanno finito, ma non oltre
 
 let last = null;
@@ -60,7 +61,7 @@ export function play(uid, mood) { show(uid, mood, MOODS[mood]); redraw(); }
 // Da chiamare prima di ridisegnare il tavolo: confronta con la situazione precedente.
 export function follow(pub) {
   const before = last;
-  last = { code: pub.code, status: pub.status, price: pub.market.price, laughs: pub.market.laughs, giro: pub.giro, players: pub.players };
+  last = { code: pub.code, status: pub.status, price: pub.market.price, laughs: pub.market.laughs, keeper: pub.market.keeper, giro: pub.giro, players: pub.players };
   const same = before?.code === pub.code;
   const still = before?.status !== 'playing' || document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches;
   const failed = same && pub.seats.some(u => before.players[u] && !before.players[u].bankrupt && pub.players[u].bankrupt && !pub.players[u].left);
@@ -90,7 +91,7 @@ export function release() {
   if (!waiting.length) return;
   for (const { u, mood } of waiting) {
     const turn = u === MARKET && shown.get(u)?.mood === 'busy' ? shown.get(u) : null;
-    const early = turn ? BUSY_MIN - (performance.now() - turn.at) : 0;
+    const early = turn ? (['vip1-m', 'vip2-m'].includes(last?.keeper) ? SCENE : BUSY_MIN) - (performance.now() - turn.at) : 0;
     if (early <= 0) { show(u, mood, MOODS[mood]); continue; }
     setTimeout(() => { if (shown.get(u) === turn) { show(u, mood, MOODS[mood]); redraw(); } }, early);
   }

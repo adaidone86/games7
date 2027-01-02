@@ -2,20 +2,30 @@
 // Quali carte vedere: quelle del gioco, le originali per intero (le prime o le nuove da stampare) o i disegni a inchiostro. Lo sceglie ognuno sul proprio dispositivo.
 // Cambia solo lo stile (html[data-cards]); all'apertura lo imposta già lo script in index.html.
 const DECKS = { gioco: 'Inchiostro 1', inchiostro: 'Inchiostro 2', originali: 'Prototipo 1', originali2: 'Prototipo 2' };
-export const deck = () => (Object.hasOwn(DECKS, document.documentElement.dataset.cards) ? document.documentElement.dataset.cards : 'gioco');
+const look = document.documentElement.dataset;
+let chosen = Object.hasOwn(DECKS, look.cards) ? look.cards : 'gioco'; // con cui si gioca: si sceglie nelle Opzioni
+let browsed = null; // quello che si sta guardando in Tutte le carte: non tocca la scelta, si parte da lei
+let browsing = false;
+export const deck = () => chosen;
+export const browsedDeck = () => browsed;
+const paint = () => { look.cards = browsing ? browsed ?? chosen : chosen; paintDeck(); };
 
 export function setDeck(id) {
   if (!Object.hasOwn(DECKS, id)) return;
-  document.documentElement.dataset.cards = id;
+  chosen = id;
   try { localStorage.setItem('setteh.cards', id); } catch { /* senza memoria vale solo per questa visita */ }
-  paintDeck();
+  paint();
 }
 export const swapDeck = () => { const all = Object.keys(DECKS); setDeck(all[(all.indexOf(deck()) + 1) % all.length]); };
+export function browseDeck(id) { browsed = Object.hasOwn(DECKS, id) ? id : null; paint(); }
+// Entrando in Tutte le carte si vede l'aspetto guardato lì, uscendo torna quello con cui si gioca.
+export function inGallery(yes) { if (browsing !== yes) { browsing = yes; paint(); } }
 
 export function paintDeck() {
   document.querySelectorAll('.deck-pick').forEach(el => {
+    const here = !!el.closest('#gallery');
     el.innerHTML = `<span>Aspetto delle carte</span>${Object.entries(DECKS).map(([id, name]) =>
-      `<button type="button" class="holds" data-act="deck" data-deck="${id}" aria-pressed="${id === deck()}">${name}</button>`).join('')}`;
+      `<button type="button" class="holds" data-act="${here ? 'browseDeck' : 'deck'}" data-deck="${id}" aria-pressed="${id === (here ? browsed ?? chosen : chosen)}">${name}</button>`).join('')}`;
   });
 }
 

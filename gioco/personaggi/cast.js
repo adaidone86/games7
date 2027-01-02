@@ -356,7 +356,7 @@ const DRAW = {
  },
  // I due riservati agli amministratori: hanno una versione sola.
  vip1(p,f,n,lean){
-  if(lean)({walk:walkBody,five:fiveBody}[lean]??leanBody)(p,'vip1');else p.part('body',()=>{
+  if(lean&&!LESSON[lean])({walk:walkBody,five:fiveBody}[lean]??leanBody)(p,'vip1');else p.part('body',()=>{
   const T=p.blob([[62,290],[66,226],[82,178],[114,158],[142,154],[170,158],[200,178],[216,226],[220,290]],{fill:K});p.cloth(T,[66,176,130,290]);p.cloth(T,[158,184,216,290],{skip:.4});
   p.blob([[126,130],[158,130],[162,162],[142,172],[122,162]]);
   const S=p.blob([[118,156],[142,164],[166,156],[162,200],[142,262],[122,200]],{w:2});p.hatch(S,[144,200,170,262],.5,6);
@@ -380,14 +380,17 @@ const DRAW = {
   p.raw([1,-1].map(s=>`<g transform="translate(142 0) scale(${s} 1)"><path d="M4.5 70C5 61 12 57.5 21 57.5C31 57.5 38 61 38.5 70C38.5 81 31 90 21.5 90C12 90 4.5 81 4.5 70Z" fill="${W}" stroke="${K}" stroke-width="4"/><path d="M4.5 70C5 61 12 57.5 21 57.5C31 57.5 38 61 38.5 70C38.5 81 31 90 21.5 90C12 90 4.5 81 4.5 70Z" fill="none" stroke="#8a6a48" stroke-width="1.7" stroke-dasharray="6 10 4 13"/><path d="M38 64L46 66" stroke="${K}" stroke-width="5" stroke-linecap="round"/></g>`).join('')+`<path d="M137.5 68Q142 63.5 146.5 68" fill="none" stroke="${K}" stroke-width="4.6"/>`);
   p.ink([[112,72],[121,66.5],[132,71]],2.8);p.ink([[172,72],[163,66.5],[152,71]],2.8);p.ink([[114,77],[122,79.5],[130,77]],1.3);p.ink([[170,77],[162,79.5],[154,77]],1.3);p.ink([[115,83],[122,84.5],[129,83]],1);p.ink([[169,83],[162,84.5],[155,83]],1);
   p.part('eyes',()=>{eyes(p,[122,73],[162,73],{q:3.7});p.dot(123.4,71.6,1.2,W);p.dot(163.4,71.6,1.2,W);});
+  // occhi sgranati: palpebre su e pupille piccole al centro delle lenti
+  p.part('wow',()=>p.raw([121,163].map(x=>`<ellipse cx="${x}" cy="73.5" rx="12" ry="12.5" fill="${W}" stroke="${K}" stroke-width="1.6"/><circle cx="${x}" cy="73.5" r="3.6" fill="${K}"/><circle cx="${x+1.2}" cy="72.2" r="1.1" fill="${W}"/>`).join('')),true);
   // naso largo in punta
   p.ink([[138,74],[136,84],[131,90]],1.8);p.blob([[137,84],[147,84],[153,89],[156,95],[151,101],[142,102],[133,101],[128,95],[131,89]],{w:2.4});p.raw(`<path d="M137 78H147V89H137Z" fill="${W}"/>`);p.ink([[134,99],[138,97.5]],1.8);p.ink([[150,99],[146,97.5]],1.8);
   // sorriso: si vedono solo i denti di sopra
-  p.part('mouth',()=>{p.blob([[121,109],[131,111],[142,112],[153,111],[163,109],[157,117],[142,121.5],[127,117]],{fill:K,w:1.8});p.raw(`<path d="M123.5 110.3Q142 114.5 160.5 110.3Q157 116.5 142 119.2Q127 116.5 123.5 110.3Z" fill="${W}"/>`);[130,136,142,148,154].forEach(x=>p.ink([[x,112.5],[x,117.6]],.9));p.ink([[129,122.5],[142,127],[155,122.5]],2);});grin(p,142,106,.88);grim(p,142,105,.9);
+  p.part('mouth',()=>{p.blob([[121,109],[131,111],[142,112],[153,111],[163,109],[157,117],[142,121.5],[127,117]],{fill:K,w:1.8});p.raw(`<path d="M123.5 110.3Q142 114.5 160.5 110.3Q157 116.5 142 119.2Q127 116.5 123.5 110.3Z" fill="${W}"/>`);[130,136,142,148,154].forEach(x=>p.ink([[x,112.5],[x,117.6]],.9));p.ink([[129,122.5],[142,127],[155,122.5]],2);});grin(p,142,106,.88);grim(p,142,105,.9);p.part('oh',()=>p.raw(`<ellipse cx="142" cy="115" rx="10" ry="11.5" fill="${K}"/><ellipse cx="142" cy="120" rx="5.5" ry="4" fill="${W}"/>`),true);
   p.ink([[125,98],[117,103],[114,112]],2);p.ink([[159,98],[167,103],[170,112]],2);
   steam(p,80,204,56);tears(p,112,172,98);
   });
   // lancia in aria la moneta del 7
+  if(LESSON[lean])return LESSON[lean](p);
   if(lean){p.raw('</g>');if(lean==='lean')toastArm(p,'vip1');if(lean==='five')fiveArm(p,'vip1');return;}
   p.part('arm-l',()=>{sleeve(p,[[86,200],[42,226],[50,176]],27);cuff(p,[50,176],[50,167],17);
   p.part('cash',()=>{p.blob(circ(48,112,18),{fill:G,w:3});p.raw(`<circle cx="48" cy="112" r="12.5" fill="none" stroke="${K}" stroke-width="1.6"/><text x="48" y="119" text-anchor="middle" font-size="20" font-weight="900" font-family="Arial,sans-serif" fill="${K}">7</text>`);});
@@ -395,7 +398,7 @@ const DRAW = {
   p.part('arm-r',()=>{sleeve(p,[[198,200],[234,244],[204,250]],28);cuff(p,[202,250],[194,250],18);if(n){p.fan(184,250,8,n);H(p,[184,250,1.05,-8,-1],'fist');}else H(p,[180,252,1.05,-80,-1],'open');});
  },
  vip2(p,f,n,lean){
-  if(lean)({walk:walkBody,five:fiveBody}[lean]??leanBody)(p,'vip2');else p.part('body',()=>{
+  if(lean&&!LESSON[lean])({walk:walkBody,five:fiveBody}[lean]??leanBody)(p,'vip2');else p.part('body',()=>{
   const T=p.blob([[38,290],[42,220],[58,176],[100,152],[142,146],[184,152],[226,176],[242,220],[246,290]],{fill:K});p.cloth(T,[42,170,116,290]);p.cloth(T,[170,176,244,290],{skip:.4});
   // dolcevita e giacca
   const S=p.blob([[112,150],[142,146],[172,150],[166,206],[142,276],[118,206]],{w:2.2});for(let x=118;x<170;x+=8)p.ink([[x,156],[142+(x-142)*.7,206],[142+(x-142)*.2,262]],1.2);
@@ -412,17 +415,25 @@ const DRAW = {
   p.raw([1,-1].map(s=>`<g transform="translate(142 0) scale(${s} 1)"><path d="M5 55Q22 50 43 52Q43 70 38 78Q34 84 22 84Q11 84 8 78Q4 68 5 55Z" fill="${W}" stroke="${K}" stroke-width="4.4" stroke-linejoin="round"/><path d="M0 57Q5 54 22 52.5L44 52" fill="none" stroke="${K}" stroke-width="6" stroke-linecap="round"/><path d="M43 54L51 60" stroke="${K}" stroke-width="4.6" stroke-linecap="round"/></g>`).join(''));
   p.ink([[111,67],[121,62.5],[132,66.5]],2.4);p.ink([[173,67],[163,62.5],[152,66.5]],2.4);p.ink([[113,71.5],[122,73.5],[131,71]],1.4);p.ink([[171,71.5],[162,73.5],[153,71]],1.4);
   p.part('eyes',()=>{eyes(p,[122,68],[162,68],{q:3});p.dot(123.2,66.8,1,W);p.dot(163.2,66.8,1,W);});
+  // palpebre pesanti, occhi chiusi, occhi sgranati
+  p.part('heavy',()=>p.raw([122,162].map(x=>`<path d="M${x-13} 57H${x+13}V68Q${x} 71 ${x-13} 68Z" fill="${W}"/><path d="M${x-12} 68Q${x} 71.5 ${x+12} 68" fill="none" stroke="${K}" stroke-width="2.6" stroke-linecap="round"/>`).join('')),true);
+  p.part('shut',()=>p.raw([122,162].map(x=>`<ellipse cx="${x}" cy="68" rx="13" ry="10.5" fill="${W}"/><path d="M${x-11} 68Q${x} 77 ${x+11} 68" fill="none" stroke="${K}" stroke-width="3" stroke-linecap="round"/>`).join('')),true);
+  p.part('wow',()=>p.raw([121,163].map(x=>`<ellipse cx="${x}" cy="68.5" rx="12.5" ry="12.5" fill="${W}" stroke="${K}" stroke-width="1.6"/><circle cx="${x}" cy="68.5" r="3.6" fill="${K}"/><circle cx="${x+1.2}" cy="67.2" r="1.1" fill="${W}"/>`).join('')),true);
   // naso largo
   p.ink([[137,72],[134,82],[128,89]],1.8);p.blob([[136,82],[148,82],[156,88],[159,95],[153,101],[142,103],[131,101],[125,95],[128,88]],{w:2.4});p.raw(`<path d="M136 76H148V88H136Z" fill="${W}"/>`);p.ink([[131,99],[136,97]],1.8);p.ink([[153,99],[148,97]],1.8);
   // sorriso a labbra chiuse
-  p.part('mouth',()=>{p.blob([[119,112.5],[131,114.5],[142,115],[153,114.5],[165,112.5],[156,121],[142,124.5],[128,121]],{w:1.8});p.ink([[118,112],[130,117],[142,118],[154,117],[166,112]],2.6,K,.3);});grin(p,142,110,.85);grim(p,142,109,.88);
+  p.part('mouth',()=>{p.blob([[119,112.5],[131,114.5],[142,115],[153,114.5],[165,112.5],[156,121],[142,124.5],[128,121]],{w:1.8});p.ink([[118,112],[130,117],[142,118],[154,117],[166,112]],2.6,K,.3);});grin(p,142,110,.85);grim(p,142,109,.88);p.part('oh',()=>p.raw(`<ellipse cx="142" cy="118" rx="11" ry="10.5" fill="${K}"/><ellipse cx="142" cy="123" rx="6" ry="3.6" fill="${W}"/>`),true);
   // baffi divisi al centro, con le punte in giu', e pizzetto rado
   for(const s of [1,-1]){const q=p.blob([[3,101.5],[12,100.5],[22,102.5],[30,108],[33,115],[28,116],[19,111.5],[9,110],[3,108.5]].map(([x,y])=>[142+s*x,y]),{fill:K,w:1.4});p.hatch(q,[100,98,184,120],s*-1.15,2.9,{c:W,w:1,len:7});}
   const g=p.blob([[129,128],[142,126.5],[155,128],[151,136],[142,142.5],[133,136]],{fill:K,w:1});p.hatch(g,[128,125,156,144],1.45,2.8,{c:W,w:1,len:7});
   p.ink([[122,99],[112,104],[106,114]],1.7);p.ink([[162,99],[172,104],[178,114]],1.7);
   steam(p,76,208,50);tears(p,110,174,96);
+  // la bolla al naso di chi dorme, e quando scoppia
+  p.part('snore',()=>p.raw(`<circle cx="166" cy="113" r="17" fill="#d9edf2" stroke="${K}" stroke-width="2.4"/><path d="M157 107Q160 101 167 101" fill="none" stroke="${W}" stroke-width="3.4" stroke-linecap="round"/>`),true);
+  p.part('pop',()=>p.raw(`<path d="M166 92V82M182 99L190 91M187 114H198M181 128L189 136" fill="none" stroke="${K}" stroke-width="3.4" stroke-linecap="round"/>`),true);
   });
   // si arriccia un baffo; l'altra mano tiene il bastone con il pomo del 7
+  if(LESSON[lean])return LESSON[lean](p);
   if(lean){p.raw('</g>');if(lean==='lean')toastArm(p,'vip2');if(lean==='five')fiveArm(p,'vip2');return;}
   p.part('arm-l',()=>{sleeve(p,[[62,200],[36,250],[76,186]],34);cuff(p,[77,184],[81,173],20);H(p,[88,152,1.15,14],'pinch');});
   p.part('arm-r',()=>{sleeve(p,[[222,200],[258,238],[236,252]],34);cuff(p,[234,250],[225,247],20);if(n)p.fan(206,246,10,n);else p.part('cane',()=>{p.limbs([[[[200,292],[200,196]],7]],{fill:'#6b5a48',w:3});p.blob(circ(200,186,17),{fill:G,w:3.2});p.raw(`<text x="200" y="193" text-anchor="middle" font-size="20" font-weight="900" font-family="Arial,sans-serif" fill="${K}">7</text>`);});H(p,[n?206:201,242,1.15,-8,-1],'fist');});
@@ -533,6 +544,30 @@ function fiveArm(p,who){
   });
   p.raw('</g>');
 }
+// Nei Ringraziamenti (titoli.js): Krogyn indica i grafici con il suo bastone e spiega, Sponge prende appunti sul taccuino.
+const LESSON={
+ teach(p){
+  p.part('explain',()=>{sleeve(p,[[62,200],[24,238],[62,262]],34);cuff(p,[62,262],[72,259],20);H(p,[88,250,1.15,68],'open');});
+  p.part('pointer',()=>{
+   p.limbs([[[[243,178],[392,-34]],7]],{fill:'#6b5a48',w:3});p.limbs([[[[380,-17],[392,-34]],8]],{fill:W,w:2.6});
+   sleeve(p,[[222,200],[262,226],[268,178]],34);cuff(p,[268,180],[266,170],20);
+   p.blob(circ(236,188,16),{fill:G,w:3.2});p.raw(`<text x="236" y="195" text-anchor="middle" font-size="19" font-weight="900" font-family="Arial,sans-serif" fill="${K}">7</text>`);
+   H(p,[259,155,1.15,-38,-1],'fist');
+  });
+ },
+ note(p){
+  // il taccuino è girato verso di lui: noi ne vediamo la copertina, la mano scrive dall'altra parte
+  p.part('scribe',()=>{
+   p.limbs([[[[150,214],[183,160]],5.5]],{fill:G,w:2.4});
+   sleeve(p,[[198,200],[240,236],[197,216]],28);cuff(p,[194,213],[186,207],18);H(p,[176,200,1.05,-52,-1],'fist');
+  });
+  sleeve(p,[[86,200],[48,244],[88,262]],28);cuff(p,[88,262],[97,262],18);
+  p.part('pad',()=>{
+   p.raw(`<g transform="rotate(-7 134 238)"><path d="M98 200H170V288H98Z" fill="${W}" stroke="${K}" stroke-width="3"/><rect x="94" y="196" width="76" height="90" rx="5" fill="${K}" stroke="${W}" stroke-width="1.6"/><rect x="100" y="206" width="64" height="74" rx="3" fill="none" stroke="${W}" stroke-width="1.4"/><circle cx="132" cy="240" r="17" fill="${G}" stroke="${W}" stroke-width="2"/><text x="132" y="248.5" text-anchor="middle" font-size="24" font-weight="900" font-family="Arial,sans-serif" fill="${K}">7</text>${[104,115,126,137,148,160].map(x=>`<path d="M${x} 190V203" stroke="${K}" stroke-width="5" stroke-linecap="round"/><path d="M${x} 190V203" stroke="${W}" stroke-width="2" stroke-linecap="round"/>`).join('')}</g>`);
+   H(p,[104,270,1.05,62],'fist');
+  });
+ },
+};
 const SEEDS = {barone: 3, rendita: 11, dividendo: 21, startup: 31, cambiale: 41, bonus: 51, plusvalenza: 61, vip1: 77, vip2: 87};
 function circ(x,y,r){return Array.from({length:8},(_,i)=>[x+r*Math.cos(i*Math.PI/4),y+r*Math.sin(i*Math.PI/4)])}
 
@@ -561,6 +596,7 @@ const standing = (pose, box = '30 -6 202 430') => (who, tag) => {
 };
 export const leaning = standing('lean'); // Sponge ha il riquadro a destra, Krogyn a sinistra
 export const strolling = standing('walk');
+export const lecturing = { vip2: standing('teach', '-4 -34 288 324'), vip1: standing('note', '-4 -34 288 324') };
 export const fiving = standing('five', '0 0 284 250'); // Krogyn a sinistra, Sponge a destra
 export function figure(id, cards = 0) {
   const key = `${id}:${Math.min(cards, MAX_FAN)}`;
@@ -613,10 +649,14 @@ function coin(crowned) {
     p.hatch(face, [172, 90, 206, 166], 1.1, 5);
     p.part('brow-l', () => p.ink([[130, 99], [142, 97], [153, 103]], 4.6)); p.part('brow-r', () => p.ink([[190, 99], [178, 97], [167, 103]], 4.6));
     p.part('eyes', () => { for (const x of [143, 177]) { p.blob([[x - 8, 114], [x, 107], [x + 8, 114], [x, 120]], { w: 1.8 }); p.dot(x + 1, 114, 3); } });
+    // occhi a moneta, quando pregusta l'affare
+    [142, 177].forEach((x, i) => p.part(`gold${i}`, () => p.raw(`<circle cx="${x}" cy="114" r="12.5" fill="${G}" stroke="${K}" stroke-width="2.8"/><circle cx="${x}" cy="114" r="8.8" fill="${W}" stroke="${K}" stroke-width="1.3"/><text x="${x}" y="119.2" text-anchor="middle" font-size="14.5" font-weight="900" font-family="Arial,sans-serif" fill="${K}">7</text>`), true));
     p.raw(`<circle cx="177" cy="114" r="13" fill="none" stroke="${K}" stroke-width="2.8"/>`); p.ink([[188, 121], [200, 146], [196, 178]], 1.6);
     p.blob([[153, 116], [167, 116], [172, 129], [160, 134], [148, 129]], { fill: '#a9c98f', w: 2.2 });
     p.part('mouth', () => p.ink([[140, 148], [160, 150], [182, 144]], 3.4));
     grin(p, 160, 138, .92); grim(p, 160, 140, .85);
+    // il ghigno furbetto di chi pregusta l'affare: bocca chiusa, un angolo più su
+    p.part('smirk', () => p.raw(`<path d="M137 145Q160 158 186 138" fill="none" stroke="${K}" stroke-width="3.8" stroke-linecap="round"/><path d="M181 133Q188 134 190 141M134 141Q134 146 138 148" fill="none" stroke="${K}" stroke-width="2.8" stroke-linecap="round"/><path d="M156 157.5Q161 159 167 156.5" fill="none" stroke="${K}" stroke-width="1.8" stroke-linecap="round"/>`), true);
     steam(p, 98, 222, 92); tears(p, 118, 202, 104);
     p.part('hat', () => {
       if (crowned) { p.blob([[126, 82], [118, 48], [140, 64], [160, 38], [180, 64], [202, 48], [194, 82], [160, 76]], { w: 3 }); return; }
@@ -629,15 +669,72 @@ function coin(crowned) {
     const X = x => 160 + s * x;
     sleeve(p, [[X(78), 198], [X(100), 230], [X(58), 222]], 24); cuff(p, [X(58), 221], [X(52), 219], 16); H(p, [X(42), 215, .95, -s * 12, s], 'fist');
   });
+  // nel suo turno si sfrega le mani: una passa sull'altra
+  for (const s of [-1, 1]) p.part(s < 0 ? 'rub-l' : 'rub-r', () => {
+    const X = x => 160 + s * x;
+    sleeve(p, [[X(78), 198], [X(104), 240], [X(36), 220]], 24); p.raw(`<circle cx="${X(75)}" cy="197" r="14" fill="${K}"/>`); cuff(p, [X(36), 219], [X(28), 214], 17); H(p, [X(15), 205, 1, -s * 42, -s], 'rub');
+  }, true);
   return p.svg('0 0 320 312');
 }
 
 // Chi fa il Mercato, vivo, nello stesso riquadro della banca (320 x 312).
 const CROWN = `<path transform="translate(46 -76) scale(1.6)" d="M40 56L37 28L50 41L60 22L70 41L83 28L80 56Z" fill="${W}" stroke="${K}" stroke-width="2.4" stroke-linejoin="round"/>`;
-// Sponge alla bancarotta: un dito verso il tavolo, l'altra mano davanti alla bocca.
+// Sponge alla bancarotta: l'indice verso il tavolo, l'altra mano davanti alla bocca.
 function mockery(p) {
-  p.part('point', () => { sleeve(p, [[86, 200], [40, 214], [2, 182]], 27); cuff(p, [3, 183], [-7, 177], 18); H(p, [-24, 168, 1.25, -82], 'point'); }, true);
-  p.part('hush', () => { sleeve(p, [[198, 200], [240, 206], [190, 146]], 27); cuff(p, [190, 147], [181, 137], 18); H(p, [161, 122, 1.2, -72], 'open'); }, true);
+  p.part('point', () => { sleeve(p, [[86, 200], [40, 214], [2, 182]], 27); cuff(p, [3, 183], [-7, 177], 18); H(p, [-24, 170, 1.25, -98, -1], 'point'); }, true);
+  p.part('hush', () => { sleeve(p, [[198, 200], [240, 206], [190, 146]], 27); cuff(p, [190, 147], [181, 137], 18); H(p, [161, 122, 1.2, -72, -1], 'open'); }, true);
+}
+// Sponge all'Usucapione: alza come un trofeo il Setteh™ appena preso, l'altro pugno esulta.
+function hooray(p) {
+  p.part('prize', () => {
+    sleeve(p, [[86, 200], [36, 200], [42, 122]], 27); joint(p, 89, 199); cuff(p, [42, 122], [42, 112], 18);
+    p.part('shine', () => { for (let i = 0; i < 9; i++) { const a = Math.PI * (1.02 + i * .12), at = r => [42 + r * Math.cos(a), 44 + r * Math.sin(a)]; p.raw(`<path d="M${at(40)}L${at(i % 2 ? 49 : 55)}" stroke="${K}" stroke-width="4" stroke-linecap="round"/>`); } });
+    p.blob(circ(42, 44, 31), { fill: G, w: 3.6 });
+    p.raw(`<circle cx="42" cy="44" r="23.5" fill="none" stroke="${K}" stroke-width="2"/><text x="42" y="56.5" text-anchor="middle" font-size="36" font-weight="900" font-family="Arial,sans-serif" fill="${K}">7</text>`);
+    H(p, [44, 102, 1.2, -4], 'pinch');
+  }, true);
+  p.part('cheer', () => { sleeve(p, [[198, 200], [248, 200], [242, 122]], 27); joint(p, 195, 199); cuff(p, [242, 122], [242, 112], 18); H(p, [242, 97, 1.25, 4, -1], 'fist'); }, true);
+}
+// Sponge nel turno del Mercato: sbuccia una banana, si accorge che tocca a lui e la butta dietro di sé.
+// I tempi sono in personaggi.css (.banana). La banana ha la base in 0,0 e la punta in alto.
+const PEEL = '#e6c85c', PULP = '#fff6d2';
+const line = (d, fill, w = 2.6) => `<path d="${d}" fill="${fill}" stroke="${K}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`;
+const PULPED = line('M-12 -6C-20 -30 -14 -54 4 -66Q10 -66 10 -60C4 -44 6 -24 12 -6Z', PULP) + `<path d="M-8 -30C-8 -42 -4 -50 2 -57" fill="none" stroke="${K}" stroke-width="1.2" stroke-linecap="round"/>`;
+const CUP = line('M-9 12C-15 2 -17 -12 -16 -26L8 -26C8 -12 11 0 14 8Q2 18 -9 12Z', PEEL);
+const LEFT = line('M-15 -25C-27 -37 -44 -24 -44 2C-37 -8 -27 -13 -14 -11Z', PEEL), RIGHT = line('M7 -25C20 -38 38 -25 39 1C31 -9 21 -13 9 -10Z', PEEL);
+const FRONT = line('M-10 -27L4 -27C9 -12 6 4 -3 15C-12 3 -13 -12 -10 -27Z', PEEL);
+// la buccia ancora su: la parte centrale e quella destra, che tiene il picciolo
+const MIDDLE = line('M-8 -25C-12 -43 -5 -58 6 -72L10 -70C2 -56 -1 -42 2 -25Z', PEEL);
+const LAST = line('M1 -25C-2 -42 2 -56 8 -70L3 -80L11 -82L13 -71C5 -50 6 -36 9 -23Z', PEEL) + `<path d="M3 -80L11 -82L12 -75L5 -73Z" fill="${K}"/>`;
+// intera, poi senza la parte sinistra, senza il centro, tutta sbucciata
+const BANANA = [
+  line('M-9 12C-26 -18 -18 -52 4 -72L3 -80L11 -82L13 -71C4 -48 5 -18 14 8Q2 18 -9 12Z', PEEL) + `<path d="M-8 2C-16 -22 -10 -48 6 -68" fill="none" stroke="${K}" stroke-width="1.5" stroke-linecap="round"/><path d="M3 -80L11 -82L12 -75L4 -73Z" fill="${K}"/>`,
+  PULPED + CUP + MIDDLE + LAST + LEFT,
+  PULPED + CUP + LAST + LEFT + FRONT,
+  PULPED + CUP + LEFT + RIGHT + FRONT,
+];
+const bananaAt = (x, y, s, rot, k) => `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s})">${BANANA[k]}</g>`;
+// la giacca copre l'attacco della manica: il braccio sembra uscire dalla spalla
+const joint = (p, x, y) => p.raw(`<circle cx="${x}" cy="${y}" r="15.6" fill="${K}"/>`);
+// Krogyn nel turno del Mercato: si appisola col viso sul pugno e si sveglia di soprassalto (.sonno in personaggi.css).
+function doze(p) {
+  const shoulder = () => p.raw(`<circle cx="66" cy="199" r="19.6" fill="${K}"/>`);
+  p.part('prop', () => { sleeve(p, [[62, 200], [30, 258], [84, 190]], 34); shoulder(); cuff(p, [84, 189], [90, 177], 21); H(p, [97, 155, 1.35, 22], 'fist'); }, true);
+  p.part('jolt', () => { sleeve(p, [[62, 200], [10, 214], [22, 146]], 34); shoulder(); cuff(p, [22, 146], [22, 134], 21); H(p, [23, 118, 1.35, -8], 'open'); }, true);
+  [[208, 58, 20], [228, 34, 27], [254, 6, 35]].forEach(([x, y, s], i) => p.part(`zzz${i}`, () => p.raw(`<text x="${x}" y="${y}" font-size="${s}" font-weight="900" font-style="italic" font-family="Arial,sans-serif" fill="${K}" stroke="${W}" stroke-width="5" paint-order="stroke">Z</text>`), true));
+}
+function banana(p) {
+  p.part('peel-hold', () => {
+    sleeve(p, [[86, 200], [62, 246], [104, 234]], 27); joint(p, 89, 199); cuff(p, [100, 235], [107, 230], 18);
+    BANANA.forEach((_, k) => p.part(`banana${k}`, () => p.raw(bananaAt(118, 214, 1.18, 4, k))));
+    H(p, [118, 222, 1.1, 30], 'fist');
+  }, true);
+  p.part('peel-pull', () => { sleeve(p, [[198, 200], [228, 238], [162, 172]], 27); joint(p, 195, 199); cuff(p, [164, 174], [156, 166], 18); H(p, [145, 154, 1.1, -48, -1], 'pinch'); }, true);
+  p.part('toss', () => {
+    sleeve(p, [[86, 200], [38, 206], [40, 136]], 27); joint(p, 89, 199); cuff(p, [40, 136], [40, 126], 18);
+    p.part('toss-banana', () => p.raw(bananaAt(42, 104, 1, -20, 3)));
+    H(p, [41, 112, 1.15, -6], 'open');
+  }, true);
 }
 export function keeperFigure(id, crowned) {
   const key = `keeper:${id}:${crowned}`;
@@ -646,8 +743,10 @@ export function keeperFigure(id, crowned) {
     let svg;
     if (DRAW[who]) {
       const p = pen(`k${who}`, SEEDS[who]);
+      if (who === 'vip1') p.part('fly', () => p.raw(bananaAt(0, 0, 1, 0, 3)), true); // vola dietro di lui: sta sotto a tutto
       DRAW[who](p, false, 0);
-      if (who === 'vip1') mockery(p);
+      if (who === 'vip1') { mockery(p); hooray(p); banana(p); }
+      if (who === 'vip2') doze(p);
       svg = p.svg('-58 -16 400 390');
       if (crowned) svg = svg.replace('<g class="p-brow-l">', `${CROWN}<g class="p-brow-l">`);
     } else svg = coin(crowned);

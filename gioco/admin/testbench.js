@@ -109,6 +109,10 @@ export class TestBench {
     });
   }
 
+  // Com'è il tavolo adesso, per ritrovarlo dopo aver ricaricato la pagina (app.js). Solo dati: le mosse annullabili si perdono.
+  snapshot() { return Object.fromEntries(['s', 'uid', 'count', 'die', 'rig', 'boss', 'keeper', 'hint'].map(k => [k, this[k]])); }
+  restore(saved) { Object.assign(this, saved); }
+
   turnTo(s, uid) {
     if (s.ground) s.ground.over = true;
     s.turnIndex = s.order.indexOf(uid);

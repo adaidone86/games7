@@ -90,6 +90,12 @@ export class Tutorial extends TestBench {
     this.start = { coins: me.coins, setteh: me.setteh };
   }
 
+  snapshot() { return { ...super.snapshot(), ...Object.fromEntries(['seven', 'powers', 'at', 'far', 'skipped', 'saved', 'start'].map(k => [k, this[k]])) }; }
+  restore(saved) {
+    super.restore(saved);
+    if (this.at >= 0) this.steps = stepsFor(this.seven, this.powers);
+  }
+
   reached(i) { return !this.steps[i].done || this.steps[i].done(this); }
 
   // Passo saltato a metà: si riparte dal tavolo pulito, senza azioni in sospeso.

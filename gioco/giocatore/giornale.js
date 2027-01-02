@@ -287,7 +287,9 @@ export async function warmPaper(chapters) {
 }
 
 // chapters: [{ name, note, blocks }], dal rilascio in uso al più vecchio. from: da dove esce il giornale.
-export function openPaper(chapters, from) {
+let where = null;
+export const paperAt = () => (view ? where?.() ?? null : null); // [versione, foglio] che si sta leggendo
+export function openPaper(chapters, from, start = [0, 0]) {
   if (view) return;
   try { localStorage.setItem(READ, document.getElementById('version').textContent); } catch { /* pazienza */ }
   document.querySelector('.paper-slot')?.classList.remove('fresh');
@@ -299,7 +301,7 @@ export function openPaper(chapters, from) {
   const stage = book.firstElementChild;
   const base = stage.firstElementChild;
   const pick = own.querySelector('select');
-  let at = [0, 0], flip = null, down = null; // flip: il foglio in movimento { leaf, from, p, run }
+  let at = chapters[start[0]] ? start : [0, 0], flip = null, down = null; // flip: il foglio in movimento { leaf, from, p, run }
   let fold = null, t = 1, going = null; // fold: il giornale mentre si apre o si chiude; t: a che punto è
 
   // at: [versione, foglio]. Le versioni si impaginano quando ci si arriva, o prima se il browser è libero.
@@ -361,10 +363,11 @@ export function openPaper(chapters, from) {
   const layout = () => {
     drop(true);
     stage.style.setProperty('--paper', drawPaper(stage.clientWidth, stage.clientHeight));
-    at = [at[0], 0];
+    at = [at[0], Math.min(at[1], pages(at[0]).length - 1)];
     settle();
     if (fold) { fold.remove(); fold = makeFold(stage, book, source, sheet(at), chapters[0]); fold.set(t); }
   };
+  where = () => at;
   layout();
   if (document.fonts?.status === 'loading') document.fonts.ready.then(() => { composed = new WeakMap(); if (own === view) layout(); });
   addEventListener('resize', layout);

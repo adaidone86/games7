@@ -85,6 +85,7 @@ input[type=checkbox] { min-height: 0; width: 20px; height: 20px; }
 .front.top { justify-content: flex-start; }
 .front.top .wide-sheet { margin: 0; }
 .section-head .link { white-space: nowrap; }
+:is(#gallery, #trophies, #admin) .section-head { align-items: center; }
 .hello-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .hello-row h2 { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; font-size: clamp(1.125rem, 4.9vw, 1.5rem); }
 .hello-row .btn { flex: none; }

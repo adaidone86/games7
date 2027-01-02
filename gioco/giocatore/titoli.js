@@ -2,13 +2,16 @@
 // Ringraziamenti & Licenza: i testi scorrono verso l'alto e scompaiono in lontananza, come i titoli di un film di fantascienza.
 // I testi stanno nella cartella testi/ (PREMESSA, RINGRAZIAMENTI, LICENSE): qui si leggono a ogni apertura.
 // Un tocco ferma e fa ripartire; rotella, frecce o dito portano avanti e indietro. Alla fine si torna al menù da soli.
+import { lecturing } from '../personaggi/cast.js';
+import { chartsHTML } from './grafici.js';
 import { creditsMusic } from '../suoni/musica.js';
 import { musicButton } from '../suoni/radio.js';
 
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 const esc = s => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const MISSING = '<p>Testo non disponibile: controlla la connessione e riprova.</p>';
-const SPEED = 1.55; // righe di carattere al secondo
+const SPEED = 1.25; // righe di carattere al secondo
+const TURN = 9000; // ogni quanto cambia il grafico dietro alle scritte
 
 // Il file si mostra com'è: ogni riga resta una riga, una riga vuota stacca un gruppo dall'altro.
 // {sette} e {conto} fanno il conto finale: 150 € per ogni 7 letto.
@@ -35,7 +38,9 @@ const read = async (file, toHTML) => {
 };
 
 let open = false;
-export async function showCredits(opener) {
+let where = null; // a che riga si è: per riprendere da lì dopo aver ricaricato la pagina
+export const creditsAt = () => (open ? where?.() ?? 0 : null);
+export async function showCredits(opener, from = 0) {
   if (open) return;
   open = true;
   const [foreword, thanks, license] = await Promise.all([read('testi/PREMESSA', thanksHTML), read('testi/RINGRAZIAMENTI', thanksHTML), read('testi/LICENSE', licenseHTML)]);
@@ -45,23 +50,30 @@ export async function showCredits(opener) {
   box.setAttribute('role', 'dialog');
   box.setAttribute('aria-modal', 'true');
   box.setAttribute('aria-label', 'Premessa, Ringraziamenti e Licenza');
-  box.innerHTML = `<div class="space"><div class="plane"><div class="crawl">
+  // i due riservati ai lati: non si vedono senza rete, come in tutto il resto del gioco
+  const offline = document.documentElement.classList.contains('offline');
+  const pals = still.matches || offline ? '' : ['vip2', 'vip1'].map(id => `<span class="pal ${id}" aria-hidden="true"><span class="live">${lecturing[id](id, 't')}</span></span>`).join('');
+  box.innerHTML = `${still.matches ? '' : `<div class="charts">${chartsHTML()}</div>`}<div class="space"><div class="plane"><div class="crawl">
       <h2>Premessa</h2>${foreword}
       <h2>Ringraziamenti</h2>${thanks}
       <h2>Licenza</h2>${license}
-    </div></div></div>
+    </div></div></div>${pals}
     <div class="credits-nav"><button type="button" class="btn" data-pause>Pausa</button><button type="button" class="btn primary" data-close>Chiudi</button></div>`;
-  if (!document.documentElement.classList.contains('offline')) box.querySelector('.credits-nav').append(musicButton()); // senza rete non c'è musica
+  if (!offline) box.querySelector('.credits-nav').append(musicButton()); // senza rete non c'è musica
+  box.querySelectorAll('.crawl > *').forEach(row => { row.innerHTML = `<mark>${row.innerHTML}</mark>`; }); // lo sfondo che segue le parole
   document.body.append(box);
   creditsMusic(true);
   const crawl = box.querySelector('.crawl'), pause = box.querySelector('[data-pause]'), shutBtn = box.querySelector('[data-close]');
 
-  let pos = 0, last = 0, playing = true, frame = 0, drag = null;
+  let pos = 0, last = 0, playing = true, frame = 0, drag = null, shown = 0, chart = 0;
   const em = () => parseFloat(getComputedStyle(crawl).fontSize);
   let size = em();
-  const end = () => crawl.offsetHeight + box.offsetHeight * 2.5; // quando anche l'ultima riga è lontana
+  where = () => pos / size;
+  pos = from * size;
+  const end = () => crawl.offsetHeight + box.offsetHeight * (innerWidth < innerHeight ? 2.1 : 1.3); // quando anche l'ultima riga è sparita (--gone in titoli.css)
   const paint = () => {
     crawl.style.transform = `translateY(${-pos}px)`;
+    box.classList.toggle('paused', !playing);
     pause.textContent = playing ? 'Pausa' : 'Riprendi';
   };
   const move = px => {
@@ -74,6 +86,12 @@ export async function showCredits(opener) {
     const dt = Math.min(100, now - (last || now)); // al rientro da un'altra scheda non salta avanti
     last = now;
     frame = requestAnimationFrame(tick);
+    if (playing && (shown += dt) >= TURN) {
+      shown = 0;
+      const all = box.querySelectorAll('.chart');
+      all[chart].classList.remove('on');
+      all[chart = (chart + 1) % all.length].classList.add('on');
+    }
     if (playing && !drag) move(SPEED * size * dt / 1000);
   };
 
@@ -92,6 +110,7 @@ export async function showCredits(opener) {
     box.classList.add('closing');
     setTimeout(() => box.remove(), still.matches ? 0 : 300);
     open = false;
+    where = null;
     creditsMusic(false);
     opener?.focus({ preventScroll: true });
   }

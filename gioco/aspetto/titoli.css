@@ -1,24 +1,87 @@
 /* SETTEH™ © 2026 Giuseppe e Antonino Daidone. Tutti i diritti riservati: vedi LICENSE. */
 /* Ringraziamenti & Licenza: testi che scorrono e scompaiono in lontananza (gioco/giocatore/titoli.js) */
-.credits { position: fixed; inset: 0; z-index: 50; overflow: hidden; background: var(--paper); color: var(--ink); touch-action: none; user-select: none; cursor: pointer; animation: credits-in .4s both; }
+.credits { --row: clamp(1.375rem, 5.6vmin, 3.25rem); --gone: 54vh; /* dove le scritte spariscono: subito sotto il grafico */ position: fixed; inset: 0; z-index: 50; overflow: hidden; background: var(--paper); color: var(--ink); touch-action: none; user-select: none; cursor: pointer; animation: credits-in .4s both; }
 .credits.closing { opacity: 0; transition: opacity .3s; pointer-events: none; }
 @keyframes credits-in { from { opacity: 0; } }
 
+/* la lavagna con i grafici della presentazione: le scritte ci arrivano sotto e spariscono */
+.credits .charts { --slate: #2b3a2f; --chalk: #fffdf6; position: absolute; top: 3vh; left: 50%; width: min(94vw, 78vh); aspect-ratio: 5 / 3; box-sizing: border-box; transform: translateX(-50%);
+  border: clamp(7px, 1.7vmin, 15px) solid #8a6a48; border-radius: 8px; outline: 3px solid var(--ink);
+  background: radial-gradient(60% 45% at 24% 72%, rgb(255 253 246 / .09), transparent), radial-gradient(50% 40% at 76% 28%, rgb(255 253 246 / .07), transparent), linear-gradient(100deg, transparent 30%, rgb(255 253 246 / .035) 42%, transparent 56%) var(--slate);
+  box-shadow: inset 0 0 0 3px var(--ink), 6px 8px 0 rgb(23 19 15 / .18); }
+/* la mensola con i gessetti e il cancellino */
+.credits .charts::after { content: ''; position: absolute; left: 12%; right: 12%; bottom: calc(-1 * clamp(7px, 1.7vmin, 15px) - 1.5vmin); height: 1.7vmin; border: 3px solid var(--ink); border-radius: 4px; background: #6b5a48; }
+.credits .charts::before { content: ''; position: absolute; z-index: 1; left: 17%; bottom: calc(-1 * clamp(7px, 1.7vmin, 15px) + .6vmin); width: 15vmin; height: 1.3vmin; background: linear-gradient(90deg, #fffdf6 0 24%, transparent 0 30%, #8fb573 0 48%, transparent 0 62%, #17130f 0); border-radius: 3px; }
+.credits .chart { position: absolute; inset: 3.5% 4.5%; opacity: 0; transform: scale(.96); transition: opacity 1.2s, transform 1.2s; }
+.credits .chart.on { opacity: 1; transform: none; }
+.credits .chart svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.chart text { fill: var(--chalk); font-family: var(--sans); font-weight: 700; }
+.chart .g-title { font-family: var(--display); font-weight: 900; }
+.chart .g-grid { fill: none; stroke: var(--chalk); stroke-width: 2; opacity: .26; }
+.chart .g-trend { fill: none; stroke: #a5cc88; stroke-width: 9; stroke-linejoin: round; stroke-linecap: round; stroke-dasharray: 1; }
+.chart.on .g-trend { animation: chart-draw 2.4s .5s both ease-in-out; }
+.chart .g-knot { fill: var(--slate); stroke: var(--chalk); stroke-width: 4; }
+.chart .g-area { fill: none; stroke-width: 7; stroke-linejoin: round; }
+.chart .g-area.one { stroke: var(--chalk); }
+.chart .g-area.two { stroke: #a5cc88; stroke-dasharray: 16 9; }
+.chart polygon.g-area.two { fill: rgb(165 204 136 / .22); }
+/* il mondo: più Setteh™ servono, più il gesso è chiaro */
+.chart .g-dots { fill: none; stroke-linecap: round; stroke: #56675a; }
+.chart .g-dots.a { stroke: #6f9a5c; }
+.chart .g-dots.b { stroke: #98c27c; }
+.chart .g-dots.c { stroke: #c9e2b6; }
+.chart .g-dots.d { stroke: var(--chalk); }
+.chart :is(.g-bar, .g-key) { stroke: var(--chalk); stroke-width: 4; fill: var(--chalk); }
+.chart .g-paper { fill: none; }
+.chart .g-green { fill: #8fb573; }
+.chart .g-bar { transform-box: fill-box; transform-origin: 50% 100%; }
+.chart.on .g-bar { animation: chart-grow 1.2s .4s both cubic-bezier(.3, 1.3, .6, 1); }
+@keyframes chart-draw { from { stroke-dashoffset: 1; } }
+@keyframes chart-grow { from { transform: scaleY(0); } }
+/* schermi poco larghi: la lavagna scende sotto i pulsanti */
+@media (orientation: landscape) and (max-aspect-ratio: 8/5) { .credits { --gone: calc(78px + 45vh); --row: clamp(1.25rem, 3vw, 3.25rem); } .credits .charts { top: 78px; width: min(94vw, 68vh); } }
+@media (orientation: landscape) and (max-height: 559px) { .credits { --gone: calc(66px + 43vh); } .credits .charts { top: 66px; width: min(94vw, 64vh); } }
+@media (orientation: portrait) { .credits { --gone: calc(80px + 50vw); } .credits .charts { top: 80px; width: 78vw; } }
+
 /* il piano inclinato: parte dal bordo basso dello schermo e sparisce verso l'alto */
-.credits .space { position: absolute; inset: 0; perspective: 55vh; perspective-origin: 50% 100%; -webkit-mask-image: linear-gradient(transparent 20%, #000 48%); mask-image: linear-gradient(transparent 20%, #000 48%); }
+.credits .space { position: absolute; inset: 0; perspective: 55vh; perspective-origin: 50% 100%; -webkit-mask-image: linear-gradient(transparent var(--gone), #000 calc(var(--gone) + 5vh)); mask-image: linear-gradient(transparent var(--gone), #000 calc(var(--gone) + 5vh)); }
 .credits .plane { position: absolute; inset: 0; transform: rotateX(25deg); transform-origin: 50% 100%; }
-.credits .crawl { position: absolute; top: 100%; left: 50%; width: min(88vw, 21em); margin-left: calc(min(88vw, 21em) / -2); font: 700 clamp(1.375rem, 5.6vmin, 3.25rem)/1.32 var(--sans); will-change: transform; }
+.credits .crawl { position: absolute; top: 100%; left: 50%; width: min(88vw, 21em); margin-left: calc(min(88vw, 21em) / -2); font: 700 var(--row)/1.32 var(--sans); will-change: transform; }
 .credits .crawl p { margin: 0 0 1em; text-align: justify; hyphens: auto; overflow-wrap: anywhere; }
 .credits .crawl p.name { text-align: center; }
 .credits .crawl p.item { text-align: center; }
 .credits .crawl h2 { margin: 0 0 .8em; font: 900 2.1em/1 var(--display); text-align: center; text-transform: uppercase; color: inherit; overflow-wrap: normal; }
 .credits .crawl p + h2 { margin-top: 2.4em; }
+/* sfondo pieno attorno alle parole, del colore della pagina: segue ogni riga, sale con lei e la stacca dai grafici */
+.credits .crawl mark { color: inherit; background: var(--paper); padding: .17em .32em; border-radius: .3em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+
+/* Krogyn spiega a sinistra, Sponge prende appunti a destra: occupano lo spazio che le scritte lasciano ai lati */
+.credits .pal { position: absolute; bottom: -6px; width: min(calc((100vw - 21 * var(--row)) / 2 - 14px), 46vh); pointer-events: none; }
+.credits .vip2 { left: 6px; --clock: -1.3s; }
+.credits .vip1 { right: 6px; --clock: -4.1s; }
+.credits .p-pointer { transform-origin: 222px 200px; animation: indica-grafici 9s ease-in-out infinite; }
+.credits .p-explain { transform-origin: 62px 200px; animation: gesticola 2.3s ease-in-out infinite alternate; }
+.credits .vip2 .p-grin { display: inline; animation: parla-lezione 2.9s steps(1) infinite; }
+.credits .vip2 .p-mouth { animation: parla-lezione 2.9s steps(1) infinite reverse; }
+.credits .vip1 .p-head { animation: ascolta 7.4s ease-in-out infinite; }
+.credits .p-scribe { transform-origin: 198px 200px; animation: scrive .46s ease-in-out infinite alternate, pausa-penna 7.4s ease-in-out infinite; animation-composition: add; }
+.credits.paused .pal * { animation-play-state: paused !important; }
+@keyframes indica-grafici { 0%, 18% { transform: none; } 21% { transform: rotate(-4deg); } 24% { transform: none; } 27% { transform: rotate(-4deg); } 30%, 46% { transform: none; } 54%, 60% { transform: rotate(11deg); } 63% { transform: rotate(7deg); } 66%, 84% { transform: rotate(11deg); } 94%, 100% { transform: none; } }
+@keyframes gesticola { from { transform: rotate(-3deg); } to { transform: rotate(7deg); } }
+@keyframes parla-lezione { 0%, 100% { opacity: 0; } 8% { opacity: 1; } 15% { opacity: 0; } 22% { opacity: 1; } 34% { opacity: 0; } 40% { opacity: 1; } 47% { opacity: 0; } 55% { opacity: 1; } 68% { opacity: 0; } 76% { opacity: 1; } 84% { opacity: 0; } }
+.credits .vip1 .p-eyes { animation: palpebre 4.3s var(--clock) infinite, legge 7.4s ease-in-out infinite; }
+@keyframes legge { 0%, 46%, 100% { translate: -1px 4.5px; } 54%, 90% { translate: -2.5px -1px; } }
+@keyframes ascolta { 0%, 46% { transform: translateY(5px) rotate(-4deg); } 54%, 62% { transform: translateY(-2px) rotate(-7deg); } 68% { transform: translateY(3px) rotate(-7deg); } 74%, 88% { transform: translateY(-2px) rotate(-7deg); } 100% { transform: translateY(5px) rotate(-4deg); } }
+@keyframes scrive { from { transform: translate(-7px, 1px); } to { transform: translate(5px, -2px); } }
+@keyframes pausa-penna { 0%, 46% { transform: none; } 54%, 90% { transform: translate(9px, -8px) rotate(5deg); } 100% { transform: none; } }
+/* col telefono in verticale i lati sono occupati dalle scritte: stanno subito sotto il grafico, dove sono ancora strette */
+@media (orientation: portrait) { .credits .pal { bottom: auto; top: calc(80px + 52vw); width: 25vw; border-bottom: 3px solid var(--ink); } }
 
 .credits-nav { position: absolute; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); display: flex; gap: 10px; }
 .credits-nav .btn:not(.radio-toggle) { min-width: 108px; }
 .credits-nav .radio-toggle { width: 58px; background: #8fb573; }
 .credits-nav .radio-toggle svg { width: 30px; height: 26px; }
-@media (max-width: 539px) { .credits .crawl { font-size: 1.3125rem; } .credits .crawl h2 { font-size: 1.75em; } }
+@media (max-width: 539px) { .credits { --row: 1.3125rem; } .credits .crawl h2 { font-size: 1.75em; } }
 
 /* chi ha chiesto meno animazioni legge una pagina ferma */
 .credits.calm { overflow-y: auto; touch-action: pan-y; cursor: auto; user-select: text; }

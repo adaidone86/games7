@@ -35,6 +35,7 @@ function place(box) {
   return { dx: x - innerWidth / 2, dy: y - innerHeight / 2, h: box.offsetHeight };
 }
 
+export const pageAt = () => view?.page?.() ?? null; // la pagina del Regolamento aperta
 export const viewing = () => !!view; // c'è una carta in grande a schermo
 
 export function closeCard() {
@@ -143,7 +144,7 @@ export function toBlocks(html) {
 
 // I capitoli si leggono di seguito, girando la carta. Ognuno ha: name (il titolo in alto),
 // note (accanto al numero di pagina, facoltativa) e blocks.
-export function showPages(chapters, from) {
+export function showPages(chapters, from, start = 0) {
   closeCard();
   source = { el: from, at: { x: innerWidth / 2, y: innerHeight, h: 60 } };
   const side = cls => `<div class="card-side ${cls}"><div class="rule-card"><h2></h2><div class="rule-text"></div><b class="rule-page"></b></div><i class="shine"></i></div>`;
@@ -194,7 +195,9 @@ export function showPages(chapters, from) {
   };
   const turn = step => go(at + step);
   view.turn = turn;
+  view.page = () => at;
   layout();
+  if (pages[start]) { at = start; settle(); }
   document.fonts?.ready.then(() => own === view && layout());
   addEventListener('resize', layout);
 
