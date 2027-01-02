@@ -1035,7 +1035,6 @@ function start(s, uid, opts = {}) {
   }
   shuffle(s.actionDeck);
   shuffle(s.market.deck);
-  s.powers = !!(s.superUid && opts.powers); // Nuovo Prezzo e TorOrso: li accende l'amministratore
   s.status = 'playing';
   s.order = [s.superUid || 'market', ...caps];
   for (const u of caps) {
@@ -1059,10 +1058,9 @@ function start(s, uid, opts = {}) {
 
 // ---------------------------------------------------------------- comandi in partita
 
-function requirePowers(s, uid) {
+function requireBoss(s, uid) {
   requireIdleTurn(s, uid);
   check(uid === s.superUid, 'Solo il S.U.P.e.R. Mercato può farlo.');
-  check(s.powers, 'Questo potere non è attivo in questa partita.');
 }
 
 function requireIdleTurn(s, uid) {
@@ -1363,7 +1361,7 @@ const COMMANDS = {
   },
 
   newPrice(s, uid) {
-    requirePowers(s, uid);
+    requireBoss(s, uid);
     useAction(s);
     log(s, '💲 Il S.U.P.e.R. Mercato ritira il prezzo di mercato.');
     s.market.specBonus = 0;
@@ -1371,7 +1369,7 @@ const COMMANDS = {
   },
 
   torOrso(s, uid, { side }) {
-    requirePowers(s, uid);
+    requireBoss(s, uid);
     check(['basso', 'alto'].includes(side), 'Scegli basso o alto.');
     useAction(s);
     log(s, `🐂🐻 TorOrso: il S.U.P.e.R. Mercato scommette su ${side}.`);
@@ -1652,7 +1650,7 @@ function projectPublic(s) {
     else if (pd.type === 'draw') pending = { ...pd, left: HAND_SIZE - s.players[pd.uid].hand.length };
   }
   return {
-    code: s.code, status: s.status, hostUid: s.hostUid, seats: s.seats, superUid: s.superUid, powers: !!s.powers,
+    code: s.code, status: s.status, hostUid: s.hostUid, seats: s.seats, superUid: s.superUid,
     giro: s.giro, turn: { uid: s.turn.uid, actionsLeft: s.turn.actionsLeft, extra: !!s.turn.extra, futureDone: !!s.turn.futureDone, opiUsed: !!s.turn.opiUsed, declared: !!s.turn.declared },
     players,
     market: {

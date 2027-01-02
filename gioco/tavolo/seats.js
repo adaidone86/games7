@@ -43,7 +43,7 @@ export function seatsHTML(pub, uid) {
     const far = Math.abs(i - (places.length - 1) / 2);
     return `<div class="seat ${here ? '' : 'empty'} ${u && pub.turn.uid === u ? 'turn' : ''} ${mood ? `mood-${mood}` : ''}" ${u ? `data-uid="${esc(u)}"` : ''} style="--far:${far}${p ? `;${timing(u)}` : ''}">
       <img class="chair" src="${prop('chair')}" alt="">${here
-        ? `${sitting(pub, u)}${u === pub.superUid ? CROWN : ''}` : ''}</div>`;
+        ? `${sitting(pub, u)}${u === pub.superUid ? `<div class="boss-tag">${CROWN}<span>S.U.P.e.R. Mercato</span></div>` : ''}` : ''}</div>`;
   }).join('')}<div class="table-edge">${places.map(u => {
     const p = u && pub.players[u];
     return `<b class="${sits(p, u) ? '' : p ? 'out empty' : 'empty'} ${u && pub.turn.uid === u ? 'turn' : ''}" ${sits(p, u) ? `data-who="${esc(u)}"` : ''}>${p ? esc(p.bot ? p.name.split(' ').at(-1) : p.name) : ''}</b>`;

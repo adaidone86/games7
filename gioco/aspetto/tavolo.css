@@ -121,7 +121,11 @@ html[data-holds="sinistra"] .hands.following:not(.holding) .gioca { --x: var(--p
 .seat { scale: calc(.94 + var(--far) * .035); transform-origin: 50% 100%; }
 .seat .chair { display: block; width: 100%; aspect-ratio: 3 / 4; }
 .seat .figure { position: absolute; left: 50%; bottom: 0; width: 122%; translate: -50% 0; }
-.seat .crown { position: absolute; z-index: 1; left: 50%; bottom: 3%; width: 26%; translate: -50% 0; }
+/* chi fa il Mercato: corona e scritta appena sopra il suo nome; dove il posto è stretto la scritta va su due righe */
+.boss-tag { position: absolute; z-index: 1; left: 50%; bottom: clamp(13px, 2.6cqi, 20px); width: max-content; max-width: 108%; translate: -50% 0; display: flex; flex-direction: column; align-items: center; pointer-events: none; }
+#seats .seat:has(> .boss-tag) { z-index: 1; } /* il vicino non copre la scritta */
+.boss-tag .crown { width: clamp(20px, 4.6cqi, 42px); margin-bottom: -3px; }
+.boss-tag span { padding: 2px 7px 1px; font: 400 clamp(.625rem, 2.1cqi, 1rem)/1.05 var(--display); text-align: center; color: var(--ink); background: #a9cf8c; border: 2px solid var(--ink); border-radius: 6px; }
 .table-edge { position: absolute; z-index: 1; inset: auto -2% 0; padding: 0 2%; display: flex; align-items: center; height: clamp(38px, 9cqi, 62px); }
 .table-edge b { flex: 1 1 0; min-width: 0; padding: 0 2px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .table-edge b.out { text-decoration: line-through; }
@@ -534,12 +538,8 @@ html[data-holds="sinistra"] .loot { left: auto; right: 2.8%; }
 /* le originali si tagliano sotto il disegno */
 html[data-cards="originali"] .hands { --w: calc(var(--h) * 1.1); }
 html[data-cards="originali"] .hand .card.card[data-key] { background-size: 100% auto; background-position: 50% 0; }
-/* la corona di chi comanda il Mercato non copre la legge */
-.bank:has(.boss) { margin-top: calc(var(--law) + var(--law-text) + 44px); }
 @media (min-width: 1200px) and (max-width: 1320px) and (min-height: 560px) { .turn-info { --tw: 46px; } .cheques:has(> .cheque:nth-child(4)) { --fit: .62; gap: 2px; } }
 /* Banco di prova: i comandi del tavolo restano sempre in vista, il resto scorre */
-.bench .section-head h2 { white-space: nowrap; }
-@media (min-width: 1200px) and (max-width: 1500px) { .bench .section-head { flex-wrap: wrap; } .bench .section-head .btn { white-space: nowrap; } }
 @media (max-height: 799px) { .bench .btn.small { font-size: .8125rem; padding-inline: 8px; } .bench-commands .btn { min-height: 30px; } }
 .bench-commands { position: sticky; bottom: 0; z-index: 2; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 8px -14px 0; padding: 8px 14px 10px; background: var(--sheet); border-top: 2.5px solid var(--ink); }
 .bench-commands .btn { min-height: 36px; padding-block: 3px; }
@@ -691,3 +691,49 @@ html[data-cards="originali"] .hand .card.card[data-key] { background-size: 100% 
   .chat-bubble { font-size: .8125rem; padding: 5px 9px; }
   #game .chat-toggle::after { top: -1px; right: -6px; min-width: 18px; font-size: .6875rem; line-height: 15px; }
 }
+
+/* Banco di prova a schede: una per ogni cosa che si vede sul tavolo */
+.bench [hidden] { display: none; }
+.bench-tabs { position: sticky; top: -10px; z-index: 2; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; margin: 0 -14px; padding: 8px 14px; background: var(--sheet); border-bottom: 2.5px solid var(--ink); }
+.bench-tabs button { position: relative; display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 46px; padding: 4px 2px; border: 2px solid var(--ink); border-radius: var(--wobble); background: none; color: inherit; font: 600 .75rem/1.1 var(--sans); cursor: pointer; }
+.bench-tabs svg { width: 22px; height: 22px; }
+.bench-tabs .waiting::after { content: '!'; position: absolute; top: -6px; right: -4px; width: 18px; height: 18px; border-radius: 50%; background: var(--sun); color: var(--ink); border: 2px solid var(--ink); line-height: 14px; }
+.testing.bench-open .bench { display: flex; flex-direction: column; }
+.bench > * { flex: none; }
+.bench-pane { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.bench-pane h3 { padding-bottom: 3px; border-bottom: 2px solid var(--ink); font-size: 1.0625rem; }
+.bench-pane h3:not(:first-child) { margin-top: 8px; }
+.bench-pane .row { gap: 6px; }
+.bench-pane :is(select, [type="search"]) { width: 100%; min-width: 0; }
+.bench-row.trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.bench-row.trio input { width: 100%; }
+.picked { display: grid; gap: 6px; padding: 8px 10px; border: 2px solid var(--ink); border-radius: var(--wobble); background: #dcebcd; }
+.picked p { font-weight: 700; }
+.minis { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 6px; }
+.mini { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 3px; padding: 4px; border: 2px solid var(--ink); border-radius: 8px; background: #fffdf6; color: var(--ink); font: 600 .6875rem/1.15 var(--sans); cursor: pointer; hyphens: auto; overflow-wrap: break-word; }
+.mini i { aspect-ratio: 1.25; background: var(--ink-art) center / contain no-repeat; }
+.bench-commands.bench-commands { grid-template-columns: repeat(3, auto); gap: 5px; margin-top: auto; }
+.bench-commands .btn.btn { padding-inline: 2px; font-size: .75rem; line-height: 1.1; }
+.fx-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+.fx-list .btn.btn { min-height: 36px; padding: 3px 5px; font-size: .75rem; line-height: 1.15; white-space: normal; }
+/* etichetta e valore sulla stessa riga: si vede più roba senza scorrere */
+.bench-pane .bench-row:not(.trio) { display: grid; gap: 6px; }
+.bench-pane > .field, .bench-pane .bench-row:not(.trio) > .field, [data-slot="rig"] .field { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: center; gap: 8px; }
+.bench-pane .field :is(input, select), .bench-pane [type="search"] { min-height: 36px; height: 36px; padding-block: 2px; width: 100%; }
+[data-slot="rig"] { display: grid; gap: 6px; }
+.bench-pane .field.field.wide { grid-template-columns: minmax(0, 1fr); gap: 3px; }
+.picked .row { flex-wrap: nowrap; }
+.picked .btn.btn { flex: 1 1 auto; min-height: 36px; padding: 3px 6px; font-size: .75rem; }
+.bench-pane p { font-size: .875rem; }
+.bench-pane .muted { font-size: .8125rem; line-height: 1.3; }
+@media (max-height: 559px) { .bench-tabs { position: static; } .bench-tabs button { min-height: 34px; grid-auto-flow: column; gap: 4px; font-size: .6875rem; } .bench-tabs svg { width: 16px; height: 16px; } }
+
+/* chi fa il Mercato vede il tavolo come gli altri. I poteri stanno dove gli altri tengono le carte */
+.as-super :is(#loot, #hand) { visibility: hidden; }
+.as-super-turn .hands { visibility: hidden; }
+@media (min-width: 900px) and (min-height: 560px) {
+  .as-super .turn-row { grid-row: 3 / -1; align-self: start; }
+  .as-super #handWrap { padding-top: 54px; } /* la riga del turno, che qui sta sopra la mano */
+  .as-super-turn .turn-row { align-self: center; z-index: 1; }
+}
+@media (max-width: 899px), (max-height: 559px) { .as-super-turn #handWrap { display: none; } #game.as-super-turn .piles.piles.piles { display: flex; gap: 24px; margin-left: 24px; margin-right: 24px; } }

@@ -350,6 +350,8 @@ textarea:disabled { background: #ebe4d3; border-color: var(--rule); cursor: not-
 .offline .beta { -webkit-text-stroke: 0; }
 @media (min-width: 540px) and (min-height: 500px) { .offline #home .masthead h1:has(.beta:not([hidden]))::after { left: auto; right: 100%; margin: 0 .3em 0 0; transform: rotate(9deg); } }
 .offline #joinRow label { opacity: .5; }
+/* Amministrazione: azzerare statistiche o pareri, in fondo alla scheda */
+.wipe { margin-top: 22px; padding-top: 14px; border-top: 2px solid var(--ink); align-items: center; gap: 12px; }
 /* Opzioni e Tutte le carte: ciò che senza rete non si può cambiare è grigio */
 :is(#nameInput#nameInput, #codeInput#codeInput):disabled { color: var(--soft); -webkit-text-fill-color: var(--soft); opacity: .7; background: #ebe4d3; border-color: var(--rule); cursor: not-allowed; }
 #codeInput#codeInput:disabled::placeholder { color: var(--soft); -webkit-text-fill-color: var(--soft); opacity: .7; }
@@ -365,8 +367,6 @@ textarea:disabled { background: #ebe4d3; border-color: var(--rule); cursor: not-
 .trophy div, .trophy-pop div { display: grid; gap: 2px; min-width: 0; line-height: 1.25; }
 .trophy b, .trophy-pop b { font: 900 1.25rem/1.1 var(--display); }
 .trophy small { color: var(--soft); }
-.trophy:not(.won) svg { filter: grayscale(1) contrast(.6); opacity: .4; }
-.trophy:not(.won) :is(b, span) { color: var(--soft); }
 .trophy.won { background: #fffdf6; border: 2.5px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); }
 .trophy.won small { color: #3d6b2a; font-weight: 700; }
 #trophies .sheet { width: min(100%, 1040px); max-width: none; }
@@ -378,7 +378,6 @@ textarea:disabled { background: #ebe4d3; border-color: var(--rule); cursor: not-
   .trophy svg { width: 44px; }
   .trophy b { font-size: .9375rem; }
   .trophy small { font-size: .6875rem; }
-  .trophy:not(.won) small { display: none; }
   #trophies .sheet { padding-block: 8px; }
   #trophies .section-head { padding-right: 60px; }
 }
@@ -408,7 +407,6 @@ textarea:disabled { background: #ebe4d3; border-color: var(--rule); cursor: not-
 .trophy.secret.won:has(.cover:hover) { background: #f4e7bd; } .trophy .cover:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 /* il boccale nell'elenco: si riempie, resta pieno e ricomincia, così lo vede anche chi scorre dopo */
 #trophyList .secret.won svg { width: clamp(64px, 14dvh, 104px); rotate: -4deg; }
-@media (min-width: 900px) and (min-height: 500px) and (max-height: 690px) { #trophyList:not(.pages) .secret.won svg { width: 68px; } }
 .secret.won .beer { animation: birra-giro 7s ease-out infinite; } .secret.won .foam { animation: schiuma-giro 7s ease-out infinite; }
 @keyframes birra-giro { 0%, 4% { clip-path: inset(100% 0 0); } 28%, 92% { clip-path: inset(0); } 100% { clip-path: inset(100% 0 0); } }
 @keyframes schiuma-giro { 0%, 24% { transform: scaleY(0); } 31% { transform: scaleY(1.2); } 35%, 90% { transform: none; } 94%, 100% { transform: scaleY(0); } }

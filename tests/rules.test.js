@@ -214,6 +214,8 @@ test('statistiche, errori e pareri: tutti aggiungono, solo l\'amministratore leg
   yes(canWrite(full, 'capo', { 'stats/games/g1': null }), 'l\'amministratore cancella un riassunto');
   yes(canWrite(full, 'anna', { 'stats/uso/2026-12/apre': 4, 'stats/uso/2027-01/apre': 1 }), 'aumentare un contatore');
   no(canWrite(full, 'anna', { 'stats/uso/2026-12/apre': 2 }), 'diminuire un contatore');
+  no(canWrite(full, 'anna', { 'stats/uso/2026-12/apre': null }), 'azzerare un contatore');
+  yes(canWrite(full, 'capo', { 'stats/uso/2026-12/apre': null }), 'l\'amministratore azzera un contatore');
   no(canWrite(full, 'anna', { 'stats/uso/2026-12/apre': 999 }), 'gonfiare un contatore');
   yes(canWrite(full, 'anna', error(5)), 'contare di nuovo un errore');
   yes(canWrite(db, 'anna', error(1)), 'segnalare un errore nuovo');
@@ -229,7 +231,7 @@ test('statistiche, errori e pareri: tutti aggiungono, solo l\'amministratore leg
   for (const uid of ['nuovo', 'cattivo']) for (const patch of [{ 'stats/games/g2': game }, { 'stats/uso/2026-12/apre': 4 }, error(5), { [`feedback/${uid}`]: opinion }]) no(canWrite(full, uid, patch), `${uid} scrive ${Object.keys(patch)[0]}`);
 });
 
-for (const path of ['settings/superPowers', 'settings/beta', 'settings/beer', 'settings/trophyPage', 'settings/chat', 'settings/allCards']) test(`${path}: lo legge chi può giocare, lo cambia solo l'amministratore`, () => {
+for (const path of ['settings/beta', 'settings/allCards']) test(`${path}: lo legge chi può giocare, lo cambia solo l'amministratore`, () => {
   for (const uid of ['anna', 'capo']) yes(canRead(db, uid, path), `${uid} legge`);
   for (const uid of [null, 'nuovo', 'cattivo']) (path === 'settings/beta' ? yes : no)(canRead(db, uid, path), `${uid} legge`); // il timbro si vede già all'accesso
   for (const value of [true, false]) yes(canWrite(db, 'capo', { [path]: value }), 'l\'amministratore cambia');
@@ -304,8 +306,6 @@ test('chat: scrive chi è al tavolo, legge solo il destinatario', () => {
   no(canWrite(table, 'cattivo', say('cattivo', 'anna')), 'scrivere da bloccati');
   no(canWrite(table, 'bruno', say('bruno', 'anna', { text: 'x'.repeat(201) })), 'messaggio troppo lungo');
   no(canWrite(table, 'bruno', say('bruno', 'anna', { foto: 'x' })), 'altri campi');
-  no(canWrite({ ...table, settings: { chat: false } }, 'bruno', say('bruno', 'capo')), 'chat spenta dall\'amministratore');
-  yes(canWrite({ ...table, settings: { chat: true } }, 'bruno', say('bruno', 'capo')), 'chat riaccesa');
   table.games.ABCDE.chat = { capo: { x: { uid: 'bruno', text: 'segreto', priv: true, at: NOW } } };
   yes(canRead(table, 'capo', `${g}/chat/capo`), 'leggere i propri');
   for (const uid of ['anna', 'bruno', 'dora', 'cattivo', null]) no(canRead(table, uid, `${g}/chat/capo`), `${uid} legge quelli di un altro`);
@@ -314,11 +314,9 @@ test('chat: scrive chi è al tavolo, legge solo il destinatario', () => {
   no(canWrite(table, 'bruno', { [`${g}/chat/capo/x`]: { uid: 'bruno', text: 'altro', priv: true, at: NOW } }), 'riscriverlo dopo');
 });
 
-test('trofei: ognuno scrive i suoi, una volta sola e solo se sono attivi', () => {
+test('trofei: ognuno scrive i suoi, una volta sola', () => {
   const on = structuredClone(db);
-  on.settings = { trophies: true };
   const win = (uid, id, at = NOW) => ({ [`trophies/${uid}/${id}`]: at });
-  no(canWrite(db, 'anna', win('anna', 't1')), 'con i trofei spenti');
   yes(canWrite(on, 'anna', win('anna', 't1')), 'conquistarne uno');
   yes(canWrite(on, 'anna', win('anna', 't40')), 'quelli futuri');
   for (const id of ['t0', 't41', 'x', 't1a']) no(canWrite(on, 'anna', win('anna', id)), `nome ${id}`);
@@ -331,15 +329,11 @@ test('trofei: ognuno scrive i suoi, una volta sola e solo se sono attivi', () =>
   yes(canWrite(on, 'capo', { 'trophies/anna': null }), 'l’amministratore rimuove l’utente');
   yes(canRead(on, 'anna', 'trophies/anna'), 'leggere i propri');
   no(canRead(on, 'bruno', 'trophies/anna'), 'leggere quelli di un altro');
-  yes(canWrite(on, 'capo', { 'settings/trophies': false }), 'spegnerli');
-  no(canWrite(on, 'anna', { 'settings/trophies': false }), 'spegnerli senza essere amministratore');
 });
 
-test('birra: ognuno segna una volta sola che l’email è partita, se il premio è attivo', () => {
+test('birra: ognuno segna una volta sola che l’email è partita', () => {
   const on = structuredClone(db);
-  on.settings = { beer: true };
   const sent = (uid, at = NOW) => ({ [`beers/${uid}`]: at });
-  no(canWrite(db, 'anna', sent('anna')), 'con il premio spento');
   yes(canWrite(on, 'anna', sent('anna')), 'la propria');
   no(canWrite(on, 'anna', sent('bruno')), 'quella di un altro');
   no(canWrite(on, 'anna', sent('anna', 5)), 'un’ora inventata');

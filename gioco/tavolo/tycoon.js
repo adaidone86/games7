@@ -37,6 +37,15 @@ const sweat = person => {
   return `<svg class="sweat" viewBox="0 0 320 312">${[[160 - half, top, -1, 0], [160 + half, top + 6, 1, .25], [160 - half - 4, top + 34, -1, .5], [160 + half + 4, top + 38, 1, .75]].map(drop).join('')}</svg>`;
 };
 
+// In 7 il Mercato lo fa un giocatore: al banco non c'è nessuno, solo due cartelli appesi che mandano da lui.
+function sign(name) {
+  const size = Math.min(36, 420 / Math.max(6, name.length));
+  const ropes = d => `<path d="${d}" stroke="#17130f" stroke-width="6"/><path d="${d}" stroke="#fffdf6" stroke-width="2.5"/>`;
+  return `<svg viewBox="0 0 320 312">${ropes('M100 86L96 98M220 86L224 98M92 136L86 154M228 134L234 152')}
+    <path d="M68 97L251 94L253 138L66 141Z" fill="#fffdf6" ${LINE}/><path d="M52 153L270 149L266 201L55 203Z" fill="#a9cf8c" ${LINE}/><path d="M59 159L263 155L260 195L62 197Z" fill="none" stroke="#17130f" stroke-width="1.5"/>
+    <g transform="rotate(-1 160 160)" text-anchor="middle" fill="#17130f"><text style="font:700 17px/1 var(--sans)"><tspan x="160" y="114">Torno subito,</tspan><tspan x="160" y="133">rivolgersi a:</tspan></text><text x="160" y="177" dominant-baseline="central" style="font:400 ${size.toFixed(1)}px/1 var(--display)">${esc(name)}</text></g></svg>`;
+}
+
 // `preview` ('up', 'down', 'worried' o 'turn') mostra una situazione senza aspettare che succeda.
 export function marketHTML(pub, preview) {
   const m = pub.market;
@@ -47,7 +56,7 @@ export function marketHTML(pub, preview) {
   const boss = pub.superUid && pub.players[pub.superUid];
   const keeper = m.keeper ?? KEEPERS[0];
   const person = keeper !== KEEPERS[0];
-  const mood = moodOf(MARKET);
+  const mood = boss ? null : moodOf(MARKET);
   const busy = preview === 'turn' || !preview && mood === 'busy';
   const scene = busy && ({ 'vip1-m': 'banana', 'vip2-m': 'sonno' }[keeper] ?? 'sfrega');
   const playing = busy || !preview && pub.status === 'playing' && [MARKET, pub.superUid].includes(pub.turn.uid);
@@ -58,13 +67,12 @@ export function marketHTML(pub, preview) {
   const acting = mood === 'laugh' ? (keeper === 'vip1-m' ? 'mood-hooray' : 'mood-joy') : mood === 'crack' ? ({ 'vip1-m': 'mood-mock', 'vip2-m': 'mood-shout' }[keeper] ?? 'mood-joy') : mood && mood !== 'busy' ? `mood-${mood}` : '';
   return `<div class="stall ${boss ? 'boss' : ''} ${acting} ${playing ? 'turn' : ''} ${scene ? scene : worried ? 'worried' : `trend-${trendy}`}" style="${timing(MARKET)}" aria-hidden="true">
     <svg viewBox="0 0 320 312"><image href="${bankImage()}" width="320" height="312"/></svg>
-    <div class="keeper live">${keeperFigure(keeper, !!boss)}</div>${worried && !scene ? sweat(person) : ''}
+    ${boss ? sign(boss.name) : `<div class="keeper live">${keeperFigure(keeper)}</div>${worried && !scene ? sweat(person) : ''}`}
     <svg viewBox="0 0 320 312">
     <rect x="4" y="224" width="312" height="86" rx="2" fill="#fffdf6" ${LINE}/><rect x="4" y="224" width="312" height="9" fill="#17130f" ${LINE}/>
     ${chart(trendy)}
     <text x="256" y="292" text-anchor="middle" class="quote-now ${trendy}">${m.price ?? '–'}<tspan class="arrow" dx="4">${arrow}</tspan></text></svg></div>
-    <div class="market-text"><h3>${person ? `Il Mercato di ${esc(nameOf(keeper).split(' ').at(-1))}` : 'Il Mercato'}</h3>
+    <div class="market-text"><h3>${boss ? 'Il S.U.P.e.R. Mercato' : person ? `Il Mercato di ${esc(nameOf(keeper).split(' ').at(-1))}` : 'Il Mercato'}</h3>
       <p>Un 7 costa <b>${m.price ?? '–'}</b> <span class="muted">(${trend})</span></p>
-      ${worried ? `<p class="fear">${fear}</p>` : ''}
-      ${boss ? `<p>Lo comanda <b>${esc(boss.name)}</b></p>` : ''}</div>`;
+      ${worried ? `<p class="fear">${fear}</p>` : ''}</div>`;
 }

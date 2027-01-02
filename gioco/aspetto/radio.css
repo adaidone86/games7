@@ -56,7 +56,13 @@ body:has(#game:not([hidden])) .radio-toggle.corner { display: none; }
 .radio-volume input::-moz-range-thumb { width: 10px; height: 20px; background: #fffdf6; border: 2.5px solid var(--ink); border-radius: 4px; }
 .radio :is(button, input):focus-visible { outline: 3px solid #17130f; outline-offset: 2px; }
 @media (min-width: 1200px) and (min-height: 560px) { #game#game#game .ticker .radio-toggle { margin-left: auto; } #game#game#game .ticker .radio-toggle ~ .btn { margin-left: 0; } }
-@media (max-width: 899px) { #game .ticker .radio-toggle { width: 40px; padding: 0; } }
-@media (max-width: 720px) { #game .ticker { gap: 5px; } #game .ticker .btn { padding-inline: 7px; } #game .ticker dl { gap: 8px; } #game .ticker .radio-toggle { width: 36px; padding: 0; } }
+/* la rotellina delle Opzioni accanto alla radio, larga uguale */
+.options-toggle.btn { display: inline-grid; place-items: center; width: 48px; padding: 0; flex: none; }
+.options-toggle svg { width: 24px; height: 24px; }
+@media (max-width: 899px) { #game .ticker :is(.radio-toggle, .options-toggle) { width: 40px; padding: 0; } }
+@media (max-width: 720px) { #game .ticker { gap: 5px; } #game .ticker .btn { padding-inline: 7px; } #game .ticker dl { gap: 8px; } #game .ticker :is(.radio-toggle, .options-toggle) { width: 36px; padding: 0; } }
 @media (max-width: 440px) { .radio-body { grid-template-columns: 62px minmax(0, 1fr) 62px; gap: 8px; padding: 12px 9px; } }
 @media (prefers-reduced-motion: reduce) { .radio, .radio .beat, .radio-show .long { animation: none !important; } .radio-show .long { white-space: normal; } }
+/* telefoni stretti: il codice e poi il nome del gioco lasciano il posto ai tasti */
+@media (max-width: 760px) { #game .ticker #gameCode { display: none; } }
+@media (max-width: 640px) { #game .ticker .brand { display: none; } #game .ticker .btn { padding-inline: 5px; } #game .ticker :is(.radio-toggle, .options-toggle) { width: 32px; padding: 0; } #game .ticker .radio-toggle svg { width: 26px; } }

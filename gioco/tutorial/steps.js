@@ -5,7 +5,6 @@
 //   allow  le mosse che il giocatore può fare in questo passo; senza, si guarda soltanto
 //   now    testo che prende il posto di `text` mentre la mossa è in corso
 //   done   il passo è riuscito: compare `after`
-//   powers solo se l'amministratore ha acceso i nuovi poteri del S.U.P.e.R. Mercato
 //   round  all'arrivo comincia un giro nuovo
 // Il percorso da 2 a 6 giocatori è BASE + END, quello in 7 è SEVEN + END.
 const HAND = ['#cardDetail', '#hand'];
@@ -82,12 +81,12 @@ const SEVEN = [
     prep: (s, t) => { s.turn.actionsLeft = 2; for (const k of ['etico', 'scandalo', 'sopravvalutato']) s.market.deck.push(t.take(s, k)); },
     done: t => idle(t) && t.s.turn.actionsLeft < 2,
     after: 'La nuova legge vale subito per tutti. È così che il Mercato mette in difficoltà i Capitalisti.' },
-  { title: 'Fai tu il Mercato: Nuovo Prezzo', powers: true, asSuper: true, at: ['.turn-row'], allow: ['newPrice', 'windowPass'],
+  { title: 'Fai tu il Mercato: Nuovo Prezzo', asSuper: true, at: ['.turn-row'], allow: ['newPrice', 'windowPass'],
     text: 'Il prezzo di questo giro non ti piace? Premi <b>Nuovo Prezzo di mercato</b> e ritira il dado.',
     prep: (s, t) => { noBribes(s); s.turn.actionsLeft = 2; t.die = 2; },
     done: t => idle(t) && t.s.turn.actionsLeft < 2,
     after: 'È uscito 2: è il <b>prezzo di mercato per tutto il giro</b>, per chi compra e per chi vende.' },
-  { title: 'Fai tu il Mercato: TorOrso', powers: true, asSuper: true, at: ['.turn-row'], allow: ['torOrso', 'windowPass'],
+  { title: 'Fai tu il Mercato: TorOrso', asSuper: true, at: ['.turn-row'], allow: ['torOrso', 'windowPass'],
     text: 'Premi <b>TorOrso</b>, scommetti su <b>basso</b> (1, 2, 3) o <b>alto</b> (4, 5, 6) e tira il dado.',
     prep: (s, t) => { noBribes(s); s.turn.actionsLeft = 2; t.die = 0; },
     done: t => idle(t) && t.s.turn.actionsLeft < 2,
@@ -105,4 +104,4 @@ const END = [
     text: 'È possibile attivare e disattivare l\'opzione <b>Aiuto</b> con il bottone in alto a destra, vicino a Cronaca ed Esci, per ricevere questi aiuti durante una partita. Sul telefono è il bottone <b>?</b>.' },
 ];
 
-export const stepsFor = (seven, powers) => [...(seven ? SEVEN.filter(p => powers || !p.powers) : BASE), ...END];
+export const stepsFor = seven => [...(seven ? SEVEN : BASE), ...END];

@@ -632,7 +632,7 @@ function bank() {
 }
 
 // Il Mercato in persona: una moneta con la faccia, in frac. Diviso in parti come i Capitalisti.
-function coin(crowned) {
+function coin() {
   const p = pen('mk', 71);
   const ring = (r, o) => p.blob(Array.from({ length: 16 }, (_, i) => [160 + r * Math.cos(i * Math.PI / 8), 122 + r * .98 * Math.sin(i * Math.PI / 8)]), o);
   p.part('body', () => {
@@ -659,7 +659,6 @@ function coin(crowned) {
     p.part('smirk', () => p.raw(`<path d="M137 145Q160 158 186 138" fill="none" stroke="${K}" stroke-width="3.8" stroke-linecap="round"/><path d="M181 133Q188 134 190 141M134 141Q134 146 138 148" fill="none" stroke="${K}" stroke-width="2.8" stroke-linecap="round"/><path d="M156 157.5Q161 159 167 156.5" fill="none" stroke="${K}" stroke-width="1.8" stroke-linecap="round"/>`), true);
     steam(p, 98, 222, 92); tears(p, 118, 202, 104);
     p.part('hat', () => {
-      if (crowned) { p.blob([[126, 82], [118, 48], [140, 64], [160, 38], [180, 64], [202, 48], [194, 82], [160, 76]], { w: 3 }); return; }
       const hat = p.blob([[130, 72], [124, 22], [128, 17], [160, 13], [192, 17], [196, 22], [190, 72], [160, 78]], { fill: K, line: W, w: 1.6 });
       p.cloth(hat, [126, 14, 162, 62]); p.ink([[129, 62], [160, 67], [191, 62]], 8, W, .9);
       p.blob([[106, 74], [114, 66], [160, 76], [206, 66], [214, 74], [198, 84], [160, 89], [122, 84]], { fill: K, line: W, w: 1.6 });
@@ -678,7 +677,6 @@ function coin(crowned) {
 }
 
 // Chi fa il Mercato, vivo, nello stesso riquadro della banca (320 x 312).
-const CROWN = `<path transform="translate(46 -76) scale(1.6)" d="M40 56L37 28L50 41L60 22L70 41L83 28L80 56Z" fill="${W}" stroke="${K}" stroke-width="2.4" stroke-linejoin="round"/>`;
 // Sponge alla bancarotta: l'indice verso il tavolo, l'altra mano davanti alla bocca.
 function mockery(p) {
   p.part('point', () => { sleeve(p, [[86, 200], [40, 214], [2, 182]], 27); cuff(p, [3, 183], [-7, 177], 18); H(p, [-24, 170, 1.25, -98, -1], 'point'); }, true);
@@ -736,8 +734,8 @@ function banana(p) {
     H(p, [41, 112, 1.15, -6], 'open');
   }, true);
 }
-export function keeperFigure(id, crowned) {
-  const key = `keeper:${id}:${crowned}`;
+export function keeperFigure(id) {
+  const key = `keeper:${id}`;
   if (!drawn.has(key)) {
     const who = id.split('-')[0];
     let svg;
@@ -748,8 +746,7 @@ export function keeperFigure(id, crowned) {
       if (who === 'vip1') { mockery(p); hooray(p); banana(p); }
       if (who === 'vip2') doze(p);
       svg = p.svg('-58 -16 400 390');
-      if (crowned) svg = svg.replace('<g class="p-brow-l">', `${CROWN}<g class="p-brow-l">`);
-    } else svg = coin(crowned);
+    } else svg = coin();
     drawn.set(key, svg.replace('<svg ', `<svg class="c-${DRAW[who] ? who : 'moneta'}" `));
   }
   return drawn.get(key);

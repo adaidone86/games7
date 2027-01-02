@@ -262,7 +262,9 @@ const seatOf = u => document.querySelector(`#seats .seat[data-uid="${CSS.escape(
 async function push(el, list, uid) {
   const edge = document.querySelector('#seats .table-edge')?.getBoundingClientRect();
   const loot = document.querySelector('#loot [data-grab="coins"] svg');
-  const mine = loot && centre(loot);
+  // chi fa il Mercato incassa e paga dal suo lato del tavolo
+  const top = $('game').classList.contains('as-super') && document.querySelector('.tabletop').getBoundingClientRect();
+  const mine = top ? { x: top.x + top.width / 2, y: top.bottom - top.height * .2, w: 60 } : loot && centre(loot);
   if (!edge?.width || !mine || calm.matches) return;
   el.classList.add('pushing');
   const box = el.getBoundingClientRect();
@@ -501,11 +503,15 @@ function outcome({ title, text, tone }) {
   });
 }
 
-function yourTurn() {
+// Il timbro di chi inizia il turno. Per gli altri dice il nome, senza suono: quello avvisa solo che tocca a me.
+// Se intanto il turno è già passato a qualcun altro (`still`), non si mostra più.
+const plain = t => String(t).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+function turnStamp(name, still = () => true) {
   enqueue({
-    html: '<p class="stamp">Tocca a te</p>',
+    html: name ? `<p class="stamp other">Tocca a:<b style="--n:${name.length}">${plain(name)}</b></p>` : '<p class="stamp">Tocca a te</p>',
     async run(el) {
-      play('turn');
+      if (!still()) return;
+      if (!name) play('turn');
       el.firstElementChild.animate(
         { opacity: [0, 1], transform: ['rotate(-8deg) scale(2.4)', 'rotate(-8deg) scale(1)'] },
         { duration: 220, easing: 'ease-in', fill: 'forwards' });
@@ -513,6 +519,11 @@ function yourTurn() {
       await leave(el);
     },
   });
+}
+
+function announceTurn(now, uid) {
+  const who = now.turn;
+  if (now.players[who]) turnStamp(who === uid ? '' : now.players[who].name, () => last?.turn === who); // il Mercato automatico ha già la sua scena
 }
 
 // ---------------------------------------------------------------- listino, mano, finale
@@ -733,7 +744,8 @@ export async function demo(name, { pub, uid, rival, card: cardHtml, news: newsHt
     paidRival: () => enqueue({ html: '', run: el => push(el, rivals().filter(u => u !== rival).map(u => ({ from: u, to: rival, coins: 1 })), uid) }),
     point: () => pointAt(document.querySelector(`#seats .seat[data-uid="${CSS.escape(rival)}"]`)),
     news: () => news(newsHtml),
-    turn: yourTurn,
+    turn: () => turnStamp(),
+    turnRival: () => turnStamp(pub.players[rival].name),
     chief: () => chief(cardHtml, `${pub.players[uid].name} pesca il Capo della MasSETTEria!`),
     giro7: () => alarm(7, pub),
     giro14: () => alarm(14, pub),
@@ -795,6 +807,7 @@ export function update(pub, uid, hand, draw) {
   if (!same && draw.opening && now.status === 'playing' && now.law === 1 && !document.hidden && sessionStorage.getItem(SEEN) !== now.code) {
     sessionStorage.setItem(SEEN, now.code);
     news(draw.news(flipped[0].key));
+    if (!calm.matches) announceTurn(now, uid);
   }
   if (same && calm.matches && !document.hidden && now.status === 'playing') for (const x of flipped) news(draw.news(x.key));
   if (!same || document.hidden || calm.matches) return;
@@ -839,5 +852,5 @@ export function update(pub, uid, hand, draw) {
     landing.clear(); hideLanding();
     $('stage').replaceChildren();
     play(pub.winner === uid ? 'win' : 'lose');
-  } else if (now.turn === uid && before.turn !== uid) yourTurn();
+  } else if (now.turn !== before.turn) announceTurn(now, uid);
 }

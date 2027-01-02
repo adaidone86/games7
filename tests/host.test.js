@@ -319,6 +319,9 @@ test('il Mercato: lo fa uno dei tre, mai chi è già al tavolo', async () => {
   for (const keeper of [...KEEPERS, undefined]) for (const superUid of [null, 'a']) for (const preview of [undefined, 'up', 'down', 'worried', 'turn']) {
     const html = marketHTML({ ...pub, superUid, market: { ...pub.market, keeper, price: 4 } }, preview);
     assert.ok(!/NaN|undefined/.test(html), `${keeper} ${preview}`);
+    // con il S.U.P.e.R. Mercato il banco è vuoto: c'è solo il cartello con il nome di chi lo fa
+    assert.equal(html.includes('class="p-head"'), !superUid);
+    if (superUid) { assert.ok(html.includes('Torno subito') && html.includes('>Anna<')); continue; }
     for (const part of ['body', 'head', 'arm-l', 'arm-r', 'grin', 'grim', 'mouth', 'steam', 'tears']) assert.ok(html.includes(`class="p-${part}"`), `${keeper}: manca ${part}`);
   }
 });
@@ -430,4 +433,15 @@ test('ogni animazione ha un nome suo', async () => {
   }
   assert.ok(names.length > 50);
   assert.deepEqual(names.filter((n, i) => names.indexOf(n) !== i), []);
+});
+
+test('il nome si cambia anche a partita iniziata, senza entrare due volte', async () => {
+  const E = await import('../gioco/motore/engine.js');
+  const s = E.createGame('a', 'Anna', 'ABCDE', 'barone-m');
+  E.apply(s, 'b', 'join', { name: 'Bruno', figure: 'bonus-m' });
+  E.apply(s, 'a', 'start');
+  E.apply(s, 'b', 'join', { name: 'Berto' });
+  assert.equal(E.projectPublic(s).players.b.name, 'Berto');
+  assert.equal(s.seats.length, 2);
+  assert.throws(() => E.apply(s, 'c', 'join', { name: 'Carla' }), /già iniziata/);
 });

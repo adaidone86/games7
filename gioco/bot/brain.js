@@ -229,8 +229,8 @@ export class Brain {
     const target = [...this.rivals].sort((a, b) => this.danger(b) + this.pub.players[b].handCount * this.rand() - this.danger(a) - this.pub.players[a].handCount * this.rand())[0];
     return this.sort([{ type: 'manipulate', score: this.pub.turn.actionsLeft > 1 ? 3 : .8 },
       // Un prezzo basso regala Setteh™ a poco: vale la pena ritirarlo.
-      ...(this.pub.powers ? [{ type: 'newPrice', score: this.price <= 2 ? 2.2 : .4 },
-        { type: 'torOrso', params: { side: this.rand() < .5 ? 'basso' : 'alto' }, score: .6 + this.rand() * 1.8 }] : []),
+      { type: 'newPrice', score: this.price <= 2 ? 2.2 : .4 },
+      { type: 'torOrso', params: { side: this.rand() < .5 ? 'basso' : 'alto' }, score: .6 + this.rand() * 1.8 },
       ...(target ? [{ type: 'inspect', params: { target }, score: 1.5 }] : []), { type: 'pass', score: 0 }]);
   }
 

@@ -99,7 +99,7 @@ for (const n of process.env.PLAYERS ? [Number(process.env.PLAYERS)] : [2, 3, 4, 
       const uids = Array.from({ length: n }, (_, i) => `u${i}`);
       const s = createGame(uids[0], 'P0', 'TEST');
       for (let i = 1; i < n; i++) apply(s, uids[i], 'join', { name: `P${i}` }, ctx);
-      apply(s, uids[0], 'start', { powers: seed % 2 === 0 }, ctx);
+      apply(s, uids[0], 'start', {}, ctx);
       invariants(s);
       let steps = 0, ok = 0;
       while (s.status === 'playing' && s.giro < 60 && steps < 20000) {

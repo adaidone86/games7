@@ -45,7 +45,6 @@ export const SPEAKERS = {
   tesoriere: { key: 'tesoriere', name: 'Tesoriere', lines: [
     'Non... puoi... aprire!',
     'Un Gran Maestro non è mai in ritardo per chiudere il lucchetto, né in anticipo per il tuo prelievo.',
-    'Sciocchi! Questo forziere non è una locanda, e il mio bastone ha una pessima opinione sulle tue dita.',
     'Fuggi, sciocco! Qui dentro c\'è solo un bilancio in rosso...',
     'Ho visto epoche cadere e regni crollare, ma mai una richiesta di rimborso così sfacciata.',
     'C\'è un fuoco più antico della memoria in questo scrigno. E no, non serve a scaldare il tuo portafoglio.',

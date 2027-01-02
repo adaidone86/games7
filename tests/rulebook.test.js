@@ -795,12 +795,10 @@ test('TorOrso: la Bustarella cambia l\'esito, chi non può pagare vende o fallis
   assert.equal(P(d).T1.setteh, 2);
 });
 
-test('i nuovi poteri: solo del S.U.P.e.R. Mercato e solo se accesi', async () => {
+test('Nuovo Prezzo e TorOrso: solo del S.U.P.e.R. Mercato', async () => {
   const b = boss(1);
   await assert.rejects(async () => b.send('torOrso', { side: 'boh' }), /basso o alto/);
-  b.change(s => { s.powers = false; });
-  await assert.rejects(async () => b.send('newPrice'), /non è attivo/);
-  b.change(s => { s.powers = true; b.turnTo(s, 'T1'); });
+  b.change(s => { b.turnTo(s, 'T1'); });
   b.uid = 'T1';
   await assert.rejects(async () => b.send('torOrso', { side: 'alto' }), /Solo il S\.U\.P/);
 });

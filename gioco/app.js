@@ -37,10 +37,10 @@ import { play, startSounds } from './suoni/suoni.js';
 import { helping, refreshHelp, startHelp, toggleHelp } from './aiuto/aiuto.js';
 import { whyNot } from './aiuto/testi.js';
 import { Tutorial, coachHTML, placeCoach } from './tutorial/tutorial.js';
-import { ANIMATIONS, TestBench, benchHTML, paintBench } from './admin/testbench.js';
+import { ANIMATIONS, TABS, TestBench, benchHTML, findCard, paintBench, paintTabs } from './admin/testbench.js';
 import { speak, shout } from './tavolo/segreto.js';
 import { Invites, dropCall, refuseCall, watchCalls } from './rete/inviti.js';
-import { award, awardGame, awardPoke, beerHTML, champion, forgetTrophies, hasAll, lastWon, loadTrophies, myBeer, myDates, newTrophies, previewTrophy, SAMPLES, secretHTML, setTrophies, TROPHIES, trophiesHTML, trophiesOn, trophyCount, trophySig, trophyTabs } from './giocatore/trofei.js';
+import { award, awardGame, awardPoke, beerHTML, champion, forgetTrophies, hasAll, lastWon, loadTrophies, myBeer, myDates, previewTrophy, SAMPLES, TROPHIES, trophiesOn, trophyPage, trophySig } from './giocatore/trofei.js';
 import { Chat } from './rete/chat.js';
 import { addMessage, clearChat, markTalkers, openTalk, paintChat, recipient } from './tavolo/chiacchiere.js';
 import { crash, deliver, flyAway } from './giocatore/aeroplanino.js';
@@ -75,11 +75,10 @@ const goOnline = () => (online ??= connect().catch(e => { online = null; throw e
 let offline = false;    // senza rete: solo contro i bot, tutto resta su questo dispositivo
 let adminOpen = false;
 let paused = null;     // la partita sospesa da questo dispositivo: { code }
-let trophyGroup = 'passi'; // la scheda aperta
 let trophyRoom = false; // la sezione dei trofei è aperta
 let gallery = null;     // la raccolta delle carte: null = chiusa, 'action' o 'market'
 const people = { users: null, approved: {}, blocked: {}, roles: {}, online: {}, seen: {}, tables: {} };
-const panel = { tab: 'users', champs: null, champsDenied: false, stats: { sub: 'partite', period: 'sempre', n: '', who: 'persone' } };
+const panel = { tab: 'users', champs: null, champsDenied: false, stats: { sub: 'partite', period: 'sempre', n: '', who: 'tutte' } };
 // Statistiche, errori e pareri: `n` cambia a ogni lettura e fa ridisegnare la scheda.
 const insight = { n: 0, games: null, uso: {}, errors: {}, feedback: {}, denied: false };
 let stopOnline = null;
@@ -145,7 +144,7 @@ function openSession(code) {
 function openChat(code) {
   chat?.stop();
   clearChat();
-  chat = offline ? null : new Chat(net, code, m => { if (rules.chat && pub?.players[m.from] && !pub.players[m.from].bot) addMessage(m, uid, pname); });
+  chat = offline ? null : new Chat(net, code, m => { if (pub?.players[m.from] && !pub.players[m.from].bot) addMessage(m, uid, pname); });
 }
 
 async function enter(code, { join = false } = {}) {
@@ -236,26 +235,18 @@ function renderGallery() {
   });
 }
 
-// La pagina Trofei nuova: la accende un amministratore per tutti (settings/trophyPage). Solo gli amministratori la provano con trofei finti.
-const newPage = () => rules.trophyPage;
+// La pagina Trofei: prima quelli da scoprire, poi quelli conquistati. Solo gli amministratori la provano con trofei finti.
 const trophyTry = { tab: 'mancano', sample: 'miei' };
-function renderNewTrophies() {
-  const { tab } = trophyTry, sample = isAdmin ? trophyTry.sample : 'miei', beer = rules.beer && (sample !== 'miei' || champion());
-  const page = newTrophies(tab, sample, beer), sig = JSON.stringify(['nuova', tab, sample, beer]) + trophySig();
+function renderTrophies() {
+  const { tab } = trophyTry, sample = isAdmin ? trophyTry.sample : 'miei';
+  const page = trophyPage(tab, sample), sig = JSON.stringify([tab, sample]) + trophySig();
+  $('trophyTry').hidden = !isAdmin;
+  $('beerBtn').hidden = !champion();
   $('trophyCount').textContent = page.count;
   patch($('trophyTabs'), sig, () => page.tabs);
   patch($('trophyList'), sig, () => page.list);
   $('trophyList').className = `trophies pages ${page.look}`;
   patch($('trophyTry'), sig, () => `Prova con <select data-trophies aria-label="Trofei con cui provare la pagina">${Object.entries(SAMPLES).map(([id, name]) => `<option value="${id}" ${id === sample ? 'selected' : ''}>${name}</option>`).join('')}</select>`);
-}
-function renderTrophies() {
-  $('trophyTry').hidden = !newPage() || !isAdmin;
-  $('beerBtn').hidden = !(rules.beer && champion());
-  if (newPage()) return renderNewTrophies();
-  $('trophyList').className = 'trophies';
-  $('trophyCount').textContent = trophyCount();
-  patch($('trophyTabs'), trophyGroup + trophySig(), () => trophyTabs(trophyGroup));
-  patch($('trophyList'), trophyGroup + trophySig() + rules.beer, () => trophiesHTML(trophyGroup) + secretHTML(rules.beer && champion()));
 }
 
 // Una carta a terra: piccola, si apre in grande con un tocco.
@@ -307,7 +298,7 @@ function render(force) {
     if (adminOpen) return show('admin');
   }
   if (!pub) {
-    if (rules.beer) setTimeout(offerBeer, 600);
+    if (champion()) setTimeout(offerBeer, 600);
     if (gallery) { renderGallery(); return show('gallery'); }
     if (trophyRoom && trophiesOn()) { renderTrophies(); return show('trophies'); }
     $('resumeBtn').hidden = !paused;
@@ -475,11 +466,28 @@ function renderCoach() {
 }
 addEventListener('resize', () => session instanceof Tutorial && renderCoach());
 
+// La scheda aperta nel Banco di prova resta quella anche ricaricando la pagina.
+const benchView = { tab: sessionStorage.getItem('setteh.banco') ?? 'mercato', card: ACTION_CARDS[0].key, seen: null };
+if (!Object.hasOwn(TABS, benchView.tab)) benchView.tab = 'mercato';
+function benchTab(tab) {
+  if (benchView.tab !== tab) $('benchPanel').scrollTop = 0;
+  benchView.tab = tab;
+  sessionStorage.setItem('setteh.banco', tab);
+  paintTabs($('benchPanel'), benchView);
+}
+// Toccando una cosa sul tavolo si apre la sua scheda. Non mentre si sta scegliendo un bersaglio.
+const SPOTS = { '#stand, .quote, #marketCard': 'mercato', '#vault, #statTesoro': 'tesoriere', '#players .prow, #seats .seat': 'giocatori', '#piles': 'carte', '#statDice, #statGiro': 'dado' };
+$('game').addEventListener('click', e => {
+  if (!isBench() || ui.form || ui.grab || ui.selected) return;
+  const spot = Object.keys(SPOTS).find(s => e.target.closest(s));
+  if (spot) benchTab(SPOTS[spot]);
+}, true);
+
 function openBench() {
   if (!isAdmin || session) return;
   adminOpen = false;
   session = new TestBench(net.name, { figure: myFigure(), now: net.now, onChange: showBench });
-  $('benchPanel').innerHTML = benchHTML();
+  $('benchPanel').innerHTML = benchHTML(art);
   $('game').classList.toggle('bench-open', !narrow());
   showBench();
 }
@@ -490,7 +498,7 @@ function showBench() {
 }
 
 // Anteprima delle animazioni: la partita di prova resta com'è.
-let fxRun = 0; // cambia a ogni comando: ferma la sequenza "Tutte in fila"
+let fxRun = 0; // cambia a ogni comando: ferma le anteprime in più passi
 
 async function playFx(name, key) {
   const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -561,26 +569,19 @@ async function demoMood(mood) {
   if (session) render();
 }
 
-async function playAllFx(key) {
-  const run = ++fxRun;
-  effects.reset();
-  for (const name of Object.keys(ANIMATIONS)) {
-    if (run !== fxRun || !session) return;
-    if (name === 'deal' && !priv?.hand?.length) continue;
-    await playFx(name, key);
-  }
-}
-
 function benchCommand(cmd, el) {
-  const card = $('benchPanel').querySelector('[data-bench="card"]').value;
-  if (cmd === 'exit') return leaveLocal();
-  if (cmd !== 'fxAll') fxRun++;
+  if (cmd === 'tab') return benchTab(el.dataset.benchTab);
+  if (cmd === 'pick') { benchView.card = el.dataset.key; return paintTabs($('benchPanel'), benchView); }
+  const { card } = benchView;
+  if (cmd === 'again') { el = { dataset: { fx: benchView.seen } }; cmd = 'fx'; }
+  fxRun++;
   if (cmd.startsWith('fx')) { // non si aspettano: durante le animazioni i pulsanti restano attivi
     if (cmd === 'fxStop') { $('trophyPop').hidden = true; stage = marketShow = vaultShow = null; effects.reset(); return showBench(); }
     if (narrow()) $('game').classList.remove('bench-open'); // sul telefono coprirebbe l'animazione
-    if (cmd === 'fx') effects.stop(); // l'ultima premuta parte subito
-    const show = cmd === 'fx' ? playFx(el.dataset.fx, card) : playAllFx(card);
-    show.catch(e => toast(e.message));
+    effects.stop(); // l'ultima premuta parte subito
+    benchView.seen = el.dataset.fx;
+    paintTabs($('benchPanel'), benchView);
+    playFx(el.dataset.fx, card).catch(e => toast(e.message));
     return;
   }
   const fresh = ['prepare', 'reset', 'boss', 'noBoss', 'undo', 'as'].includes(cmd); // il tavolo cambia di colpo: niente animazioni
@@ -599,9 +600,10 @@ function benchCommand(cmd, el) {
   if (cmd === 'prepare' && card === 'capo') playFx('vaultChief').catch(e => toast(e.message)); // si è già giocata da sola
 }
 
+$('benchPanel').addEventListener('input', e => { if (e.target.dataset.bench === 'find') findCard($('benchPanel'), e.target.value); });
 $('benchPanel').addEventListener('change', e => {
   const field = e.target.dataset.bench;
-  if (!field || field === 'card' || field === 'cast') return;
+  if (!field || ['card', 'cast', 'find'].includes(field)) return;
   if (field === 'count') { // il tavolo si rifà: niente animazioni e niente di lasciato a metà
     stage = marketShow = vaultShow = null; effects.reset(); resetCheques(); vault.reset();
     Object.assign(ui, { form: null, grab: null, selected: null, target: null, manipPick: null, shownReveal: null, endClosed: false });
@@ -682,7 +684,7 @@ async function loadChamps() {
     ({ id, last: lastWon(won), first: Math.min(...TROPHIES.map(t => won[t.id])), mailed: sent?.[id] || null })).sort((a, b) => a.last - b.last);
   render();
 }
-const champRows = () => `${panel.champsDenied ? DENIED : ''}${rules.beer ? '' : '<p class="notice">Birra in premio è spenta: chi è qui ha tutti i trofei, ma non ha ancora visto il messaggio e l\'email non è partita.</p>'}`
+const champRows = () => `${panel.champsDenied ? DENIED : ''}`
   + (panel.champs === null ? '<p class="muted">Sto leggendo…</p>' : panel.champs.map(({ id, first, last, mailed }, i) => {
     const quick = last - first < 36e5; // tutti i trofei in meno di un'ora non si vincono giocando
     return `<div class="user-row"><div><b>${i + 1}. ${esc(userName(id))}</b>${quick ? '<span class="state">Da controllare</span>' : ''}
@@ -693,7 +695,7 @@ const champRows = () => `${panel.champsDenied ? DENIED : ''}${rules.beer ? '' : 
 // Chi ha creato il gioco lo sa per email, una volta sola per giocatore: beers/{uid} ricorda che è già partita.
 let beerMail = false;
 async function tellBeer() {
-  if (beerMail || !rules.beer || !champion() || session || offline || !mailReady()) return;
+  if (beerMail || !champion() || session || offline || !mailReady()) return;
   beerMail = true;
   try {
     if (await net.get(`beers/${uid}`)) return; // già avvisati: per questa visita basta così
@@ -711,48 +713,31 @@ async function tellBeer() {
 }
 function offerBeer() {
   tellBeer();
-  if (!rules.beer || !champion() || session || !['home', 'trophies'].includes(shownScreen) || localStorage.getItem('setteh.birra') === uid) return;
+  if (!champion() || session || !['home', 'trophies'].includes(shownScreen) || localStorage.getItem('setteh.birra') === uid) return;
   if (!$('trophyPop').hidden || !$('modal').hidden) return void setTimeout(offerBeer, 1500);
   localStorage.setItem('setteh.birra', uid);
   HANDLERS.beer();
 }
 const DENIED = '<p class="notice">Il database non accetta ancora questi dati: ripubblica le regole di Firebase (firebase/database.rules.json).</p>';
 // Gli interruttori dell'amministratore, in settings/. Se le regole del database non sono aggiornate restano spenti.
-//   superPowers  i nuovi poteri del S.U.P.e.R. Mercato, dalle partite avviate dopo
 //   beta         il timbro BETA accanto al titolo, nella home e all'accesso: lo legge anche chi non è ancora entrato
-//   trophies     la sezione Trofei; spenta, non si conquista e non si salva nulla
-//   trophyPage   la pagina Trofei in due parti, al posto di quella a schede
-//   beer         il premio per chi ha tutti i trofei: si accende dopo l'uscita ufficiale
-//   chat         la chat in partita: è l'unico acceso di partenza
 //   allCards     Tutte le carte già scoperte, soltanto per gli amministratori
-const rules = { superPowers: false, beta: false, trophies: false, trophyPage: false, beer: false, chat: true, allCards: false, denied: {} };
-const powersOn = async () => (await net.get('settings/superPowers').catch(() => null)) === true;
-const switchHTML = (key, name, info, on = 'Attivi', off = 'Spenti') => `${rules.denied[key] ? DENIED : ''}<div class="user-row"><div><b>${name}</b><span class="state ${rules[key] ? 'ok' : ''}">${rules[key] ? on : off}</span>
+const rules = { beta: false, allCards: false, denied: {} };
+const switchHTML = (key, name, info) => `${rules.denied[key] ? DENIED : ''}<div class="user-row"><div><b>${name}</b><span class="state ${rules[key] ? 'ok' : ''}">${rules[key] ? 'Attiva' : 'Spenta'}</span>
     ${info}</div>
     <button class="btn small ${rules[key] ? '' : 'primary'}" data-act="setRule" data-key="${key}" ${rules.denied[key] ? 'disabled' : ''}>${rules[key] ? 'Disattiva' : 'Attiva'}</button></div>`;
 // Questa vale solo per chi la accende, e si spegne da qui: con la modalità accesa l'Amministrazione mostra soltanto questa riga.
 const offlineRow = on => `<div class="user-row"><div><b>Modalità offline</b><span class="state ${on ? 'ok' : ''}">${on ? 'Attiva' : 'Spenta'}</span>
-    <div>Prova il gioco come se mancasse la rete: solo contro i bot.</div>
-    <div class="muted">Vale solo per te, su questo dispositivo. ${on ? 'Amministrazione resta collegata a internet.' : 'Per spegnerla torna qui, da Amministrazione, o chiudi il gioco.'}</div></div>
+    <div>Prova il gioco come se mancasse la rete. Gli altri giocatori restano online.</div>
+    <div class="muted">Solo per gli amministratori, e solo su questo dispositivo. ${on ? 'Amministrazione resta collegata a internet.' : 'Si spegne da qui.'}</div></div>
     <button class="btn small ${on ? '' : 'primary'}" data-act="${on ? 'backOnline' : 'tryOffline'}">${on ? 'Disattiva' : 'Attiva'}</button></div>`;
-const rulesHTML = () => switchHTML('superPowers', 'Nuovi poteri del S.U.P.e.R. Mercato', `<div><b>Nuovo Prezzo di mercato</b> e <b>TorOrso</b>, solo nelle partite in 7.</div>
-    <div class="muted">Vale per tutti, dalle partite avviate da ora in poi. Quelle già iniziate non cambiano. Attivi, compaiono anche nel tutorial in 7.</div>`)
-  + switchHTML('beta', 'Versione beta', `<div>Mostra a tutti il timbro <b>BETA</b> accanto al titolo, nel menù e nella schermata di accesso.</div>
-    <div class="muted">Chi lo tocca legge che il gioco è in prova e può lasciare un parere. Cambia subito, anche per chi è già collegato.</div>`, 'Attiva', 'Spenta')
-  + switchHTML('trophies', 'Trofei', `<div>Mostra a tutti la sezione <b>Trofei</b> nel menù, tra Tutorial e Tutte le carte.</div>
-    <div class="muted">Da spenti non se ne conquistano di nuovi. Quelli già conquistati restano salvati e tornano quando li riattivi.</div>`)
-  + switchHTML('trophyPage', 'Nuova pagina Trofei', `<div>Un elenco dei trofei da scoprire, senza disegni, e una seconda pagina con quelli conquistati.</div>
-    <div class="muted">Vale per tutti. Solo gli amministratori vedono in alto «Prova con», per guardarla con più o meno trofei.${rules.trophies ? '' : ' Serve la sezione Trofei attiva.'}</div>`, 'Attiva', 'Spenta')
-  + switchHTML('beer', 'Birra in premio', `<div>Chi ha tutti i ${TROPHIES.length} trofei vede il messaggio che ha vinto <b>una birra</b> offerta da voi, e a voi arriva un'email.</div>
-    <div class="muted">Da attivare dopo l'uscita ufficiale.${rules.trophies ? '' : ' Serve anche la sezione Trofei attiva.'} Chi ha già vinto è nella scheda Vincitori.</div>`, 'Attiva', 'Spenta')
-  + switchHTML('chat', 'Chat', `<div>Mostra il pulsante <b>Chat</b> in partita e permette i messaggi privati.</div>
-    <div class="muted">Vale per tutti e cambia subito, anche nelle partite in corso. Da spenta nessuno può scrivere.</div>`, 'Attiva', 'Spenta')
+const rulesHTML = () => switchHTML('beta', 'Versione beta', `<div>Mostra a tutti il timbro <b>BETA</b> accanto al titolo, nel menù e nella schermata di accesso.</div>
+    <div class="muted">Chi lo tocca legge che il gioco è in prova e può lasciare un parere. Cambia subito, anche per chi è già collegato.</div>`)
   + switchHTML('allCards', 'Tutte le carte scoperte', `<div>In <b>Tutte le carte</b> gli amministratori vedono ogni carta, anche quelle che non hanno ancora scoperto.</div>
-    <div class="muted">Vale solo per gli amministratori: i giocatori continuano a scoprirle giocando. Da spenta anche voi vedete solo le vostre.</div>`, 'Attiva', 'Spenta')
+    <div class="muted">Solo per gli amministratori: i giocatori continuano a scoprirle giocando. Da spenta anche voi vedete solo le vostre.</div>`)
   + offlineRow(offline);
 function followRule(key) {
-  desk().on(`settings/${key}`, value => { rules[key] = key === 'chat' ? value !== false : value === true; if (key === 'beta') { paintBeta(); localStorage.setItem('setteh.beta', rules.beta ? '1' : ''); } if (key === 'trophies') setTrophies(rules.trophies);
-    render(); }, () => { rules.denied[key] = true; render(); });
+  desk().on(`settings/${key}`, value => { rules[key] = value === true; if (key === 'beta') { paintBeta(); localStorage.setItem('setteh.beta', rules.beta ? '1' : ''); } render(); }, () => { rules.denied[key] = true; render(); });
 }
 let rulesFollowed = false;
 const noNet = () => (offline || !navigator.onLine ? 'disabled title="Serve la rete"' : '');
@@ -863,7 +848,7 @@ addEventListener('pagehide', () => {
   if (!placing || place) return; // ricaricata di nuovo prima di aver riaperto: vale quello di prima
   const at = WINDOWS[lastWindow]?.() ?? null;
   const now = access !== 'ok' ? { signingUp } : {
-    name: net.name, gallery, seen: browsedDeck(), trophyRoom, trophyGroup, trophyTab: trophyTry.tab, trophySample: trophyTry.sample,
+    name: net.name, gallery, seen: browsedDeck(), trophyRoom, trophyTab: trophyTry.tab, trophySample: trophyTry.sample,
     admin: adminOpen && { tab: panel.tab, sub: panel.stats.sub },
     table: session instanceof TestBench ? { tutorial: session instanceof Tutorial, open: $('game').classList.contains('bench-open'), state: session.snapshot() } : null,
     window: at === null ? null : { act: lastWindow, at, draft: draftBox()?.value },
@@ -882,7 +867,6 @@ function backToPlace() {
   if (!game) {
     if (!offline) ({ gallery, trophyRoom } = p); // senza rete quelle pagine non ci sono
     browseDeck(p.seen);
-    trophyGroup = p.trophyGroup;
     Object.assign(trophyTry, { tab: p.trophyTab, sample: p.trophySample });
     if (p.admin && isAdmin) {
       panel.stats.sub = p.admin.sub;
@@ -900,7 +884,7 @@ function backToTable({ tutorial, open, state }) {
   session = table;
   ({ uid, pub, priv } = session);
   if (tutorial) return;
-  $('benchPanel').innerHTML = benchHTML();
+  $('benchPanel').innerHTML = benchHTML(art);
   $('game').classList.toggle('bench-open', open);
 }
 async function backToWindow({ act, at, draft }) {
@@ -926,7 +910,9 @@ async function changeName() {
   net.name = name;
   rename(name);
   $('modal').hidden = true;
-  if (pub?.status === 'lobby') await session.send('join', { name }); // in sala lo vedono subito tutti
+  // in sala e al tavolo lo vedono subito tutti
+  if (session instanceof TestBench) session.rename(name);
+  else if (pub && pub.status !== 'finished') await session.send('join', { name }).catch(e => { console.warn('Nome non aggiornato al tavolo', e); });
   render();
   toast(`Ora ti chiami ${name}.`, true);
 }
@@ -969,10 +955,6 @@ function setAccess(value) {
   startUsage(net, () => [matchMedia('(pointer: coarse)').matches ? 'tel' : 'pc', isApp() ? 'app' : 'web', `carte_${deck()}`]);
   if (!rulesFollowed) {
     rulesFollowed = true;
-    followRule('trophies');
-    followRule('beer');
-    followRule('trophyPage');
-    followRule('chat');
     followRule('allCards');
     if (rules.denied.beta) { rules.denied.beta = false; followRule('beta'); } // con le regole vecchie si legge solo dopo l'accesso
   }
@@ -1071,7 +1053,7 @@ const openDesk = () => opening ??= (async () => {
   adminNet = real;
   isAdmin = true;
   watchPeople();
-  for (const key of ['beta', 'trophies', 'trophyPage', 'beer', 'chat', 'allCards']) followRule(key);
+  for (const key of ['beta', 'allCards']) followRule(key);
 })().finally(() => { if (!adminNet) opening = null; });
 function paintForced() {
   const mine = forced() && netUp;
@@ -1126,7 +1108,7 @@ function renderGame() {
   const bench = isBench();
   $('benchPanel').hidden = !bench;
   $('game').classList.toggle('testing', bench);
-  if (bench) paintBench($('benchPanel'), session, esc);
+  if (bench) { paintBench($('benchPanel'), session, esc); paintTabs($('benchPanel'), benchView); }
   const p = me();
   const isSuper = p.role === 'super';
   $('gameCode').textContent = offline ? 'Offline' : pub.code;
@@ -1159,7 +1141,10 @@ function renderGame() {
   patch($('actionPanel'), JSON.stringify([pub.turn, pub.pending?.type === 'draw' ? pub.pending : !!pub.pending, p, pub.market, ui.form, priv?.futureLeft, aliveCaps()]), renderActions);
   $('actionPanel').hidden = p.bankrupt;
   $('piles').classList.toggle('to-draw', myDraw());
-  $('handWrap').hidden = isSuper || p.bankrupt;
+  // chi fa il Mercato non ha carte, ma la fila della mano resta: il tavolo è grande come quello degli altri
+  $('game').classList.toggle('as-super', isSuper);
+  $('game').classList.toggle('as-super-turn', isSuper && pub.turn.uid === uid && pub.status === 'playing');
+  $('handWrap').hidden = p.bankrupt;
   if (isSuper || p.bankrupt) ui.grab = null;
   const grabSig = JSON.stringify([p.coins, p.setteh, p.plus, ui.grab]);
   const handSig = JSON.stringify([priv?.hand, ui.selected, pub.pending, pub.turn, p.front, p.oot, aliveCaps()]);
@@ -1170,7 +1155,7 @@ function renderGame() {
   markAims();
   $('ootBadge').textContent = p.oot ? '⚡ già usata in questo giro' : '⚡ fuori turno: una per giro';
   renderLog();
-  paintChat(chat && rules.chat && !(session instanceof TestBench) ? listeners() : [], session.online || {});
+  paintChat(chat && !(session instanceof TestBench) ? listeners() : [], session.online || {});
   renderReveal();
   if (!(session instanceof TestBench)) { discover(pub, uid); awardGame(pub, uid); }
   renderEnd();
@@ -1481,7 +1466,7 @@ function renderTurn() {
   const pass = pub.log.findLast(l => /^(⏭️|⏰)/u.test(l.text))?.t; // ha passato, o è stato saltato
   updateCheques({
     key: `${pub.code}:${who}:${playing}`, left: playing ? actionsLeft : 0, base: who === pub.superUid ? 2 : extra ? 4 : 3,
-    label: !playing ? 'Partita finita' : who === uid ? 'Tocca a te' : who === 'market' ? 'Turno del Mercato' : `<small>Turno di <b>${esc(pname(who))}</b></small>`,
+    label: !playing ? 'Partita finita' : who === uid ? 'Tocca a te' : who === 'market' ? 'Turno del Mercato' : `<small>Tocca a: <b>${esc(pname(who))}</b></small>`,
     passed: !!pass && pass !== passSeen,
   });
   passSeen = pass;
@@ -1510,12 +1495,12 @@ function renderActions() {
     return `<div class="action-grid">
       <button class="btn" data-form="inspect">Anti-Corruzione</button>
       <button class="btn" data-act="manipulate">Manipolazione del Mercato</button>
-      ${pub.powers ? `<button class="btn tall" data-act="newPrice">Nuovo Prezzo di mercato</button>
-      <button class="btn" data-form="torOrso" aria-expanded="${ui.form === 'torOrso'}">TorOrso</button>` : ''}
+      <button class="btn tall" data-act="newPrice">Nuovo Prezzo di mercato</button>
+      <button class="btn" data-form="torOrso" aria-expanded="${ui.form === 'torOrso'}">TorOrso</button>
       ${pass}</div>
       ${ui.form === 'inspect' ? `<div class="subform">${aimSlot('Ispeziona')}
         <button class="btn primary" data-act="inspect" data-needs="target" disabled>Ispeziona la mano</button></div>` : ''}
-      ${pub.powers && ui.form === 'torOrso' ? `<div class="subform sides"><span>Il dado sarà…</span>
+      ${ui.form === 'torOrso' ? `<div class="subform sides"><span>Il dado sarà…</span>
         <button class="btn small primary" data-act="torOrso" data-side="basso">Basso 1-3</button>
         <button class="btn small primary" data-act="torOrso" data-side="alto">Alto 4-6</button></div>` : ''}`;
   }
@@ -1841,7 +1826,7 @@ const HANDLERS = {
   slowBots: el => { setSlow(el.dataset.slow ? el.dataset.slow === '1' : !isSlow()); if (!el.dataset.slow) toast(isSlow() ? 'Bot più lenti: 3 secondi in più a giocata' : 'Bot a velocità normale', true); },
   saveName: () => guarded(changeName),
   tutorial: () => openTutorial(),
-  tutorBegin: el => guarded(async () => { const seven = !!el.dataset.seven, powers = seven && await powersOn(); tutorStep(t => t.begin(seven, powers)); award('t3'); }),
+  tutorBegin: el => guarded(async () => { tutorStep(t => t.begin(!!el.dataset.seven)); award('t3'); }),
   setRule: el => guarded(() => desk().update({ [`settings/${el.dataset.key}`]: !rules[el.dataset.key] }).catch(e => { console.warn(e); throw new Error('Non salvato: prima ripubblica le regole di Firebase.'); })),
   tutorNext: () => tutorStep(t => t.go(t.at + 1)),
   tutorBack: () => tutorStep(t => t.go(t.at - 1)),
@@ -1866,7 +1851,6 @@ const HANDLERS = {
   uninvite: el => { invites.end(el.dataset.uid); },
   trophies: () => { trophyRoom = true; note('trofei'); },
   trophyPage: el => { trophyTry.tab = el.dataset.tab; },
-  trophyTab: el => { trophyGroup = el.dataset.tab; },
   closeTrophies: () => { trophyRoom = false; },
   gallery: () => { gallery = 'action'; note('galleria'); },
   galleryTab: el => { gallery = el.dataset.tab; },
@@ -1876,7 +1860,7 @@ const HANDLERS = {
     if (!pub) return setFigure(id);
     return guarded(async () => { await session.send('figure', { figure: id }); setFigure(id); });
   },
-  holds: el => setHolds(el.dataset.holds),
+  holds: el => { setHolds(el.dataset.holds); if (pub && pub.status !== 'lobby') effects.placeHands(); },
   deck: el => { if (offline) return el.dataset.deck === deck() || toast('Gli altri aspetti si scaricano solo con la rete.'); setDeck(el.dataset.deck); paintOffline(); if (installed()) keepOffline(); },
   browseDeck: el => browseDeck(el.dataset.deck),
   swapDeck: () => { if (offline) return toast('Gli altri aspetti si scaricano solo con la rete.'); swapDeck(); if (installed()) keepOffline(); },
@@ -1923,6 +1907,24 @@ const HANDLERS = {
   beer: () => { play('sevenUp'); openModal(myBeer(esc(net.name))); },
   statsTab: el => { panel.stats.sub = el.dataset.tab; },
   fixError: el => guarded(() => desk().update({ [`errors/${el.dataset.id}`]: null })),
+  // Si ripuliscono da qui, per esempio prima di far provare il gioco a persone nuove. Non si torna indietro.
+  clearStats: el => sure(el, async () => {
+    const empty = (path, ids) => desk().update(Object.fromEntries(ids.map(id => [`${path}/${id}`, null])));
+    const [games, uso] = [await desk().get('stats/games') || {}, await desk().get('stats/uso') || {}];
+    const counters = Object.entries(uso).flatMap(([month, list]) => Object.keys(list).map(k => `${month}/${k}`));
+    if (Object.keys(games).length) await empty('stats/games', Object.keys(games));
+    try { if (counters.length) await empty('stats/uso', counters); } catch (e) {
+      console.warn(e);
+      loadStats();
+      throw new Error('Partite e carte azzerate. Per «Uso del gioco» prima ripubblica le regole di Firebase.');
+    }
+    await loadStats();
+    toast('Statistiche azzerate.', true);
+  }),
+  clearFeedback: el => sure(el, async () => {
+    await desk().update(Object.fromEntries(Object.keys(insight.feedback).map(id => [`feedback/${id}`, null])));
+    toast('Pareri azzerati.', true);
+  }),
   dropFeedback: el => sure(el, () => desk().update({ [`feedback/${el.dataset.id}`]: null })),
   opinion: () => askOpinion(),
   thumb: el => { thumb = +el.dataset.vote; document.querySelectorAll('.thumbs button').forEach(b => b.setAttribute('aria-pressed', String(b === el))); },
@@ -2062,7 +2064,7 @@ $('joinBtn').onclick = () => guarded(() => joinOther($('codeInput').value.trim()
 $('codeInput').addEventListener('keydown', e => { if (e.key === 'Enter') $('joinBtn').click(); });
 $('startBtn').onclick = () => guarded(async () => {
   const seven = !$('superPick').hidden;
-  await session.send('start', { superUid: seven ? $('superSelect').value : null, powers: seven && await powersOn() });
+  await session.send('start', { superUid: seven ? $('superSelect').value : null });
   award('t2'); // conta la partita avviata, non la sala d'attesa aperta
 });
 $('leaveBtn').onclick = async () => {
@@ -2076,7 +2078,7 @@ const listeners = () => pub.seats.filter(u => u !== uid && !pub.players[u].bot &
 $('chatForm').onsubmit = async e => {
   e.preventDefault();
   const input = $('chatInput'), to = recipient(), text = input.value;
-  if (!chat || !rules.chat || !text.trim()) return;
+  if (!chat || !text.trim()) return;
   input.value = '';
   try {
     const sent = await chat.send(text, to ? [to] : listeners().map(p => p.uid), !!to);

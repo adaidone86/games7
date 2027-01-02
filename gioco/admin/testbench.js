@@ -81,18 +81,25 @@ export class TestBench {
     this.s = s;
   }
 
+  // Il nome cambiato dalle Opzioni vale subito, anche tornando indietro con Annulla.
+  rename(name) {
+    this.playerName = name;
+    for (const s of [this.s, ...this.history]) s.players[PLAYERS[0]].name = name;
+    this.onChange();
+  }
+
   // Tavolo di partenza: i Capitalisti scelti, senza carte in mano, nessuna legge, tocca al primo.
   build() {
     return E.withCtx(this.ctx, () => {
       const s = E.createGame(PLAYERS[0], this.playerName, 'PROVA', this.figure);
       this.caps.slice(1).forEach((u, i) => E.apply(s, u, 'join', { name: `Rivale ${i + 1}`, figure: RIVALS[i] }));
-      if (this.boss) E.apply(s, BOSS, 'join', { name: 'S.U.P.e.R. Mercato', figure: 'rendita-f' });
+      if (this.boss) E.apply(s, BOSS, 'join', { name: 'Rivale 6', figure: 'rendita-f' });
       E.apply(s, PLAYERS[0], 'start', { superUid: BOSS });
       if (this.boss) { // in partita serve essere in 7: qui si può provare anche in meno
         const p = s.players[BOSS];
         s.actionDeck.unshift(...p.hand);
         Object.assign(p, { role: 'super', coins: 0, setteh: 0, hand: [] });
-        Object.assign(s, { superUid: BOSS, powers: true, order: [BOSS, ...this.caps] });
+        Object.assign(s, { superUid: BOSS, order: [BOSS, ...this.caps] });
       }
       this.caps.forEach((u, i) => {
         const p = s.players[u];
@@ -134,7 +141,7 @@ export class TestBench {
     this.reset();
     this.uid = BOSS;
     this.change(s => this.turnTo(s, BOSS), { undo: false });
-    this.hint = 'Sei il S.U.P.e.R. Mercato: prova un potere. Il risultato del dado si sceglie in “Modifica il tavolo”, le azioni tornano con Dammi il turno.';
+    this.hint = 'Sei il S.U.P.e.R. Mercato: prova un potere. Il risultato del dado si sceglie in “Giro e dado”, le azioni tornano con Dammi il turno.';
   }
 
   // Il S.U.P.e.R. Mercato si alza e torna il Mercato automatico.
@@ -293,7 +300,7 @@ const number = (field, label, min, max) =>
 const button = (cmd, text, cls = '') => `<button class="btn small ${cls}" data-act="bench" data-cmd="${cmd}">${text}</button>`;
 
 export const ANIMATIONS = {
-  dice: 'Dado', diceRival: 'Dado di un rivale', mine: 'Carta giocata da te', spendGain: 'Paghi e poi incassi', pay: 'Paghi il Mercato', payRival: 'Paghi un rivale', paid: 'I rivali ti pagano', paidRival: 'Pagano un altro', point: 'Indichi un rivale', rival: 'Carta di un rivale', news: 'Nuova legge', turn: 'Tocca a te', giro7: 'Annuncio turno 7', giro14: 'Annuncio turno 14', outcomeGood: 'Esito: hai vinto', outcomeBad: 'Esito: hai perso', outcomeRival: 'Esito di un rivale', cheque: 'Azione usata', chequesLost: 'Azioni perse',
+  dice: 'Dado', diceRival: 'Dado di un rivale', mine: 'Carta giocata da te', spendGain: 'Paghi e poi incassi', pay: 'Paghi il Mercato', payRival: 'Paghi un rivale', paid: 'I rivali ti pagano', paidRival: 'Pagano un altro', point: 'Indichi un rivale', rival: 'Carta di un rivale', news: 'Nuova legge', turn: 'Tocca a te', turnRival: 'Tocca a un rivale', giro7: 'Annuncio turno 7', giro14: 'Annuncio turno 14', outcomeGood: 'Esito: hai vinto', outcomeBad: 'Esito: hai perso', outcomeRival: 'Esito di un rivale', cheque: 'Azione usata', chequesLost: 'Azioni perse',
   deal: 'Carte pescate', drawn: 'Un rivale pesca', discard: 'Carta scartata', shuffle: 'Mazzo Azione rimescolato', shuffleMarket: 'Mazzo Mercato rimescolato', coinsUp: 'Monete +3', coinsDown: 'Monete −2', settehUp: 'Un 7 in più', settehDown: 'Un 7 in meno',
   price: 'Prezzo che cambia', bankrupt: 'Bancarotta', win: 'Vittoria',
   marketUp: 'Mercato felice', marketDown: 'Mercato triste', marketWorried: 'Mercato che trema', marketTurn: 'Turno del Mercato', marketBankrupt: 'Bancarotta di un capitalista', marketLaugh: 'Usucapione per abbandono', 
@@ -302,74 +309,117 @@ export const ANIMATIONS = {
   ...Object.fromEntries(TROPHIES.map(t => [`trophy_${t.id}`, t.name])),
   trophy_beer: 'Premio: la birra',
 };
-const fxButton = ([id, text]) => `<button class="btn small" data-act="bench" data-cmd="fx" data-fx="${id}">${text}</button>`;
-const groupOf = id => (id.startsWith('trophy') ? 'trophy' : id.startsWith('cast') ? 'cast' : id.startsWith('vault') ? 'vault' : id.startsWith('market') || ['price', 'news'].includes(id) ? 'market' : 'player');
-const fxButtons = group => `<div class="row">${Object.entries(ANIMATIONS).filter(([id]) => groupOf(id) === group).map(fxButton).join('')}</div>`;
+// ------------------------------------------------------------------ schede
 
-export function benchHTML() {
-  return `<div class="section-head"><h2>Banco di prova</h2>${button('exit', 'Esci dal test')}</div>
-    <details><summary>Carte</summary>
-    <div class="bench-row">
-      <label class="field grow"><span>Carta da provare</span><select data-bench="card">
-        <optgroup label="Carte Azione">${byName(ACTION_CARDS)}</optgroup>
-        <optgroup label="Carte Mercato">${byName(MARKET_CARDS)}</optgroup></select></label>
-      ${button('prepare', 'Prova questa carta', 'primary')}${button('add', 'Aggiungi al tavolo')}
-    </div>
-    <div data-slot="rig" hidden>
-      <p>Con la Manipolazione escono</p>
-      <div class="bench-row">${[0, 1, 2].map(i => `<label class="field grow"><span>Carta ${i + 1}</span><select data-bench="rig${i}"><option value="">A caso</option>${byName(MARKET_CARDS)}</select></label>`).join('')}</div>
-      <p class="muted">Scegli, poi premi Manipolazione del Mercato. Con tre Membri della MasSETTEria si scartano e si ripesca gratis.</p>
-    </div>
-    <p class="muted" data-slot="noRig">Per scegliere le carte della Manipolazione fai il S.U.P.e.R. Mercato, qui sotto in “Personaggi”.</p>
-    </details>
+const icon = d => `<svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">${d}</svg>`;
+export const TABS = {
+  mercato: ['Mercato', icon('<path d="M4 12L16 4L28 12ZM7 12V25M13 12V25M19 12V25M25 12V25M3 28H29"/>')],
+  tesoriere: ['Tesoriere', icon('<path d="M4 15Q4 7 11 7H21Q28 7 28 15V27H4ZM4 16H28M13 13H19V20H13Z"/>')],
+  giocatori: ['Giocatori', icon('<path d="M10 11V4H22V11M6 11H26M10 11V15Q10 21 16 21Q22 21 22 15V11M5 29Q6 21 16 21Q26 21 27 29"/>')],
+  carte: ['Carte', icon('<path d="M5 9L15 6L20 25L10 28ZM17 6L27 8L24 26L20 25"/>')],
+  dado: ['Giro e dado', icon('<path d="M6 6H26V26H6Z"/><path stroke-width="4" d="M11 11H11.1M21 11H21.1M16 16H16.1M11 21H11.1M21 21H21.1"/>')],
+  altro: ['Trofei e altro', icon('<path d="M10 4H22V13Q22 19 16 19Q10 19 10 13ZM10 7H5Q5 14 11 14M22 7H27Q27 14 21 14M16 19V25M10 28H22"/>')],
+};
+const PANE = Object.fromEntries(Object.entries({
+  mercato: 'marketTurn marketUp marketDown marketWorried marketLaugh marketBankrupt price',
+  tesoriere: 'vaultTake vaultFill vaultEmpty vaultFull vaultChief',
+  giocatori: 'pay payRival paid paidRival spendGain coinsUp coinsDown settehUp settehDown point bankrupt',
+  carte: 'mine rival news deal drawn discard shuffle shuffleMarket',
+  dado: 'dice diceRival outcomeGood outcomeBad outcomeRival turn turnRival giro7 giro14 cheque chequesLost',
+}).flatMap(([pane, ids]) => ids.split(' ').map(id => [id, pane])));
+const paneOf = id => PANE[id] ?? (id.startsWith('cast') ? 'cast' : id.startsWith('trophy') ? 'trofei' : 'altro');
+// Le stesse reazioni, dette con quello che fa davvero chi sta al Mercato.
+const NAMES = {
+  marketTurn: { moneta: 'Turno: si sfrega le mani', 'vip1-m': 'Turno: sbuccia la banana', 'vip2-m': 'Turno: si addormenta' },
+  marketLaugh: { moneta: 'Usucapione: ride', 'vip1-m': 'Usucapione: alza il Setteh™', 'vip2-m': 'Usucapione: ride' },
+  marketBankrupt: { moneta: 'Bancarotta: ride', 'vip1-m': 'Bancarotta: prende in giro', 'vip2-m': 'Bancarotta: urla' },
+};
+const fxButton = ([id, text]) => `<button class="btn small" data-act="bench" data-cmd="fx" data-fx="${id}">${text}</button>`;
+const fx = pane => `<div class="fx-list">${Object.entries(ANIMATIONS).filter(([id]) => paneOf(id) === pane).map(fxButton).join('')}</div>`;
+const CHANGE = '<h3>Cambia il tavolo</h3>', WATCH = '<h3>Guarda soltanto</h3>';
+const bossButton = button('boss', 'Fai il S.U.P.e.R. Mercato');
+const mini = (c, art) => `<button class="mini" data-act="bench" data-cmd="pick" data-key="${c.key}" aria-pressed="false" style="${art(c.key)}"><i></i><span>${c.name}</span></button>`;
+const minis = (list, art) => `<div class="minis">${[...list].sort((a, b) => a.name.localeCompare(b.name)).map(c => mini(c, art)).join('')}</div>`;
+
+// `art` (nome della carta → i suoi disegni) arriva da fuori: qui non si tocca la pagina.
+export function benchHTML(art = () => '') {
+  const panes = {
+    mercato: `${CHANGE}
+      <label class="field wide"><span>Chi fa il Mercato</span><select data-bench="keeper">${KEEPERS.map(k => `<option value="${k}">${k === KEEPERS[0] ? 'La moneta' : nameOf(k)}</option>`).join('')}</select></label>
+      <div class="bench-row">${number('price', 'Prezzo base', 1, 7)}${bossButton}</div>
+      <div class="bench-pane" data-slot="stand">${WATCH}${fx('mercato')}
+      <p class="muted">Toccalo sul tavolo per sentire le sue frasi.</p></div>
+      <p class="muted" data-slot="noStand">Lo fa un giocatore: al banco non c'è nessuno, solo i cartelli con il suo nome.</p>`,
+    tesoriere: `${CHANGE}<div class="bench-row">${number('tesoro', 'Monete nel Tesoro', 0, 99)}</div>
+      ${WATCH}${fx('tesoriere')}
+      <p class="muted">Toccalo sul tavolo per sentire le sue frasi.</p>`,
+    giocatori: `${CHANGE}
+      <p>Giochi come</p><div class="row" data-slot="players"></div>
+      <div class="bench-row trio">${number('coins', 'Monete', 0, 999)}${number('setteh', 'Setteh™', 0, 99)}${number('plus', 'di cui 7+', 0, 99)}</div>
+      <div class="bench-row"><label class="field"><span>Capitalisti</span><select data-bench="count">${Array.from({ length: MAX_CAPS - MIN_CAPS + 1 }, (_, i) => `<option>${i + MIN_CAPS}</option>`).join('')}</select></label>${bossButton}</div>
+      <p class="muted">Cambiare quanti siete, o chi fa il Mercato, rimette il tavolo da capo.</p>
+      ${WATCH}
+      <label class="field wide"><span>Reazioni di</span><select data-bench="cast">${Object.entries(ROSTER).map(([id, c]) => `<option value="${id}">${c.m} e ${c.f}</option>`).join('')}<option value="vip">Magnate Sponge e Commendator Krogyn</option></select></label>
+      ${fx('cast')}<p>Monete e Setteh™</p>${fx('giocatori')}`,
+    carte: `<input type="hidden" data-bench="card" value="">
+      <div class="picked"><p data-slot="picked"></p><div class="row">${button('prepare', 'Provala', 'primary')}${button('add', 'Mettila sul tavolo')}</div></div>
+      <div data-slot="rig" hidden>
+        <p>Con la Manipolazione escono</p>
+        ${[0, 1, 2].map(i => `<label class="field"><span>Carta ${i + 1}</span><select data-bench="rig${i}"><option value="">A caso</option>${byName(MARKET_CARDS)}</select></label>`).join('')}
+        <p class="muted">Poi premi Manipolazione del Mercato. Con tre Membri della MasSETTEria si scartano e si ripesca gratis.</p>
+      </div>
+      <input type="search" data-bench="find" placeholder="Cerca una carta…" aria-label="Cerca una carta">
+      <p>Azione</p>${minis(ACTION_CARDS, art)}<p>Mercato</p>${minis(MARKET_CARDS, art)}
+      ${WATCH}${fx('carte')}
+      <div data-slot="noRig"><p class="muted">Per scegliere le carte della Manipolazione:</p>${bossButton}</div>`,
+    dado: `${CHANGE}
+      <div class="bench-row"><label class="field"><span>Il dado fa</span><select data-bench="die"><option value="0">A caso</option>${[1, 2, 3, 4, 5, 6, 7].map(n => `<option value="${n}">Sempre ${n}</option>`).join('')}</select></label>${number('giro', 'Giro', 1, 99)}</div>
+      ${WATCH}${fx('dado')}`,
+    altro: `${WATCH}${fx('altro')}<p>Trofei <span class="muted">(non conquisti nulla)</span></p>${fx('trofei')}`,
+  };
+  return `<div class="bench-tabs">${Object.entries(TABS).map(([id, [name, svg]]) => `<button data-act="bench" data-cmd="tab" data-bench-tab="${id}" aria-pressed="false">${svg}<span>${name}</span></button>`).join('')}</div>
     <p class="bench-hint" data-slot="hint" role="status"></p>
-    <details><summary>Personaggi</summary>
-    <div class="bench-row"><span>Giochi come</span><div class="row" data-slot="players"></div></div>
-    <div class="bench-row"><label class="field"><span>Capitalisti al tavolo</span><select data-bench="count">${Array.from({ length: MAX_CAPS - MIN_CAPS + 1 }, (_, i) => `<option>${i + MIN_CAPS}</option>`).join('')}</select></label>
-      ${button('boss', 'Fai il S.U.P.e.R. Mercato')}</div>
-    <p class="muted">Cambiare quanti siete, o chi fa il Mercato, rimette il tavolo da capo.</p>
-    <div class="bench-row"><label class="field grow"><span>Chi fa il Mercato</span><select data-bench="keeper">${KEEPERS.map(k => `<option value="${k}">${k === KEEPERS[0] ? 'La moneta' : nameOf(k)}</option>`).join('')}</select></label></div>
-    <p class="muted">Tocca il Mercato, o il Tesoriere, per sentire le sue frasi.</p>
-    </details>
-    <details><summary>Modifica il tavolo</summary>
-      <div class="bench-row">${number('coins', 'Monete', 0, 999)}${number('setteh', 'Setteh™', 0, 99)}${number('plus', 'di cui Setteh™+', 0, 99)}
-        ${number('price', 'Prezzo base', 1, 7)}${number('giro', 'Giro', 1, 99)}${number('tesoro', 'Tesoro', 0, 99)}
-        <label class="field"><span>Dado</span><select data-bench="die"><option value="0">A caso</option>${[1, 2, 3, 4, 5, 6, 7].map(n => `<option value="${n}">Sempre ${n}</option>`).join('')}</select></label></div>
-      <p class="muted">Monete e Setteh™ sono del giocatore scelto in “Giochi come”.</p>
-    </details>
-    <details><summary>Animazioni</summary>
-      <div class="row">${button('fxAll', 'Tutte in fila', 'primary')}${button('fxStop', 'Ferma')}</div>
-      <p class="muted">Si vedono soltanto: il tavolo non cambia. Carta e legge sono quelle scelte in “Carta da provare”.</p>
-      <details class="group"><summary>Mercato</summary>
-      ${fxButtons('market')}</details>
-      <details class="group"><summary>Tesoriere MasSETTEonico</summary>
-      ${fxButtons('vault')}</details>
-      <details class="group"><summary>Personaggi</summary>
-      <label class="field"><span>Personaggio</span><select data-bench="cast">${Object.entries(ROSTER).map(([id, c]) => `<option value="${id}">${c.m} e ${c.f}</option>`).join('')}<option value="vip">Magnate Sponge e Commendator Krogyn</option></select></label>
-      ${fxButtons('cast')}</details>
-      <details class="group"><summary>Giocatore</summary>
-      ${fxButtons('player')}</details>
-    <details class="group"><summary>Trofei</summary>
-      <p class="muted">Si vede solo l'avviso: non conquisti nulla.</p>
-      ${fxButtons('trophy')}</details>
-    </details>
-    <div class="bench-commands">${button('undo', 'Annulla')}${button('turn', 'Dammi il turno')}${button('round', 'Prossimo giro')}${button('reset', 'Ricomincia')}</div>`;
+    ${Object.entries(panes).map(([id, html]) => `<section class="bench-pane" data-pane="${id}" hidden>${html}</section>`).join('')}
+    <div class="bench-commands">${button('again', 'Rivedi')}${button('fxStop', 'Ferma')}${button('undo', 'Annulla')}${button('turn', 'Dammi il turno')}${button('round', 'Prossimo giro')}${button('reset', 'Ricomincia')}</div>`;
+}
+
+const ALL = Object.fromEntries([...ACTION_CARDS, ...MARKET_CARDS].map(c => [c.key, c.name]));
+// Aggiorna ciò che dipende dalla scheda aperta, dalla carta scelta e dall'ultima animazione vista.
+export function paintTabs(el, { tab, card, seen }) {
+  for (const b of el.querySelectorAll('[data-bench-tab]')) b.setAttribute('aria-pressed', b.dataset.benchTab === tab);
+  for (const s of el.querySelectorAll('[data-pane]')) s.hidden = s.dataset.pane !== tab;
+  for (const b of el.querySelectorAll('.mini')) b.setAttribute('aria-pressed', b.dataset.key === card);
+  el.querySelector('[data-bench="card"]').value = card;
+  el.querySelector('[data-slot="picked"]').textContent = ALL[card];
+  const again = el.querySelector('[data-cmd="again"]');
+  again.disabled = !seen;
+  again.title = seen ? `Rivedi: ${ANIMATIONS[seen]}` : '';
+}
+export function findCard(el, text) {
+  const words = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  for (const b of el.querySelectorAll('.mini')) b.hidden = !words(b.textContent).includes(words(text.trim()));
 }
 
 export function paintBench(el, bench, esc) {
   const { s, uid } = bench;
   const waiting = bench.waitingFor();
   el.querySelector('[data-slot="hint"]').textContent = bench.hint;
-  const players = bench.players.map(u => `<button class="btn small" data-act="bench" data-cmd="as" data-uid="${u}" aria-pressed="${u === uid}">${esc(s.players[u].name)}${waiting.includes(u) ? ' <span class="todo">tocca qui</span>' : ''}</button>`).join('');
+  const players = bench.players.map(u => `<button class="btn small" data-act="bench" data-cmd="as" data-uid="${u}" aria-pressed="${u === uid}">${esc(s.players[u].name)}${u === s.superUid ? ' (Mercato)' : ''}${waiting.includes(u) ? ' <span class="todo">tocca qui</span>' : ''}</button>`).join('');
   const slot = el.querySelector('[data-slot="players"]');
   if (slot.dataset.html !== players) { slot.dataset.html = players; slot.innerHTML = players; }
   const p = s.players[uid];
   const values = { coins: p.coins, setteh: p.setteh, plus: p.plus, price: s.market.basePrice, giro: s.giro, tesoro: s.market.tesoro, die: bench.die, keeper: s.market.keeper, count: bench.count, rig0: bench.rig[0], rig1: bench.rig[1], rig2: bench.rig[2] };
   el.querySelector('[data-slot="rig"]').hidden = !bench.boss;
   el.querySelector('[data-slot="noRig"]').hidden = bench.boss;
-  const boss = el.querySelector('[data-cmd="boss"], [data-cmd="noBoss"]');
-  boss.dataset.cmd = bench.boss ? 'noBoss' : 'boss';
-  boss.textContent = bench.boss ? 'Togli il S.U.P.e.R. Mercato' : 'Fai il S.U.P.e.R. Mercato';
+  el.querySelector('[data-slot="stand"]').hidden = bench.boss;
+  el.querySelector('[data-slot="noStand"]').hidden = !bench.boss;
+  el.querySelector('[data-bench="keeper"]').disabled = bench.boss;
+  for (const boss of el.querySelectorAll('[data-cmd="boss"], [data-cmd="noBoss"]')) {
+    boss.dataset.cmd = bench.boss ? 'noBoss' : 'boss';
+    boss.textContent = bench.boss ? 'Togli il S.U.P.e.R. Mercato' : 'Fai il S.U.P.e.R. Mercato';
+  }
+  for (const [id, names] of Object.entries(NAMES)) el.querySelector(`[data-fx="${id}"]`).textContent = names[s.market.keeper ?? KEEPERS[0]];
+  el.querySelector('[data-bench-tab="giocatori"]').classList.toggle('waiting', waiting.some(u => u !== uid)); // qualcun altro deve rispondere
   for (const [field, value] of Object.entries(values)) {
     const input = el.querySelector(`[data-bench="${field}"]`);
     if (input !== document.activeElement) input.value = value;

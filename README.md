@@ -40,6 +40,7 @@ La pagina **Amministrazione** ha tre schede: Utenti (chi è online, ultimo acces
 
 In **Amministrazione** il pulsante **Test delle carte** apre una partita finta che non scrive nulla nel database: si sceglie una carta, il tavolo si prepara da solo, e si gioca a turno come tutti e tre i Capitalisti. Si possono cambiare monete, Setteh™, prezzo, giro e risultato del dado, e annullare ogni mossa. La sezione **Animazioni** le fa partire una alla volta o tutte in fila.
 
+- Le **Opzioni** si aprono dal menù e, con la rotellina in alto, anche in partita, nel tutorial e nel Banco di prova.
 - Il nome che vedono gli altri si cambia nelle **Opzioni**; lo username per accedere resta quello. `names/` tiene l'elenco dei nomi già presi.
 - Dalla sala d'attesa si invita un utente per nome: l'invito sta in `invites/{invitato}/{chi invita}` e scade dopo due minuti.
 - Firebase vuole un'email: lo username diventa `username@setteh.local`, un indirizzo finto. Quindi non esiste il recupero password.
@@ -49,11 +50,9 @@ Per pubblicarlo su GitHub Pages: **Settings → Pages → Deploy from a branch**
 
 ## Trofei
 
-L'elenco è in `gioco/giocatore/trofei.js`. Su Firebase ogni utente ha solo `trophies/{uid}/{t1…t40}`, con l'ora della conquista: circa 600 byte con i 21 attuali. Si attivano in **Amministrazione → Regole**.
+L'elenco è in `gioco/giocatore/trofei.js`. Su Firebase ogni utente ha solo `trophies/{uid}/{t1…t40}`, con l'ora della conquista: circa 600 byte con i 21 attuali. La pagina (`trophyPage`) mostra prima quelli da scoprire, poi quelli conquistati. «Prova con», per vederla con trofei finti, lo vedono solo gli amministratori.
 
-In prova c'è una pagina nuova (`newTrophies`), che un amministratore accende per tutti da **Regole → Nuova pagina Trofei** (`settings/trophyPage`). «Prova con», per vederla con trofei finti, lo vedono solo gli amministratori.
-
-In fondo c'è un trofeo misterioso (`secretHTML`), che non si salva e non si conta. Chi li ha tutti vince una birra vera: il messaggio compare solo se è attiva **Birra in premio** (`settings/beer`), da accendere dopo l'uscita ufficiale. Chi li ha tutti è in **Amministrazione → Vincitori**, con le date e l'email partita. Alla prima apparizione parte anche un'email, con lo stesso modello EmailJS della beta; `beers/{uid}` ricorda che è già partita.
+In fondo c'è un trofeo misterioso (`secretHTML`), che non si salva e non si conta. Chi li ha tutti vince una birra vera. Chi li ha tutti è in **Amministrazione → Vincitori**, con le date e l'email partita. Alla prima apparizione parte anche un'email, con lo stesso modello EmailJS della beta; `beers/{uid}` ricorda che è già partita.
 
 Per aggiungerne uno: una riga in `TROPHIES` con un numero nuovo, e `award('t10')` dove si conquista. Fino a `t40` non serve ripubblicare le regole.
 

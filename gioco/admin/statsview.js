@@ -84,15 +84,17 @@ export function statsHTML({ games, uso }, f) {
   const now = new Date();
   const month = f.period === 'mese' ? monthOf(now) : f.period === 'scorso' ? monthOf(new Date(now.getFullYear(), now.getMonth() - 1, 1)) : null;
   const d = summarize(pick(games, { month, n: f.n, who: f.who }));
+  const hidden = games.length - d.total;
   const used = {};
   for (const [m, list] of Object.entries(uso)) if (!month || m === month) for (const [k, v] of Object.entries(list)) used[k] = (used[k] || 0) + v;
   const select = (key, label, options) => `<label>${label}<select data-filter="${key}">${options.map(([k, t]) => `<option value="${k}" ${k === f[key] ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`;
   return `<div class="stat-filters"><div class="row" role="group" aria-label="Sezione">${Object.entries(SECTIONS).map(([k, t]) => `<button class="btn small ${k === f.sub ? 'primary' : ''}" data-act="statsTab" data-tab="${k}" aria-pressed="${k === f.sub}">${t}</button>`).join('')}</div>
       ${select('period', 'Periodo', [['sempre', 'Sempre'], ['mese', 'Questo mese'], ['scorso', 'Mese scorso']])}
       ${select('n', 'Giocatori', [['', 'Tutti'], ...[2, 3, 4, 5, 6, 7].map(n => [String(n), `In ${n}`])])}
-      ${select('who', 'Partite', [['persone', 'Solo persone'], ['bot', 'Con i bot'], ['tutte', 'Tutte']])}</div>
-    <p class="${d.total < FEW ? 'few' : 'muted'}">${d.total === 1 ? 'Calcolato su 1 partita.' : `Calcolato su ${d.total} partite.`}${d.total < FEW ? ` Sotto le ${FEW} le percentuali sono solo indicative.` : ''}${f.sub === 'uso' ? ' Visite, sezioni, tutorial e frasi segrete dipendono solo dal periodo.' : ''}</p>
-    ${f.sub === 'carte' ? cardsHTML(d) : f.sub === 'uso' ? useHTML(d, used) : gamesHTML(d)}`;
+      ${select('who', 'Partite', [['tutte', 'Tutte'], ['persone', 'Solo persone'], ['bot', 'Con i bot']])}</div>
+    <p class="${d.total < FEW ? 'few' : 'muted'}">${d.total === 1 ? 'Calcolato su 1 partita.' : `Calcolato su ${d.total} partite.`}${hidden ? ` ${hidden === 1 ? '1 partita nascosta' : `${hidden} partite nascoste`} dai filtri.` : ''}${d.total < FEW ? ` Sotto le ${FEW} le percentuali sono solo indicative.` : ''}${f.sub === 'uso' ? ' Visite, sezioni, tutorial e frasi segrete dipendono solo dal periodo.' : ''}</p>
+    ${f.sub === 'carte' ? cardsHTML(d) : f.sub === 'uso' ? useHTML(d, used) : gamesHTML(d)}
+    ${games.length || Object.keys(uso).length ? '<div class="row wipe"><button class="btn small danger" data-act="clearStats">Azzera tutte le statistiche</button><span class="muted">Partite, carte e uso del gioco. Non si possono recuperare.</span></div>' : ''}`;
 }
 
 const PLACES = { login: 'accesso', waiting: 'attesa di approvazione', home: 'home', gallery: 'Tutte le carte', admin: 'Amministrazione', lobby: 'sala d\'attesa', game: 'partita', avvio: 'avvio' };
@@ -111,5 +113,5 @@ export function feedbackHTML(feedback, userName, when) {
   const up = list.filter(([, x]) => x.vote === 1).length;
   return `<div class="tiles-row">${tile('Pollice in su', up, pct(up, list.length))}${tile('Pollice in giù', list.length - up, pct(list.length - up, list.length))}</div>${list.map(([id, x]) =>
     `<div class="user-row"><div class="grow"><b>${x.vote === 1 ? 'Gli piace' : 'Non gli piace'}</b> · ${esc(userName(id))}${x.text ? `<p class="opinion">${esc(x.text)}</p>` : ''}
-      <div class="muted">Versione ${esc(x.v)}, ${when(x.at)}</div></div><button class="btn small danger" data-act="dropFeedback" data-id="${esc(id)}">Elimina</button></div>`).join('') || '<p>Nessuno ha ancora dato un parere.</p>'}`;
+      <div class="muted">Versione ${esc(x.v)}, ${when(x.at)}</div></div><button class="btn small danger" data-act="dropFeedback" data-id="${esc(id)}">Elimina</button></div>`).join('') || '<p>Nessuno ha ancora dato un parere.</p>'}${list.length ? '<div class="row wipe"><button class="btn small danger" data-act="clearFeedback">Azzera tutti i pareri</button><span class="muted">Non si possono recuperare.</span></div>' : ''}`;
 }

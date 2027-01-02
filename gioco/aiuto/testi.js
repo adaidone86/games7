@@ -64,7 +64,7 @@ export function suggest(c) {
     return p.oot ? `${who} Hai già usato una carta ⚡ in questo giro.` : `${who} Intanto puoi usare <b>una</b> carta ⚡: ${[...new Set(quick.map(h => CARD[h.key].name))].join(', ')}.`;
   }
   const left = t.actionsLeft === 1 ? 'Ti resta <b>1 azione</b>.' : `Hai <b>${t.actionsLeft} azioni</b>.`;
-  if (p.role === 'super') return `${left} Ispeziona un Capitalista con <b>Anti-Corruzione</b> o cambia la legge con <b>Manipolazione</b>${pub.powers ? ', oppure prova <b>Nuovo Prezzo</b> e <b>TorOrso</b>' : ''}.`;
+  if (p.role === 'super') return `${left} Ispeziona un Capitalista con <b>Anti-Corruzione</b> o cambia la legge con <b>Manipolazione</b>, oppure prova <b>Nuovo Prezzo</b> e <b>TorOrso</b>.`;
   if (priv?.futureLeft) return `La legge ti obbliga: tocca le <b>monete</b> e offri 2 monete a ${name(c, priv.futureLeft)}.`;
   const price = pub.market.price, due = taxesDue(c);
   const law = pub.market.active;
@@ -162,6 +162,7 @@ export const TOPICS = [
   ['[data-act=swapHands]', 'Cambia mano', () => 'Sposta le carte nell\'altra mano.'],
   ['#slowLink', 'Rallenta i bot', () => 'Aggiunge 3 secondi tra una giocata e l\'altra dei bot, per capire cosa fanno. Toccalo di nuovo per tornare alla velocità normale.'],
   ['[data-act=swapDeck]', 'Cambia carte', () => 'Passa da un aspetto delle carte al successivo: Inchiostro 1, Inchiostro 2, Prototipo 1, Prototipo 2.'],
+  ['.options-toggle', 'Opzioni', () => 'Cambia nome, mano che tiene le carte, aspetto delle carte e velocità dei bot. Vale subito, senza uscire.'],
   ['.radio-toggle', 'Radio', () => 'Cambia la canzone, regola musica ed effetti, oppure silenzia tutto. La senti solo tu.'],
   ['#game [data-act=rules]', 'Regolamento', () => 'Tutte le regole, su carte da girare.'],
   ['.chronicle', 'Cronaca', () => 'Racconta cosa succede. Tocca il nome di una carta per rivederla.'],

@@ -29,7 +29,7 @@ export class Tutorial extends TestBench {
     return E.withCtx(this.ctx, () => {
       const s = E.createGame(ME, this.playerName, 'TUTORIAL', this.figure);
       for (let i = 2; i <= total; i++) E.apply(s, `T${i}`, 'join', { name: i === 7 ? 'Il Mercato' : `Rivale ${i - 1}`, figure: RIVALS[i - 2] });
-      E.apply(s, ME, 'start', { superUid: this.seven ? 'T7' : null, powers: this.powers });
+      E.apply(s, ME, 'start', { superUid: this.seven ? 'T7' : null });
       const caps = s.seats.filter(u => u !== s.superUid);
       for (const u of caps) { // le carte pescate a caso tornano nel mazzo
         s.actionDeck.unshift(...s.players[u].hand.splice(0));
@@ -51,11 +51,10 @@ export class Tutorial extends TestBench {
     });
   }
 
-  begin(seven, powers = false) {
+  begin(seven) {
     this.seven = seven;
-    this.powers = powers;
     this.die = 0;
-    this.steps = stepsFor(seven, powers);
+    this.steps = stepsFor(seven);
     this.saved = [];
     this.far = -1; // il passo più avanti raggiunto
     this.skipped = false; // basta un «Salta» per non avere il trofeo
@@ -67,7 +66,7 @@ export class Tutorial extends TestBench {
   go(i) {
     if (i < 0) { this.at = -1; this.uid = ME; return; }
     const forward = i > this.at;
-    if (i > this.far) { this.far = i; const n = stepsFor(this.seven).indexOf(this.steps[i]); if (n >= 0) note(`tut${this.seven ? 7 : 6}_${n + 1}`); } // stessi numeri con o senza i nuovi poteri
+    if (i > this.far) { this.far = i; note(`tut${this.seven ? 7 : 6}_${i + 1}`); }
     this.at = i;
     const old = !forward && this.saved[i];
     if (old) Object.assign(this, { s: old.s, uid: old.uid, die: old.die });
@@ -90,10 +89,10 @@ export class Tutorial extends TestBench {
     this.start = { coins: me.coins, setteh: me.setteh };
   }
 
-  snapshot() { return { ...super.snapshot(), ...Object.fromEntries(['seven', 'powers', 'at', 'far', 'skipped', 'saved', 'start'].map(k => [k, this[k]])) }; }
+  snapshot() { return { ...super.snapshot(), ...Object.fromEntries(['seven', 'at', 'far', 'skipped', 'saved', 'start'].map(k => [k, this[k]])) }; }
   restore(saved) {
     super.restore(saved);
-    if (this.at >= 0) this.steps = stepsFor(this.seven, this.powers);
+    if (this.at >= 0) this.steps = stepsFor(this.seven);
   }
 
   reached(i) { return !this.steps[i].done || this.steps[i].done(this); }
